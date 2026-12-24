@@ -67,6 +67,8 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
   return {
     request,
     setToken(nextToken: string) { currentToken = nextToken; },
+    get baseUrl() { return root; },
+    get token() { return currentToken; },
     getSession: () => request('/session'),
     pair: (body: unknown) => post('/pair', body),
     activateSession: (body: unknown) => post('/session', body),

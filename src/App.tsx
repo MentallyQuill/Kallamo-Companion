@@ -3,6 +3,7 @@ import { ConnectionScreen } from './features/connection/ConnectionScreen';
 import { WorkspacePicker } from './features/workspaces/WorkspacePicker';
 import { createCompanionClient } from './lib/api-client';
 import { createSessionStore } from './lib/session-store';
+import { ChatScreen } from './features/chat/ChatScreen';
 
 function savedConnection() {
   try { return JSON.parse(localStorage.getItem('kallamo.companion.connection') || 'null'); }
@@ -35,11 +36,7 @@ export default function App() {
 
   if (!connection) return <ConnectionScreen client={client} onConnected={connected} />;
   if (selectedWorkspace) {
-    return <main className="min-h-screen bg-surface-canvas p-6 text-text-primary">
-      <button type="button" onClick={() => setSelectedWorkspace(null)} className="text-sm text-accent">← Workspaces</button>
-      <h1 className="mt-4 text-2xl font-bold">{selectedWorkspace}</h1>
-      <p className="mt-2 text-text-muted">Chat and Roleplay are being prepared.</p>
-    </main>;
+    return <ChatScreen client={client} workspaceId={selectedWorkspace} onBack={() => setSelectedWorkspace(null)} />;
   }
   return <WorkspacePicker workspaces={workspaces} error={store.error} onSelect={selectWorkspace} />;
 }
