@@ -26,6 +26,7 @@ function queryString(query: Query = {}) {
 
 export function createCompanionClient({ baseUrl, token }: { baseUrl: string; token: string }) {
   const root = baseUrl.replace(/\/$/, '');
+  let currentToken = token;
 
   async function request(path: string, { method = 'GET', body, headers = {} }: {
     method?: string;
@@ -35,7 +36,7 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     const response = await fetch(`${root}/api/v1${path}`, {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${currentToken}`,
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...headers,
       },
@@ -65,6 +66,7 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
 
   return {
     request,
+    setToken(nextToken: string) { currentToken = nextToken; },
     getSession: () => request('/session'),
     pair: (body: unknown) => post('/pair', body),
     activateSession: (body: unknown) => post('/session', body),
