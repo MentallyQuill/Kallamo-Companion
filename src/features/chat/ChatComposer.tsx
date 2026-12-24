@@ -16,7 +16,7 @@ export function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, 
           {targets.map(target => <option key={target.id} value={target.id}>{target.name}</option>)}
         </select>}
         <span className="flex-1" />
-        <button type="button" aria-label={isGenerating ? 'Stop generating' : 'Send message'} onClick={isGenerating ? onCancel : onSend} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-on-accent">{isGenerating ? '■' : '➤'}</button>
+        <button type="button" aria-label={isGenerating ? 'Stop generating' : 'Send message'} onClick={isGenerating ? onCancel : onSend} className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-accent text-on-accent">{isGenerating ? '■' : '➤'}</button>
       </div>
     </div>
   );

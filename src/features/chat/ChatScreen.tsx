@@ -19,6 +19,7 @@ export function ChatScreen({ client, workspaceId, thread = 'roleplay', onBack }:
   const [targets, setTargets] = useState<any[]>([]);
   const [targetId, setTargetId] = useState('');
   const [hasMore, setHasMore] = useState(false);
+  const [sendError, setSendError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -51,8 +52,12 @@ export function ChatScreen({ client, workspaceId, thread = 'roleplay', onBack }:
   }, [client, store, workspaceId]);
 
   async function send() {
+    setSendError('');
     const result = await store.send(draft, targetId);
-    if (result.error) return;
+    if (result.error) {
+      setSendError(result.error.code === 'bridge_unavailable' ? 'Draft preserved — reconnect to send.' : 'Could not send the message. Your draft is preserved.');
+      return;
+    }
     await store.load();
     setDraft('');
     setMessages(store.messages);
@@ -72,6 +77,7 @@ export function ChatScreen({ client, workspaceId, thread = 'roleplay', onBack }:
         <GenerationBubble streaming={streaming} />
       </div>
       <div className="mx-auto w-full max-w-3xl p-4">
+        {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
         <ChatComposer draft={draft} onChange={setDraft} onSend={send} onCancel={() => streaming?.runId && store.cancel(streaming.runId).then(() => setStreaming(null))} isGenerating={Boolean(streaming)} targets={targets} targetId={targetId} onTarget={setTargetId} />
       </div>
     </main>

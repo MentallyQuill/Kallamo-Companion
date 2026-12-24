@@ -6,6 +6,7 @@ import { activateArea } from './features/workspace/area';
 import { ChatScreen } from './features/chat/ChatScreen';
 import { SceneSheet } from './features/roleplay/SceneSheet';
 import { SceneStore } from './features/roleplay/scene-store';
+import { CompanionSettings } from './features/settings/CompanionSettings';
 import { createCompanionClient } from './lib/api-client';
 import { createSessionStore } from './lib/session-store';
 
@@ -19,6 +20,7 @@ export default function App() {
   const [selectedWorkspace, setSelectedWorkspace] = useState<string | null>(null);
   const [area, setArea] = useState('roleplay');
   const [sceneOpen, setSceneOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [sceneState, setSceneState] = useState<any>({ scene: {}, characters: [], turns: [], status: {} });
   const client = useMemo(() => connection
     ? createCompanionClient({ baseUrl: `http://${connection.host}:${connection.port}`, token: connection.token })
@@ -65,7 +67,7 @@ export default function App() {
   if (!connection) return <ConnectionScreen client={client} onConnected={connected} />;
   if (selectedWorkspace) {
     return <>
-      <WorkspaceShell workspaceId={selectedWorkspace} area={area} onAreaChange={changeArea} onBack={() => setSelectedWorkspace(null)} onScene={() => setSceneOpen(true)}>
+      <WorkspaceShell workspaceId={selectedWorkspace} area={area} onAreaChange={changeArea} onBack={() => setSelectedWorkspace(null)} onScene={() => setSceneOpen(true)} onSettings={() => setSettingsOpen(true)}>
         {area === 'chat' || area === 'roleplay'
           ? <ChatScreen client={client} workspaceId={selectedWorkspace} thread={area} />
           : <section className="m-6 rounded-card border border-border-default bg-surface-panel p-6 text-text-secondary">This area is available in desktop Kallamo. The Companion MVP provides navigation and read-only status.</section>}
@@ -81,10 +83,19 @@ export default function App() {
             onRemove={id => updateScene(() => sceneStore.removeCharacter(id))}
             onPresence={(id, presence) => updateScene(() => sceneStore.setPresence(id, presence))}
             onPatch={patch => updateScene(() => sceneStore.patch(patch))}
+            onClose={() => setSceneOpen(false)}
+            client={client}
+            workspaceId={selectedWorkspace}
           />
+        </div>
+      </div>}
+      {settingsOpen && <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-overlay/70 p-4">
+        <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto">
+          <CompanionSettings client={client} onConnectionChange={next => { setConnection(next); setSettingsOpen(false); }} />
+          <button type="button" onClick={() => setSettingsOpen(false)} className="mt-3 min-h-11 w-full rounded-control border border-border-default text-sm">Close connection settings</button>
         </div>
       </div>}
     </>;
   }
-  return <WorkspacePicker workspaces={workspaces} error={store.error} onSelect={selectWorkspace} />;
+  return <WorkspacePicker workspaces={workspaces} error={store.error} onSelect={selectWorkspace} client={client} />;
 }

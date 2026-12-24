@@ -81,6 +81,7 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     cancelRun: (runId: string) => post(`/runs/${runId}/cancel`),
     getRun: (runId: string) => request(`/runs/${runId}`),
     getWorkspaceStatus: (workspaceId: string) => request(`/workspaces/${workspaceId}/status`),
+    getMediaUrl: (mediaId: string) => request(`/media/url/${encodeURIComponent(mediaId)}`),
     getScene: (workspaceId: string) => request(`/workspaces/${workspaceId}/scene`),
     patchScene: (workspaceId: string, body: unknown) => patch(`/workspaces/${workspaceId}/scene`, body),
     listCharacters: (workspaceId: string, q = '') => request(`/workspaces/${workspaceId}/characters${queryString({ q })}`),
