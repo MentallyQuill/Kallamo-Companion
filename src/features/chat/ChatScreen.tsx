@@ -1,85 +1,252 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createDraftStore } from '../../lib/drafts';
-import { createEventClient } from '../../lib/events';
+import type { CompanionEvent } from '../../lib/events';
 import { ChatMessageStore } from './message-store';
 import { MessageList } from './MessageList';
 import { GenerationBubble } from './GenerationBubble';
 import { ChatComposer } from './ChatComposer';
 
-export function ChatScreen({ client, workspaceId, thread = 'roleplay', onBack }: {
+export function eventMatchesChat(event: any, workspaceId: string, thread: string) {
+  if (event.workspaceId !== workspaceId) return false;
+  return !event.data?.thread || event.data.thread === thread;
+}
+
+export function isGeneratingStream(streaming: any) {
+  return Boolean(streaming && (!streaming.state || streaming.state === 'generating' || streaming.state === 'overflow'));
+}
+
+export type ChatEventHandlers = {
+  onEvent: (event: CompanionEvent) => void;
+  onResync: () => Promise<void>;
+};
+
+export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'roleplay', offline = false, userBubbleOpacity = 100, aiBubbleOpacity = 0 }: {
+  eventHandlers: RefObject<ChatEventHandlers | null>;
   client: any;
   workspaceId: string;
   thread?: string;
-  onBack?: () => void;
+  offline?: boolean;
+  userBubbleOpacity?: number;
+  aiBubbleOpacity?: number;
 }) {
   const store = useMemo(() => new ChatMessageStore({ client, drafts: createDraftStore(), workspaceId, thread }), [client, workspaceId, thread]);
   const [messages, setMessages] = useState<any[]>([]);
   const [streaming, setStreaming] = useState<any>(null);
-  const [draft, setDraft] = useState(store.getDraft());
+  const [draft, setDraft] = useState(() => store.getDraft());
   const [targets, setTargets] = useState<any[]>([]);
   const [targetId, setTargetId] = useState('');
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const editingPreviousDraftRef = useRef('');
+  const threadRef = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const mountedStoreRef = useRef<ChatMessageStore | null>(store);
+  mountedStoreRef.current = store;
 
   useEffect(() => {
-    let active = true;
-    Promise.all([store.load(), store.restoreActiveRun(), client.getTargets(workspaceId)]).then(([, , targetList]) => {
-      if (!active) return;
-      setMessages(store.messages);
-      setStreaming(store.streaming);
-      setHasMore(store.hasMore);
-      setTargets(targetList || []);
-      setTargetId(targetList?.[0]?.id || '');
-    }).catch(() => {});
-    const events = createEventClient({
-      baseUrl: client.baseUrl, token: client.token, onStatus: () => {},
-      onEvent: event => {
-        if (event.type === 'generation.token' || event.type === 'generation.progress') {
-          if (event.runId) store.appendToken(event.runId, event.data);
-          setStreaming(store.streaming);
-        }
-        if (event.type === 'generation.completed' || event.type === 'generation.failed' || event.type === 'messages.changed') {
-          store.load().then(() => {
-            setMessages(store.messages);
-            setStreaming(null);
-            setHasMore(store.hasMore);
-          });
-        }
-      },
-    });
-    events.connect();
-    return () => { active = false; events.close(); };
-  }, [client, store, workspaceId]);
+    const thread = threadRef.current;
+    if (!thread) return;
+    // Keep the latest turn in view when the keyboard opens or text reflows.
+    // Scrolling the document here can move the composer behind browser chrome.
+    const pin = () => { if (following.current) thread.scrollTop = thread.scrollHeight; };
+    const observer = new ResizeObserver(pin);
+    observer.observe(thread);
+    observer.observe(thread.firstElementChild!);
+    return () => observer.disconnect();
+  }, []);
 
-  async function send() {
+  useEffect(() => {
+    setMessages([]);
+    setStreaming(null);
+    setTargets([]);
+    setTargetId('');
+    setHasMore(false);
     setSendError('');
-    const result = await store.send(draft, targetId);
-    if (result.error) {
-      setSendError(result.error.code === 'bridge_unavailable' ? 'Draft preserved — reconnect to send.' : 'Could not send the message. Your draft is preserved.');
-      return;
-    }
-    await store.load();
-    setDraft('');
+    setEditingMessageId(null);
+    editingPreviousDraftRef.current = '';
+    setDraft(store.getDraft());
+  }, [store]);
+
+  useEffect(() => () => { mountedStoreRef.current = null; }, []);
+
+  const updateDraft = useCallback((value: string) => {
+    setDraft(value);
+    store.drafts.set(store.draftKey, value);
+  }, [store]);
+
+  function publishStore() {
+    if (mountedStoreRef.current !== store) return;
     setMessages(store.messages);
     setStreaming(store.streaming);
     setHasMore(store.hasMore);
+    setDraft(store.getDraft());
   }
 
-  return (
-    <main className="flex min-h-screen flex-col bg-surface-canvas text-text-primary">
-      <header className="flex items-center gap-3 border-b border-border-subtle p-4">
-        {onBack && <button type="button" onClick={onBack} className="text-sm text-accent">← Workspaces</button>}
-        <h1 className="flex-1 truncate text-lg font-bold">{workspaceId}</h1>
-      </header>
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-4">
-        {hasMore && <button type="button" onClick={() => store.loadOlder().then(() => setMessages(store.messages))} className="self-center text-xs text-accent">Show earlier messages</button>}
-        <MessageList messages={messages} />
-        <GenerationBubble streaming={streaming} />
+  useEffect(() => {
+    let active = true;
+    let frame: number | undefined;
+    async function refresh() {
+      try {
+        const [, , targetList] = await Promise.all([store.load(), store.restoreActiveRun(), client.getTargets(workspaceId)]);
+        if (!active) return;
+        publishStore();
+        const nextTargets = Array.isArray(targetList) ? targetList : [];
+        setTargets(nextTargets);
+        setTargetId(current => nextTargets.some(target => target.id === current) ? current : nextTargets[0]?.id || '');
+      } catch (error: any) {
+        if (active) setSendError(error.message || 'Chat history could not be loaded.');
+        throw error;
+      }
+    }
+    setLoading(true);
+    refresh().catch(() => {}).finally(() => { if (active) setLoading(false); });
+    eventHandlers.current = {
+      onResync: refresh,
+      onEvent: event => {
+        if (!eventMatchesChat(event, workspaceId, thread)) return;
+        if (event.type === 'generation.started' && event.runId) {
+          store.streaming = { runId: event.runId, state: 'generating' };
+          setStreaming(store.streaming);
+          if (event.data?.source === 'desktop') store.load().then(publishStore).catch(() => {});
+          return;
+        }
+        const activeRunId = store.streaming?.runId || store.pendingRunId;
+        if (event.runId && activeRunId && event.runId !== activeRunId) return;
+        if (event.type === 'generation.token' || event.type === 'generation.progress') {
+          if (!event.runId || !activeRunId) return;
+          store.appendToken(event.runId, event.data);
+          if (frame === undefined) frame = requestAnimationFrame(() => {
+            frame = undefined;
+            if (active) setStreaming(store.streaming);
+          });
+        }
+        if (event.type === 'generation.completed') {
+          if (event.runId && (store.pendingRunId === event.runId || store.streaming?.runId === event.runId || !store.pendingRunId)) {
+            store.completeRun(event.runId, (event.data?.message as any)?.id || (event.data?.messageId as string | undefined) || null).then(() => {
+              if (mountedStoreRef.current !== store) return;
+              publishStore();
+              setSendError('');
+            }).catch(error => { if (mountedStoreRef.current === store) setSendError(error.message || 'The reply was saved, but history could not be refreshed.'); });
+          }
+        }
+        if (event.type === 'generation.failed' || event.type === 'generation.cancelled' || event.type === 'messages.changed') {
+          if (event.type === 'generation.failed' && event.runId) store.failRun(event.runId, event.data);
+          if (event.type === 'generation.cancelled') {
+            store.streaming = null;
+            store.pendingRunId = null;
+            store.pendingSend = null;
+            setStreaming(null);
+          }
+          store.load().catch(() => {}).finally(publishStore);
+          if (event.type === 'generation.failed') setSendError(String(event.data?.message || event.data?.errorMessage || 'Generation failed. Your draft is preserved.'));
+        }
+        if (event.type === 'run.error') {
+          if (event.runId) store.failRun(event.runId, event.data);
+          setStreaming(store.streaming);
+          setSendError(String(event.data?.message || event.data?.errorMessage || 'Generation needs attention. Your draft is preserved.'));
+        }
+        if (event.type === 'run.overflow' && event.runId) {
+          store.streaming = { ...(store.streaming || {}), runId: event.runId, state: 'overflow', error: event.data };
+          setStreaming(store.streaming);
+          setSendError('Context overflow — continue in desktop Kallamo to review the paused run. Your draft and run are preserved.');
+        }
+      },
+    };
+    return () => {
+      active = false;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      eventHandlers.current = null;
+    };
+  }, [client, store, workspaceId, thread, eventHandlers]);
+
+  async function send() {
+    setSendError('');
+    if (offline) {
+      setSendError('Draft preserved — reconnect to send.');
+      return;
+    }
+    if (!draft.trim()) return;
+    if (!targetId) {
+      setSendError('Configure an AI profile or workflow in desktop Kallamo before sending.');
+      return;
+    }
+    following.current = true;
+    const result = await store.send(draft, targetId, editingMessageId ? { historyEdit: { messageId: editingMessageId, content: draft } } : {});
+    if (mountedStoreRef.current !== store) return;
+    if (result.error) {
+      setSendError(result.error.code === 'bridge_unavailable' ? 'Draft preserved — reconnect to send.' : result.error.message || 'Could not send the message. Your draft is preserved.');
+      return;
+    }
+    setEditingMessageId(null);
+    try {
+      await store.load();
+      publishStore();
+    } catch (error: any) {
+      if (mountedStoreRef.current !== store) return;
+      setSendError(error.message || 'The message was accepted, but history could not be refreshed.');
+    }
+  }
+
+  async function cancel() {
+    if (!streaming?.runId) return;
+    try {
+      await store.cancel(streaming.runId);
+      if (mountedStoreRef.current !== store) return;
+      setStreaming(null);
+      setDraft(store.getDraft());
+    } catch (error: any) { if (mountedStoreRef.current === store) setSendError(error.message || 'Could not cancel generation.'); }
+  }
+
+  const editMessage = useCallback((message: any) => {
+    editingPreviousDraftRef.current = store.getDraft();
+    setEditingMessageId(message.id);
+    updateDraft(message.content || '');
+    setSendError('');
+  }, [store, updateDraft]);
+
+  const regenerateMessage = useCallback(async (message: any) => {
+    const latestMessage = messages.at(-1);
+    if (!latestMessage || latestMessage.role === 'user' || message.id !== latestMessage.id) {
+      setSendError('Regenerate is available only for the latest reply.');
+      return;
+    }
+    if (!targetId) {
+      setSendError('Configure an AI profile or workflow in desktop Kallamo before regenerating.');
+      return;
+    }
+    setSendError('');
+    const messageIndex = messages.findIndex(item => item.id === message.id);
+    const lastUserMessage = [...messages.slice(0, Math.max(0, messageIndex))].reverse().find(item => item.role === 'user');
+    const result = await store.send(lastUserMessage?.content || message.content || '', targetId, { regenerateMessageId: message.id, preserveDraft: true });
+    if (mountedStoreRef.current !== store) return;
+    if (result.error) setSendError(result.error.message || 'Could not regenerate the message. Your draft is preserved.');
+    else {
+      await store.load().then(publishStore).catch(() => {});
+    }
+  }, [store, messages, targetId]);
+
+  return <section aria-label="Conversation" className="conversation flex min-h-0 flex-1 flex-col text-text-primary"
+    style={{ '--user-opacity': `${userBubbleOpacity}%`, '--ai-opacity': `${aiBubbleOpacity}%` } as React.CSSProperties}>
+    <div ref={threadRef} onScroll={event => {
+      const el = event.currentTarget;
+      following.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48;
+    }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pt-4 pb-1 sm:px-5">
+      {loading && <p role="status" className="text-sm text-text-muted">Loading conversation…</p>}
+      {hasMore && <button type="button" onClick={() => store.loadOlder().then(publishStore).catch(error => setSendError(error.message))} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
+      {!loading && !messages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
+      <MessageList messages={messages} onEdit={editMessage} onRegenerate={regenerateMessage} />
+      <GenerationBubble streaming={streaming} />
       </div>
-      <div className="mx-auto w-full max-w-3xl p-4">
-        {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
-        <ChatComposer draft={draft} onChange={setDraft} onSend={send} onCancel={() => streaming?.runId && store.cancel(streaming.runId).then(() => setStreaming(null))} isGenerating={Boolean(streaming)} targets={targets} targetId={targetId} onTarget={setTargetId} />
+    </div>
+    <div className="composer-dock mx-auto w-full max-w-3xl shrink-0 px-2.5 pt-1.5 sm:px-5">
+      <div className="composer-notices overflow-y-auto">
+      {editingMessageId && <div role="status" className="mb-2 flex items-center justify-between rounded-control bg-surface-input p-2 text-xs text-text-secondary"><span>Editing message</span><button type="button" onClick={() => { setEditingMessageId(null); updateDraft(editingPreviousDraftRef.current); }} className="min-h-11 px-2 text-accent">Cancel edit</button></div>}
+      {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
       </div>
-    </main>
-  );
+      <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} targets={targets} targetId={targetId} onTarget={setTargetId} offline={offline} />
+    </div>
+  </section>;
 }

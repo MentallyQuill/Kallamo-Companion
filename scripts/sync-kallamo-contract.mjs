@@ -10,7 +10,7 @@ const document = load(readFileSync(resolve(contractPath), 'utf8'));
 const paths = Object.keys(document.paths || {}).sort();
 const events = document.components?.schemas?.EventEnvelope?.properties?.type?.enum || [];
 const manifest = {
-  apiVersion: 'v1',
+  apiVersion: document.info?.['x-api-version'] || 'v1',
   openapiVersion: document.info?.version || '1.0.0',
   paths,
   events: [...events].sort(),
