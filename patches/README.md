@@ -5,6 +5,7 @@ These patches add the optional Companion bridge to an exact tag in the official 
 | Official Kallamo | Official commit | Companion | Patch | SHA-256 |
 | --- | --- | --- | --- | --- |
 | 2.0.3 | `5bf4f66fa11f0a80458a407d224604f9e70e4d8c` | 0.1.0 | `Kallamo-Companion-Bridge-2.0.3-beta.1.patch` | `eea96e64d2eb53f2560856ed5f6bb22c49616427c06bd8087b7c2a735f9d4088` |
+| 2.0.3 | `5bf4f66fa11f0a80458a407d224604f9e70e4d8c` | 0.1.0 | `Kallamo-Companion-Bridge-2.0.3-beta.2.patch` | `4354c9dbbd209366a05117217bad146270fc25d2dac7acba660e75d9a45cc8a1` |
 
 The patch was generated from the reviewed `companion-core` integration branch against official Kallamo `v2.0.3`. Apply it only to a clean checkout of that exact tag. See [Source installation](../docs/source-installation.md) for verification, build, test, and rollback instructions.
 

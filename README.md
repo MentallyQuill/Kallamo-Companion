@@ -1,7 +1,7 @@
-<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
+<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1"><b>Get the source patch</b></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><b>Get the source patch</b></a>
   &nbsp;·&nbsp;
   <a href="#connect-your-phone">Setup</a>
   &nbsp;·&nbsp;
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1"><img src="https://img.shields.io/badge/source_patch-beta_1-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 1" /></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><img src="https://img.shields.io/badge/source_patch-beta_2-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 2" /></a>
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
@@ -24,23 +24,23 @@ The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailsca
 
 ## Install from official Kallamo source
 
-Source installation is the primary option for developers and security-conscious users. The [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1) contains the patch and its SHA-256 checksum. GitHub's signed release attestation lets you verify the download before applying it.
+Source installation is the primary option for developers and security-conscious users. The [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2) contains the patch and its SHA-256 checksum. GitHub's signed release attestation lets you verify the download before applying it.
 
 The official upstream source is **[Kallamo/Kallamo](https://github.com/Kallamo/Kallamo)**. Clone that repository and apply the patch there.
 
 | Official Kallamo | Companion | Patch | Status |
 | --- | --- | --- | --- |
-| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.1.patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.1.patch) | Tested |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.2.patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch) | Tested |
 | Next official release | Pending | Awaiting compatibility testing | Not yet published |
 
 ```sh
 gh repo clone Kallamo/Kallamo kallamo-source
 cd kallamo-source
 git switch --detach v2.0.3
-gh release download companion-v2.0.3-beta.1 --repo MentallyQuill/Kallamo-Companion --pattern 'Kallamo-Companion-Bridge-2.0.3-beta.1.patch'
-gh release verify-asset companion-v2.0.3-beta.1 Kallamo-Companion-Bridge-2.0.3-beta.1.patch --repo MentallyQuill/Kallamo-Companion
-git apply --check Kallamo-Companion-Bridge-2.0.3-beta.1.patch
-git apply --index Kallamo-Companion-Bridge-2.0.3-beta.1.patch
+gh release download companion-v2.0.3-beta.2 --repo MentallyQuill/Kallamo-Companion --pattern 'Kallamo-Companion-Bridge-2.0.3-beta.2.patch'
+gh release verify-asset companion-v2.0.3-beta.2 Kallamo-Companion-Bridge-2.0.3-beta.2.patch --repo MentallyQuill/Kallamo-Companion
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.2.patch
 git diff --cached
 ```
 

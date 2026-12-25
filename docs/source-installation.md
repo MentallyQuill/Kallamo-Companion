@@ -13,7 +13,7 @@ The recommended installation for developers and security-conscious users is a so
 
 | Official Kallamo | Companion | Source patch | Status |
 | --- | --- | --- | --- |
-| 2.0.3 (`5bf4f66fa11f0a80458a407d224604f9e70e4d8c`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.1.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.1.patch) | Tested |
+| 2.0.3 (`5bf4f66fa11f0a80458a407d224604f9e70e4d8c`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.2.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch) | Tested |
 | Next official release | Pending | Awaiting compatibility testing | Not yet published |
 
 The patch contains the bridge integration and the Companion browser source. It does **not** contain another full Kallamo source tree, `node_modules/`, or `dist/`. It does not change Kallamo's database schema or upstream update settings.
@@ -31,13 +31,13 @@ git rev-parse HEAD
 
 The last command must print `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. Do not apply this patch to another commit without rerunning compatibility tests.
 
-Download the source patch and checksum from this repository's [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1):
+Download the source patch and checksum from this repository's [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2):
 
 ```sh
-gh release download companion-v2.0.3-beta.1 \
+gh release download companion-v2.0.3-beta.2 \
   --repo MentallyQuill/Kallamo-Companion \
-  --pattern 'Kallamo-Companion-Bridge-2.0.3-beta.1.patch'
-gh release download companion-v2.0.3-beta.1 \
+  --pattern 'Kallamo-Companion-Bridge-2.0.3-beta.2.patch'
+gh release download companion-v2.0.3-beta.2 \
   --repo MentallyQuill/Kallamo-Companion \
   --pattern 'SHA256SUMS.txt'
 ```
@@ -45,20 +45,20 @@ gh release download companion-v2.0.3-beta.1 \
 Verify the download with GitHub's signed release attestation before applying it:
 
 ```sh
-gh release verify-asset companion-v2.0.3-beta.1 \
-  Kallamo-Companion-Bridge-2.0.3-beta.1.patch \
+gh release verify-asset companion-v2.0.3-beta.2 \
+  Kallamo-Companion-Bridge-2.0.3-beta.2.patch \
   --repo MentallyQuill/Kallamo-Companion
 ```
 
-You can also compare the file with `SHA256SUMS.txt`. On PowerShell, use `Get-FileHash .\Kallamo-Companion-Bridge-2.0.3-beta.1.patch -Algorithm SHA256`; on macOS or Linux, use `sha256sum -c SHA256SUMS.txt`.
+You can also compare the file with `SHA256SUMS.txt`. On PowerShell, use `Get-FileHash .\Kallamo-Companion-Bridge-2.0.3-beta.2.patch -Algorithm SHA256`; on macOS or Linux, use `sha256sum -c SHA256SUMS.txt`.
 
 ## 2. Review and apply
 
 Check that the patch applies cleanly, stage it, and inspect the complete diff before building:
 
 ```sh
-git apply --check Kallamo-Companion-Bridge-2.0.3-beta.1.patch
-git apply --index Kallamo-Companion-Bridge-2.0.3-beta.1.patch
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.2.patch
 git diff --cached --stat
 git diff --cached
 ```
