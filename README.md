@@ -20,7 +20,29 @@
 
 The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
 
-> **Already use Kallamo?** The official 2.0.3 installer doesn’t include the bridge. This community beta installs alongside it with separate workspaces and settings. Your regular library stays untouched.
+> **Security-conscious installation:** Clone official Kallamo `v2.0.3`, download and verify the companion source patch, review the staged diff, and build locally. The patch contains only the bridge integration and Companion browser source, not another Kallamo source tree.
+
+## Install from official Kallamo source
+
+Source installation is the primary option for developers and security-conscious users. The [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1) contains the patch and its SHA-256 checksum. GitHub's signed release attestation lets you verify the download before applying it.
+
+| Official Kallamo | Companion | Patch | Status |
+| --- | --- | --- | --- |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.1.patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.1.patch) | Tested |
+| Next official release | Pending | Awaiting compatibility testing | Not yet published |
+
+```sh
+gh repo clone Kallamo/Kallamo kallamo-source
+cd kallamo-source
+git switch --detach v2.0.3
+gh release download companion-v2.0.3-beta.1 --repo MentallyQuill/Kallamo-Companion --pattern 'Kallamo-Companion-Bridge-2.0.3-beta.1.patch'
+gh release verify-asset companion-v2.0.3-beta.1 Kallamo-Companion-Bridge-2.0.3-beta.1.patch --repo MentallyQuill/Kallamo-Companion
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.1.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.1.patch
+git diff --cached
+```
+
+Review the diff, then run `npm ci`, `npm --prefix companion ci`, and `npm run build`. The [complete source-installation guide](docs/source-installation.md) includes tests, pairing, rollback, and security notes. The patch uses Kallamo's normal data profile, so back up your library or use a disposable profile for the first test.
 
 ## A turn in The Drowned Bell
 
@@ -53,7 +75,7 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
 
 ## Connect your phone
 
-**[Download the Windows x64 beta](https://github.com/MentallyQuill/Kallamo/releases/tag/companion-v2.0.3-beta.1)** and run `Kallamo-Companion-Setup-2.0.3-beta.1.exe`. The installer is unsigned. You can check the file against `SHA256SUMS.txt` on the release page.
+**Prefer a ready-to-run app?** [Download the Windows x64 beta](https://github.com/MentallyQuill/Kallamo/releases/tag/companion-v2.0.3-beta.1) and run `Kallamo-Companion-Setup-2.0.3-beta.1.exe`. This is a convenience option; source installation remains the recommended transparent method. The installer is unsigned. You can check the file against `SHA256SUMS.txt` on the release page.
 
 <img src="docs/assets/pairing.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code and lets you name the device." />
 
@@ -99,9 +121,9 @@ Join the [Kallamo Discord](https://discord.com/invite/CE4C9JRS9H) or [report a C
 
 ## For developers
 
-This repository contains the browser app. The [bridge-only branch](https://github.com/MentallyQuill/Kallamo/tree/companion-core) adds browser access to Kallamo 2.0.3. The [Windows beta branch](https://github.com/MentallyQuill/Kallamo/tree/companion-bridge) packages both with a separate desktop profile.
+This repository contains the browser app and the reviewed source patch. The [source-installation guide](docs/source-installation.md) is the primary developer path. The [bridge-only branch](https://github.com/MentallyQuill/Kallamo/tree/companion-core) adds browser access to Kallamo 2.0.3, and the [Windows beta branch](https://github.com/MentallyQuill/Kallamo/tree/companion-bridge) packages both with a separate desktop profile.
 
-[Build and test Companion](docs/development.md) · [Bridge API](docs/companion-openapi.yaml) · [Release guide](docs/rollout.md)
+[Build and test Companion](docs/development.md) · [Patch contents and checksums](patches/README.md) · [Bridge API](docs/companion-openapi.yaml) · [Release guide](docs/rollout.md)
 
 ## License
 

@@ -1,6 +1,6 @@
 # Developing Companion
 
-[Back to Companion](../README.md) · [Bridge API](companion-openapi.yaml) · [Rollout and rollback](rollout.md)
+[Back to Companion](../README.md) · [Source installation](source-installation.md) · [Bridge API](companion-openapi.yaml) · [Rollout and rollback](rollout.md)
 
 Browser-based companion PWA for the Kallamo desktop application. Kallamo remains the owner of workspaces, SQLite, AI profiles, model calls, and Narrative State.
 
@@ -15,6 +15,12 @@ npm run dev
 ```
 
 The Vite server proxies `/api` to `127.0.0.1:47343`. Enable **Settings → About → Kallamo Companion → Enable Companion bridge** in desktop Kallamo, then use **Pair new device** and enter the code in this app.
+
+## Official Kallamo source patch
+
+The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to download and verify the release asset, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
+
+The patch contains only the integration diff and the `companion/` browser source. Do not add a second Kallamo checkout, `node_modules/`, or `dist/` to the patch repository.
 
 ## LAN and Tailscale
 
