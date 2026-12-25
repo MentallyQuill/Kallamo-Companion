@@ -8,7 +8,7 @@
 
 6. Regenerate the source patch from the reviewed `companion-core` branch against the exact official Kallamo tag. Update `patches/SHA256SUMS.txt` and the compatibility table in the README.
 7. Test `git apply --check`, the bridge/renderer tests, Companion tests, the OpenAPI contract check, and the production build from a fresh official checkout.
-8. Push the release tag and create a prerelease with the patch and checksum as assets. The `Source patch` workflow validates the patch and attests both assets. Verify the downloaded patch with:
+8. Enable immutable releases for the Companion repository, push the release tag, and create a prerelease with the patch and checksum as assets. GitHub generates the native signed release attestation when the immutable release is published. The `Source patch` workflow also validates the patch and attests both assets. Verify the downloaded patch with:
 
    ```sh
    gh release verify-asset companion-v2.0.3-beta.1 Kallamo-Companion-Bridge-2.0.3-beta.1.patch --repo MentallyQuill/Kallamo-Companion

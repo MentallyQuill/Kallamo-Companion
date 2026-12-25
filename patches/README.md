@@ -1,6 +1,6 @@
 # Companion source patches
 
-These patches add the optional Companion bridge to an exact official Kallamo source tag. They contain a Git diff, not a second Kallamo source tree. The browser client is included under `companion/`; `node_modules/` and `dist/` are not included.
+These patches add the optional Companion bridge to an exact tag in the official [Kallamo/Kallamo](https://github.com/Kallamo/Kallamo) repository. They contain a Git diff, not a second Kallamo source tree. The browser client is included under `companion/`; `node_modules/` and `dist/` are not included. `MentallyQuill/Kallamo` is only the community integration and beta fork.
 
 | Official Kallamo | Official commit | Companion | Patch | SHA-256 |
 | --- | --- | --- | --- | --- |

@@ -26,6 +26,8 @@ The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailsca
 
 Source installation is the primary option for developers and security-conscious users. The [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1) contains the patch and its SHA-256 checksum. GitHub's signed release attestation lets you verify the download before applying it.
 
+The official upstream source is **[Kallamo/Kallamo](https://github.com/Kallamo/Kallamo)**. Clone that repository and apply the patch there. `MentallyQuill/Kallamo` is only our community integration and Windows-beta fork; it is not the upstream source for this installation.
+
 | Official Kallamo | Companion | Patch | Status |
 | --- | --- | --- | --- |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.1.patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.1.patch) | Tested |
@@ -121,7 +123,7 @@ Join the [Kallamo Discord](https://discord.com/invite/CE4C9JRS9H) or [report a C
 
 ## For developers
 
-This repository contains the browser app and the reviewed source patch. The [source-installation guide](docs/source-installation.md) is the primary developer path. The [bridge-only branch](https://github.com/MentallyQuill/Kallamo/tree/companion-core) adds browser access to Kallamo 2.0.3, and the [Windows beta branch](https://github.com/MentallyQuill/Kallamo/tree/companion-bridge) packages both with a separate desktop profile.
+This repository contains the browser app and the reviewed source patch. The [source-installation guide](docs/source-installation.md) is the primary developer path. Official Kallamo source comes from [Kallamo/Kallamo](https://github.com/Kallamo/Kallamo). Our [bridge-only branch](https://github.com/MentallyQuill/Kallamo/tree/companion-core) and [Windows beta branch](https://github.com/MentallyQuill/Kallamo/tree/companion-bridge) are community integration artifacts, not replacements for the official upstream repository.
 
 [Build and test Companion](docs/development.md) · [Patch contents and checksums](patches/README.md) · [Bridge API](docs/companion-openapi.yaml) · [Release guide](docs/rollout.md)
 
