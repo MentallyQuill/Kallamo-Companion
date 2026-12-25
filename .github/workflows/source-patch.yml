@@ -69,5 +69,3 @@ jobs:
           subject-path: |
             patches/Kallamo-Companion-Bridge-2.0.3-beta.1.patch
             patches/SHA256SUMS.txt
-          sign-assertion: true
-          upload-mode: embed
