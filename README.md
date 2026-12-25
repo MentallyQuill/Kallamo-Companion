@@ -1,7 +1,7 @@
-<a href="https://github.com/MentallyQuill/Kallamo/releases/tag/companion-v2.0.3-beta.1"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
+<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo/releases/tag/companion-v2.0.3-beta.1"><b>Download for Windows</b></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1"><b>Get the source patch</b></a>
   &nbsp;·&nbsp;
   <a href="#connect-your-phone">Setup</a>
   &nbsp;·&nbsp;
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo/releases/tag/companion-v2.0.3-beta.1"><img src="https://img.shields.io/badge/Windows_x64-beta_1-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Windows x64 beta 1" /></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1"><img src="https://img.shields.io/badge/source_patch-beta_1-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 1" /></a>
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
@@ -26,7 +26,7 @@ The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailsca
 
 Source installation is the primary option for developers and security-conscious users. The [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.1) contains the patch and its SHA-256 checksum. GitHub's signed release attestation lets you verify the download before applying it.
 
-The official upstream source is **[Kallamo/Kallamo](https://github.com/Kallamo/Kallamo)**. Clone that repository and apply the patch there. `MentallyQuill/Kallamo` is only our community integration and Windows-beta fork; it is not the upstream source for this installation.
+The official upstream source is **[Kallamo/Kallamo](https://github.com/Kallamo/Kallamo)**. Clone that repository and apply the patch there.
 
 | Official Kallamo | Companion | Patch | Status |
 | --- | --- | --- | --- |
@@ -77,18 +77,18 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
 
 ## Connect your phone
 
-**Prefer a ready-to-run app?** [Download the Windows x64 beta](https://github.com/MentallyQuill/Kallamo/releases/tag/companion-v2.0.3-beta.1) and run `Kallamo-Companion-Setup-2.0.3-beta.1.exe`. This is a convenience option; source installation remains the recommended transparent method. The installer is unsigned. You can check the file against `SHA256SUMS.txt` on the release page.
+Build the patched official Kallamo source first. Then open **Settings → About → Kallamo Companion** in that app to configure and pair your phone.
 
 <img src="docs/assets/pairing.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code and lets you name the device." />
 
-1. **On your PC**, open **Kallamo Companion Beta**. Go to **Settings → About → Kallamo Companion**.
+1. **On your PC**, open the patched Kallamo app. Go to **Settings → About → Kallamo Companion**.
 2. **Choose your connection.** Enter your PC’s Wi-Fi or Tailscale IP address under **LAN / Tailscale bind address**. Keep port `47343`, click **Save bind**, then turn on **Enable Companion bridge**.
 3. **On your phone**, join the same Wi-Fi or Tailscale network. Open the address in your browser. For example, if your PC’s address is `192.168.1.25`, open `http://192.168.1.25:47343/`.
 4. **Pair once.** Click **Pair new device** on your PC. Enter the code on your phone within five minutes and tap **Pair and connect**. Bookmark the page for next time.
 
 Use trusted Wi-Fi or Tailscale. Plain HTTP doesn’t encrypt your traffic. Never forward the bridge port through your router.
 
-For a first session, open **Evenwell**, the roleplay example included with the beta. Set up a model in the desktop app before asking for a reply. The full Writing Desk, Worldbuild and Memory editors are on desktop.
+For a first session, open an included roleplay example or import a copy of your library. Set up a model in the desktop app before asking for a reply. The full Writing Desk, Worldbuild and Memory editors are on desktop.
 
 ### If you get stuck
 
@@ -123,7 +123,7 @@ Join the [Kallamo Discord](https://discord.com/invite/CE4C9JRS9H) or [report a C
 
 ## For developers
 
-This repository contains the browser app and the reviewed source patch. The [source-installation guide](docs/source-installation.md) is the primary developer path. Official Kallamo source comes from [Kallamo/Kallamo](https://github.com/Kallamo/Kallamo). Our [bridge-only branch](https://github.com/MentallyQuill/Kallamo/tree/companion-core) and [Windows beta branch](https://github.com/MentallyQuill/Kallamo/tree/companion-bridge) are community integration artifacts, not replacements for the official upstream repository.
+This repository contains the browser app and the reviewed source patch. The [source-installation guide](docs/source-installation.md) is the primary developer path. Official Kallamo source comes from [Kallamo/Kallamo](https://github.com/Kallamo/Kallamo); no separate Kallamo fork is required.
 
 [Build and test Companion](docs/development.md) · [Patch contents and checksums](patches/README.md) · [Bridge API](docs/companion-openapi.yaml) · [Release guide](docs/rollout.md)
 

@@ -2,13 +2,12 @@
 
 [Back to Companion](../README.md) · [Patch contents](../patches/README.md) · [Bridge API](companion-openapi.yaml)
 
-The recommended installation for developers and security-conscious users is a source patch against official Kallamo. The standalone Windows installer remains available for users who want a ready-to-run beta.
+The recommended installation for developers and security-conscious users is a source patch against official Kallamo.
 
 ## Repository roles
 
 - **Official upstream source:** [Kallamo/Kallamo](https://github.com/Kallamo/Kallamo). Clone this repository, check out `v2.0.3`, apply the patch, and build in this checkout.
 - **Companion source and patch release:** [MentallyQuill/Kallamo-Companion](https://github.com/MentallyQuill/Kallamo-Companion). This repository hosts the browser app, patch, checksum, and installation guide.
-- **Community integration and beta fork:** [MentallyQuill/Kallamo](https://github.com/MentallyQuill/Kallamo). This is not the official upstream source and is not the base for the source-installation instructions.
 
 ## Compatibility
 

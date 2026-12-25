@@ -1,5 +1,5 @@
 diff --git a/.gitignore b/.gitignore
-index 676f7a6893cde155b56c0d26e126118e4aeb1fe9..ac4129eeb77ece58eeffdd50036b587976112a66 100644
+index 676f7a6..ac4129e 100644
 --- a/.gitignore
 +++ b/.gitignore
 @@ -21,4 +21,4 @@ Desktop.ini
@@ -9,7 +9,7 @@ index 676f7a6893cde155b56c0d26e126118e4aeb1fe9..ac4129eeb77ece58eeffdd50036b5879
 -scripts/
 +/scripts/
 diff --git a/PRIVACY.md b/PRIVACY.md
-index 25d40c37daea3e6fc51ff6d86070a1e10fb06cb5..3b210067db872694a07a0da3e22bffaf32f876ca 100644
+index 25d40c3..3b21006 100644
 --- a/PRIVACY.md
 +++ b/PRIVACY.md
 @@ -1,6 +1,6 @@
@@ -44,7 +44,7 @@ index 25d40c37daea3e6fc51ff6d86070a1e10fb06cb5..3b210067db872694a07a0da3e22bffaf
  If this policy changes, the updated version will be published in the project
 diff --git a/companion/.github/workflows/check.yml b/companion/.github/workflows/check.yml
 new file mode 100644
-index 0000000000000000000000000000000000000000..4ea6f602a974aaa8e4f2182e1374752343005c05
+index 0000000..4ea6f60
 --- /dev/null
 +++ b/companion/.github/workflows/check.yml
 @@ -0,0 +1,19 @@
@@ -69,7 +69,7 @@ index 0000000000000000000000000000000000000000..4ea6f602a974aaa8e4f2182e13747523
 +      - run: npm run test:e2e
 diff --git a/companion/.gitignore b/companion/.gitignore
 new file mode 100644
-index 0000000000000000000000000000000000000000..0746ef8cdda849f09983ba5b5b5fa474fecdc22f
+index 0000000..0746ef8
 --- /dev/null
 +++ b/companion/.gitignore
 @@ -0,0 +1,5 @@
@@ -80,7 +80,7 @@ index 0000000000000000000000000000000000000000..0746ef8cdda849f09983ba5b5b5fa474
 +playwright-report/
 diff --git a/companion/LICENSE b/companion/LICENSE
 new file mode 100644
-index 0000000000000000000000000000000000000000..0c97efd25b5974b974ed9a8a18207bc4f55bb338
+index 0000000..0c97efd
 --- /dev/null
 +++ b/companion/LICENSE
 @@ -0,0 +1,235 @@
@@ -321,7 +321,7 @@ index 0000000000000000000000000000000000000000..0c97efd25b5974b974ed9a8a18207bc4
 +You should also get your employer (if you work as a programmer) or school, if any, to sign a "copyright disclaimer" for the program, if necessary. For more information on this, and how to apply and follow the GNU AGPL, see <http://www.gnu.org/licenses/>.
 diff --git a/companion/README.md b/companion/README.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..75af2357fef1acee5e6e91235ee832b262861b21
+index 0000000..e2483af
 --- /dev/null
 +++ b/companion/README.md
 @@ -0,0 +1,60 @@
@@ -331,7 +331,7 @@ index 0000000000000000000000000000000000000000..75af2357fef1acee5e6e91235ee832b2
 +
 +## Compatibility
 +
-+Use the [Companion Bridge build](https://github.com/MentallyQuill/Kallamo/tree/companion-bridge) based on Kallamo 2.0.3. The official 2.0.3 installer does not include the bridge. The beta has a separate desktop profile. Pair only on trusted networks. Plain HTTP carries both the device token and story content without transport encryption. Never forward the port to the internet.
++Use the Companion Bridge build based on official Kallamo 2.0.3. Pair only on trusted networks. Plain HTTP carries both the device token and story content without transport encryption. Never forward the port to the internet.
 +
 +## Development
 +
@@ -387,7 +387,7 @@ index 0000000000000000000000000000000000000000..75af2357fef1acee5e6e91235ee832b2
 +The API client and event client are transport adapters. A native shell can wrap this PWA without changing workspace or narrative behavior. Writing, Worldbuild, Memory, Files, Configuration, attachments, and review actions remain capability-gated phases.
 diff --git a/companion/docs/companion-openapi.yaml b/companion/docs/companion-openapi.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..43ab7caecef8b98bf98a2f72ebd10cf22ab8bb22
+index 0000000..43ab7ca
 --- /dev/null
 +++ b/companion/docs/companion-openapi.yaml
 @@ -0,0 +1,378 @@
@@ -771,7 +771,7 @@ index 0000000000000000000000000000000000000000..43ab7caecef8b98bf98a2f72ebd10cf2
 +        data: { type: object, additionalProperties: true }
 diff --git a/companion/docs/rollout.md b/companion/docs/rollout.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e7863bf38ff253c5b69b093932ced1384de1652e
+index 0000000..e7863bf
 --- /dev/null
 +++ b/companion/docs/rollout.md
 @@ -0,0 +1,9 @@
@@ -786,7 +786,7 @@ index 0000000000000000000000000000000000000000..e7863bf38ff253c5b69b093932ced138
 +Contract changes are additive within `/api/v1`. Deprecated routes remain for one companion release cycle. Attachments, review actions, full area editors, multi-device sessions, WebSocket transport, and native wrapping remain later phases.
 diff --git a/companion/index.html b/companion/index.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..815f01921fbbe24562091d0f452df1fd5ca4c5a1
+index 0000000..815f019
 --- /dev/null
 +++ b/companion/index.html
 @@ -0,0 +1,14 @@
@@ -806,7 +806,7 @@ index 0000000000000000000000000000000000000000..815f01921fbbe24562091d0f452df1fd
 +</html>
 diff --git a/companion/package-lock.json b/companion/package-lock.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..c445943fa6cf0661afa6443f5bcbab9c1f14a81c
+index 0000000..c445943
 --- /dev/null
 +++ b/companion/package-lock.json
 @@ -0,0 +1,2364 @@
@@ -3176,7 +3176,7 @@ index 0000000000000000000000000000000000000000..c445943fa6cf0661afa6443f5bcbab9c
 +}
 diff --git a/companion/package.json b/companion/package.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..15a5ae69268ef591787a49644976e00ba3ddc05d
+index 0000000..15a5ae6
 --- /dev/null
 +++ b/companion/package.json
 @@ -0,0 +1,37 @@
@@ -3219,7 +3219,7 @@ index 0000000000000000000000000000000000000000..15a5ae69268ef591787a49644976e00b
 +}
 diff --git a/companion/playwright.config.ts b/companion/playwright.config.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..bc9ab0e48dc69b0dfad740484d68b74462af4813
+index 0000000..bc9ab0e
 --- /dev/null
 +++ b/companion/playwright.config.ts
 @@ -0,0 +1,12 @@
@@ -6014,7 +6014,7 @@ HcmV?d00001
 
 diff --git a/companion/public/manifest.webmanifest b/companion/public/manifest.webmanifest
 new file mode 100644
-index 0000000000000000000000000000000000000000..cff427123d599fafc098e65b076892b58100af44
+index 0000000..cff4271
 --- /dev/null
 +++ b/companion/public/manifest.webmanifest
 @@ -0,0 +1,14 @@
@@ -6034,7 +6034,7 @@ index 0000000000000000000000000000000000000000..cff427123d599fafc098e65b076892b5
 +}
 diff --git a/companion/public/sw.js b/companion/public/sw.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..33a3adaf0c3d4117a0fa6f39107a34c3e35304f6
+index 0000000..33a3ada
 --- /dev/null
 +++ b/companion/public/sw.js
 @@ -0,0 +1,28 @@
@@ -6068,7 +6068,7 @@ index 0000000000000000000000000000000000000000..33a3adaf0c3d4117a0fa6f39107a34c3
 +});
 diff --git a/companion/scripts/precache-service-worker.mjs b/companion/scripts/precache-service-worker.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..38f672892f245e04581e1294fabda7ff5c1b5b49
+index 0000000..38f6728
 --- /dev/null
 +++ b/companion/scripts/precache-service-worker.mjs
 @@ -0,0 +1,36 @@
@@ -6110,7 +6110,7 @@ index 0000000000000000000000000000000000000000..38f672892f245e04581e1294fabda7ff
 +}
 diff --git a/companion/scripts/sync-kallamo-contract.mjs b/companion/scripts/sync-kallamo-contract.mjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..a101ba8dfbeae09be752fba85fb0fccf0592fd1e
+index 0000000..a101ba8
 --- /dev/null
 +++ b/companion/scripts/sync-kallamo-contract.mjs
 @@ -0,0 +1,30 @@
@@ -6146,7 +6146,7 @@ index 0000000000000000000000000000000000000000..a101ba8dfbeae09be752fba85fb0fccf
 +}
 diff --git a/companion/src/App.tsx b/companion/src/App.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..09fe115f3f5f5f22bc8e53b7ed1b8d32d638fa01
+index 0000000..09fe115
 --- /dev/null
 +++ b/companion/src/App.tsx
 @@ -0,0 +1,572 @@
@@ -6724,7 +6724,7 @@ index 0000000000000000000000000000000000000000..09fe115f3f5f5f22bc8e53b7ed1b8d32
 +}
 diff --git a/companion/src/app/providers.tsx b/companion/src/app/providers.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..89082f27b8029c4eecebbeba8aa78d35add03106
+index 0000000..89082f2
 --- /dev/null
 +++ b/companion/src/app/providers.tsx
 @@ -0,0 +1,3 @@
@@ -6733,7 +6733,7 @@ index 0000000000000000000000000000000000000000..89082f27b8029c4eecebbeba8aa78d35
 +}
 diff --git a/companion/src/app/routes.ts b/companion/src/app/routes.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b294873c1128c062a1191872c88efdffdd0d3284
+index 0000000..b294873
 --- /dev/null
 +++ b/companion/src/app/routes.ts
 @@ -0,0 +1,39 @@
@@ -6778,7 +6778,7 @@ index 0000000000000000000000000000000000000000..b294873c1128c062a1191872c88efdff
 +}
 diff --git a/companion/src/components/Dialog.tsx b/companion/src/components/Dialog.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..a4131feeeb4411391585a793b926f6cf808ce4fd
+index 0000000..a4131fe
 --- /dev/null
 +++ b/companion/src/components/Dialog.tsx
 @@ -0,0 +1,73 @@
@@ -6857,7 +6857,7 @@ index 0000000000000000000000000000000000000000..a4131feeeb4411391585a793b926f6cf
 +}
 diff --git a/companion/src/components/MediaImage.tsx b/companion/src/components/MediaImage.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..5603e9b6b15a4c20d6fd425852e0e797a74bd78c
+index 0000000..5603e9b
 --- /dev/null
 +++ b/companion/src/components/MediaImage.tsx
 @@ -0,0 +1,36 @@
@@ -6899,7 +6899,7 @@ index 0000000000000000000000000000000000000000..5603e9b6b15a4c20d6fd425852e0e797
 +}
 diff --git a/companion/src/design/tokens.css b/companion/src/design/tokens.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..d3a3e1106df73e61d116eb48fc1b6e50b47492b7
+index 0000000..d3a3e11
 --- /dev/null
 +++ b/companion/src/design/tokens.css
 @@ -0,0 +1,1001 @@
@@ -7906,7 +7906,7 @@ index 0000000000000000000000000000000000000000..d3a3e1106df73e61d116eb48fc1b6e50
 +}
 diff --git a/companion/src/features/chat/ChatComposer.tsx b/companion/src/features/chat/ChatComposer.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..a929dab8a41423e12d53766e6e0ddebeacbdea5b
+index 0000000..a929dab
 --- /dev/null
 +++ b/companion/src/features/chat/ChatComposer.tsx
 @@ -0,0 +1,40 @@
@@ -7952,7 +7952,7 @@ index 0000000000000000000000000000000000000000..a929dab8a41423e12d53766e6e0ddebe
 +}
 diff --git a/companion/src/features/chat/ChatScreen.tsx b/companion/src/features/chat/ChatScreen.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..b7f73c017ca8363319e9b4384745f83aca2970ce
+index 0000000..b7f73c0
 --- /dev/null
 +++ b/companion/src/features/chat/ChatScreen.tsx
 @@ -0,0 +1,252 @@
@@ -8210,7 +8210,7 @@ index 0000000000000000000000000000000000000000..b7f73c017ca8363319e9b4384745f83a
 +}
 diff --git a/companion/src/features/chat/CodeBlock.tsx b/companion/src/features/chat/CodeBlock.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..7a47c639614dfc294a9a45e814994bec82f88b7b
+index 0000000..7a47c63
 --- /dev/null
 +++ b/companion/src/features/chat/CodeBlock.tsx
 @@ -0,0 +1,26 @@
@@ -8242,7 +8242,7 @@ index 0000000000000000000000000000000000000000..7a47c639614dfc294a9a45e814994bec
 +}
 diff --git a/companion/src/features/chat/GenerationBubble.tsx b/companion/src/features/chat/GenerationBubble.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..9027abc5acc606c0517a5b311dbff9993956dc31
+index 0000000..9027abc
 --- /dev/null
 +++ b/companion/src/features/chat/GenerationBubble.tsx
 @@ -0,0 +1,14 @@
@@ -8262,7 +8262,7 @@ index 0000000000000000000000000000000000000000..9027abc5acc606c0517a5b311dbff999
 +}
 diff --git a/companion/src/features/chat/MessageList.tsx b/companion/src/features/chat/MessageList.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..31c66652791360cf82fa67a05411c961619722e2
+index 0000000..31c6665
 --- /dev/null
 +++ b/companion/src/features/chat/MessageList.tsx
 @@ -0,0 +1,40 @@
@@ -8308,7 +8308,7 @@ index 0000000000000000000000000000000000000000..31c66652791360cf82fa67a05411c961
 +});
 diff --git a/companion/src/features/chat/MessageMarkdown.tsx b/companion/src/features/chat/MessageMarkdown.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..390950d0e2dcf83da32816c4adc4b140f96e4b05
+index 0000000..390950d
 --- /dev/null
 +++ b/companion/src/features/chat/MessageMarkdown.tsx
 @@ -0,0 +1,95 @@
@@ -8409,7 +8409,7 @@ index 0000000000000000000000000000000000000000..390950d0e2dcf83da32816c4adc4b140
 +});
 diff --git a/companion/src/features/chat/message-store.ts b/companion/src/features/chat/message-store.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ccaacd886574946986ac33f320a9e152fb330c2a
+index 0000000..ccaacd8
 --- /dev/null
 +++ b/companion/src/features/chat/message-store.ts
 @@ -0,0 +1,282 @@
@@ -8697,7 +8697,7 @@ index 0000000000000000000000000000000000000000..ccaacd886574946986ac33f320a9e152
 +}
 diff --git a/companion/src/features/connection/ConnectionScreen.tsx b/companion/src/features/connection/ConnectionScreen.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..c0a8ad45cc1ed37b538e26e867490da3d769f93f
+index 0000000..c0a8ad4
 --- /dev/null
 +++ b/companion/src/features/connection/ConnectionScreen.tsx
 @@ -0,0 +1,79 @@
@@ -8782,7 +8782,7 @@ index 0000000000000000000000000000000000000000..c0a8ad45cc1ed37b538e26e867490da3
 +}
 diff --git a/companion/src/features/roleplay/CastEditor.tsx b/companion/src/features/roleplay/CastEditor.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..50c33516d38cd38770471f722af29808dacb2b59
+index 0000000..50c3351
 --- /dev/null
 +++ b/companion/src/features/roleplay/CastEditor.tsx
 @@ -0,0 +1,102 @@
@@ -8890,7 +8890,7 @@ index 0000000000000000000000000000000000000000..50c33516d38cd38770471f722af29808
 +}
 diff --git a/companion/src/features/roleplay/SceneSheet.tsx b/companion/src/features/roleplay/SceneSheet.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..277d03e433ccf227f5c28a7602abbda8a3fcabb3
+index 0000000..277d03e
 --- /dev/null
 +++ b/companion/src/features/roleplay/SceneSheet.tsx
 @@ -0,0 +1,89 @@
@@ -8985,7 +8985,7 @@ index 0000000000000000000000000000000000000000..277d03e433ccf227f5c28a7602abbda8
 +}
 diff --git a/companion/src/features/roleplay/TurnTimeline.tsx b/companion/src/features/roleplay/TurnTimeline.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e16dabdaf09fd79e6f6dca390fe324daf028e58
+index 0000000..5e16dab
 --- /dev/null
 +++ b/companion/src/features/roleplay/TurnTimeline.tsx
 @@ -0,0 +1,110 @@
@@ -9101,7 +9101,7 @@ index 0000000000000000000000000000000000000000..5e16dabdaf09fd79e6f6dca390fe324d
 +}
 diff --git a/companion/src/features/roleplay/scene-store.ts b/companion/src/features/roleplay/scene-store.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..29b13e75604600aa1b034f7db6c46ca9bd0cbc21
+index 0000000..29b13e7
 --- /dev/null
 +++ b/companion/src/features/roleplay/scene-store.ts
 @@ -0,0 +1,137 @@
@@ -9244,7 +9244,7 @@ index 0000000000000000000000000000000000000000..29b13e75604600aa1b034f7db6c46ca9
 +}
 diff --git a/companion/src/features/settings/CompanionSettings.tsx b/companion/src/features/settings/CompanionSettings.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..3d66a1eb633885c5dc4974d6ed69e238a1af6457
+index 0000000..3d66a1e
 --- /dev/null
 +++ b/companion/src/features/settings/CompanionSettings.tsx
 @@ -0,0 +1,141 @@
@@ -9391,7 +9391,7 @@ index 0000000000000000000000000000000000000000..3d66a1eb633885c5dc4974d6ed69e238
 +}
 diff --git a/companion/src/features/workspace/AreaSwitcher.tsx b/companion/src/features/workspace/AreaSwitcher.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..a5ca2b12bba82d7cb94315bb55ebce92e6473b57
+index 0000000..a5ca2b1
 --- /dev/null
 +++ b/companion/src/features/workspace/AreaSwitcher.tsx
 @@ -0,0 +1,14 @@
@@ -9411,7 +9411,7 @@ index 0000000000000000000000000000000000000000..a5ca2b12bba82d7cb94315bb55ebce92
 +}
 diff --git a/companion/src/features/workspace/WorkspaceShell.tsx b/companion/src/features/workspace/WorkspaceShell.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..ad9bf397dc0eacf94926be923f15601b9840052e
+index 0000000..ad9bf39
 --- /dev/null
 +++ b/companion/src/features/workspace/WorkspaceShell.tsx
 @@ -0,0 +1,60 @@
@@ -9477,7 +9477,7 @@ index 0000000000000000000000000000000000000000..ad9bf397dc0eacf94926be923f15601b
 +}
 diff --git a/companion/src/features/workspace/area.ts b/companion/src/features/workspace/area.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d8e9caa2439445c6c709832ef0d2d96c98a97d74
+index 0000000..d8e9caa
 --- /dev/null
 +++ b/companion/src/features/workspace/area.ts
 @@ -0,0 +1,12 @@
@@ -9495,7 +9495,7 @@ index 0000000000000000000000000000000000000000..d8e9caa2439445c6c709832ef0d2d96c
 +}
 diff --git a/companion/src/features/workspaces/ContourCover.tsx b/companion/src/features/workspaces/ContourCover.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..1a39d99b59a31f5f3067a0d9f59bb4d7c99e7d05
+index 0000000..1a39d99
 --- /dev/null
 +++ b/companion/src/features/workspaces/ContourCover.tsx
 @@ -0,0 +1,67 @@
@@ -9568,7 +9568,7 @@ index 0000000000000000000000000000000000000000..1a39d99b59a31f5f3067a0d9f59bb4d7
 +});
 diff --git a/companion/src/features/workspaces/WorkspacePicker.tsx b/companion/src/features/workspaces/WorkspacePicker.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..7ea766e858bd0f25c9ee9d195f62f4c80c2cf36d
+index 0000000..7ea766e
 --- /dev/null
 +++ b/companion/src/features/workspaces/WorkspacePicker.tsx
 @@ -0,0 +1,199 @@
@@ -9773,7 +9773,7 @@ index 0000000000000000000000000000000000000000..7ea766e858bd0f25c9ee9d195f62f4c8
 +}
 diff --git a/companion/src/lib/api-client.ts b/companion/src/lib/api-client.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..b43136ea38c2fb1ff51732c3fd500623ac544bd4
+index 0000000..b43136e
 --- /dev/null
 +++ b/companion/src/lib/api-client.ts
 @@ -0,0 +1,106 @@
@@ -9885,7 +9885,7 @@ index 0000000000000000000000000000000000000000..b43136ea38c2fb1ff51732c3fd500623
 +}
 diff --git a/companion/src/lib/connection.ts b/companion/src/lib/connection.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..7c587709ff538dc9ad8a5adfa175528c1e26d96e
+index 0000000..7c58770
 --- /dev/null
 +++ b/companion/src/lib/connection.ts
 @@ -0,0 +1,110 @@
@@ -10001,7 +10001,7 @@ index 0000000000000000000000000000000000000000..7c587709ff538dc9ad8a5adfa175528c
 +}
 diff --git a/companion/src/lib/contract-manifest.ts b/companion/src/lib/contract-manifest.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..573d06e4ca7a3099fc07123226ceca3e94e8953d
+index 0000000..573d06e
 --- /dev/null
 +++ b/companion/src/lib/contract-manifest.ts
 @@ -0,0 +1,49 @@
@@ -10056,7 +10056,7 @@ index 0000000000000000000000000000000000000000..573d06e4ca7a3099fc07123226ceca3e
 +} as const;
 diff --git a/companion/src/lib/drafts.ts b/companion/src/lib/drafts.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ec2c8f1f25518f2c896f375d255bb74025a4b9c7
+index 0000000..ec2c8f1
 --- /dev/null
 +++ b/companion/src/lib/drafts.ts
 @@ -0,0 +1,22 @@
@@ -10084,7 +10084,7 @@ index 0000000000000000000000000000000000000000..ec2c8f1f25518f2c896f375d255bb740
 +}
 diff --git a/companion/src/lib/events.ts b/companion/src/lib/events.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..84696a322720b7881b4cbe91a0fc0db14be42993
+index 0000000..84696a3
 --- /dev/null
 +++ b/companion/src/lib/events.ts
 @@ -0,0 +1,210 @@
@@ -10300,7 +10300,7 @@ index 0000000000000000000000000000000000000000..84696a322720b7881b4cbe91a0fc0db1
 +}
 diff --git a/companion/src/lib/session-store.ts b/companion/src/lib/session-store.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..1d22469b15d3da997d45521e1a1e40f57a067d72
+index 0000000..1d22469
 --- /dev/null
 +++ b/companion/src/lib/session-store.ts
 @@ -0,0 +1,87 @@
@@ -10393,7 +10393,7 @@ index 0000000000000000000000000000000000000000..1d22469b15d3da997d45521e1a1e40f5
 +}
 diff --git a/companion/src/lib/theme.ts b/companion/src/lib/theme.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..8f3e7ce2e90701d1dce428234054e265e285fdb7
+index 0000000..8f3e7ce
 --- /dev/null
 +++ b/companion/src/lib/theme.ts
 @@ -0,0 +1,24 @@
@@ -10423,7 +10423,7 @@ index 0000000000000000000000000000000000000000..8f3e7ce2e90701d1dce428234054e265
 +}
 diff --git a/companion/src/lib/use-visible-viewport.ts b/companion/src/lib/use-visible-viewport.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..6caacd1134ad3a64b613db4281f5178ae7bc4781
+index 0000000..6caacd1
 --- /dev/null
 +++ b/companion/src/lib/use-visible-viewport.ts
 @@ -0,0 +1,54 @@
@@ -10483,7 +10483,7 @@ index 0000000000000000000000000000000000000000..6caacd1134ad3a64b613db4281f5178a
 +}
 diff --git a/companion/src/lib/workspace-cache.ts b/companion/src/lib/workspace-cache.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2c089d64e0b7ad4d1860648bd745bb9fa8828282
+index 0000000..2c089d6
 --- /dev/null
 +++ b/companion/src/lib/workspace-cache.ts
 @@ -0,0 +1,17 @@
@@ -10506,7 +10506,7 @@ index 0000000000000000000000000000000000000000..2c089d64e0b7ad4d1860648bd745bb9f
 +}
 diff --git a/companion/src/main.tsx b/companion/src/main.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..a647927cdee0522ac16cac95841c76d1c8a83fec
+index 0000000..a647927
 --- /dev/null
 +++ b/companion/src/main.tsx
 @@ -0,0 +1,16 @@
@@ -10528,7 +10528,7 @@ index 0000000000000000000000000000000000000000..a647927cdee0522ac16cac95841c76d1
 +}
 diff --git a/companion/src/pwa/sw.js b/companion/src/pwa/sw.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..ff1131af8c41162c1d4a157872914da9b14fe234
+index 0000000..ff1131a
 --- /dev/null
 +++ b/companion/src/pwa/sw.js
 @@ -0,0 +1,28 @@
@@ -10562,7 +10562,7 @@ index 0000000000000000000000000000000000000000..ff1131af8c41162c1d4a157872914da9
 +});
 diff --git a/companion/tests/api-client.test.ts b/companion/tests/api-client.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee6b725c5c4eea3a4467cfd46db49ef94fe9872a
+index 0000000..ee6b725
 --- /dev/null
 +++ b/companion/tests/api-client.test.ts
 @@ -0,0 +1,92 @@
@@ -10660,7 +10660,7 @@ index 0000000000000000000000000000000000000000..ee6b725c5c4eea3a4467cfd46db49ef9
 +});
 diff --git a/companion/tests/chat.test.tsx b/companion/tests/chat.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..3091f261e6f1e4b94b89a6a54535a2694953520a
+index 0000000..3091f26
 --- /dev/null
 +++ b/companion/tests/chat.test.tsx
 @@ -0,0 +1,303 @@
@@ -10969,7 +10969,7 @@ index 0000000000000000000000000000000000000000..3091f261e6f1e4b94b89a6a54535a269
 +});
 diff --git a/companion/tests/connection.test.ts b/companion/tests/connection.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..9ec6ce05d92d28f667ae3ffcff2c32c7d891a385
+index 0000000..9ec6ce0
 --- /dev/null
 +++ b/companion/tests/connection.test.ts
 @@ -0,0 +1,105 @@
@@ -11080,7 +11080,7 @@ index 0000000000000000000000000000000000000000..9ec6ce05d92d28f667ae3ffcff2c32c7
 +});
 diff --git a/companion/tests/e2e/companion.spec.ts b/companion/tests/e2e/companion.spec.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f58c5b968b6e8e23e63e7e2c8068c6963c6c81aa
+index 0000000..f58c5b9
 --- /dev/null
 +++ b/companion/tests/e2e/companion.spec.ts
 @@ -0,0 +1,41 @@
@@ -11127,7 +11127,7 @@ index 0000000000000000000000000000000000000000..f58c5b968b6e8e23e63e7e2c8068c696
 +});
 diff --git a/companion/tests/e2e/connection.spec.ts b/companion/tests/e2e/connection.spec.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..c0053667fc1366c32310883846f9da91153e2bbe
+index 0000000..c005366
 --- /dev/null
 +++ b/companion/tests/e2e/connection.spec.ts
 @@ -0,0 +1,98 @@
@@ -11231,7 +11231,7 @@ index 0000000000000000000000000000000000000000..c0053667fc1366c32310883846f9da91
 +});
 diff --git a/companion/tests/e2e/mobile.spec.ts b/companion/tests/e2e/mobile.spec.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..7d48eeeba3c9e49164939d1f5300c0afca8780ab
+index 0000000..7d48eee
 --- /dev/null
 +++ b/companion/tests/e2e/mobile.spec.ts
 @@ -0,0 +1,328 @@
@@ -11565,7 +11565,7 @@ index 0000000000000000000000000000000000000000..7d48eeeba3c9e49164939d1f5300c0af
 +});
 diff --git a/companion/tests/e2e/workspaces.spec.ts b/companion/tests/e2e/workspaces.spec.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..09b345e591b8b4909db4b1916dd9852ed2693aca
+index 0000000..09b345e
 --- /dev/null
 +++ b/companion/tests/e2e/workspaces.spec.ts
 @@ -0,0 +1,114 @@
@@ -11685,7 +11685,7 @@ index 0000000000000000000000000000000000000000..09b345e591b8b4909db4b1916dd9852e
 +});
 diff --git a/companion/tests/pwa.test.ts b/companion/tests/pwa.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..9d99a3838912bdbc40ff6cad4e823e09ddee2f45
+index 0000000..9d99a38
 --- /dev/null
 +++ b/companion/tests/pwa.test.ts
 @@ -0,0 +1,78 @@
@@ -11769,7 +11769,7 @@ index 0000000000000000000000000000000000000000..9d99a3838912bdbc40ff6cad4e823e09
 +});
 diff --git a/companion/tests/review-fixes.test.tsx b/companion/tests/review-fixes.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..4296d46995a3b8be2213eb9c45c7bef29bb9b060
+index 0000000..4296d46
 --- /dev/null
 +++ b/companion/tests/review-fixes.test.tsx
 @@ -0,0 +1,189 @@
@@ -11964,7 +11964,7 @@ index 0000000000000000000000000000000000000000..4296d46995a3b8be2213eb9c45c7bef2
 +});
 diff --git a/companion/tests/roleplay.test.tsx b/companion/tests/roleplay.test.tsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..74c86136b896101f3225c9e11399a3e26da14499
+index 0000000..74c8613
 --- /dev/null
 +++ b/companion/tests/roleplay.test.tsx
 @@ -0,0 +1,120 @@
@@ -12090,7 +12090,7 @@ index 0000000000000000000000000000000000000000..74c86136b896101f3225c9e11399a3e2
 +});
 diff --git a/companion/tsconfig.json b/companion/tsconfig.json
 new file mode 100644
-index 0000000000000000000000000000000000000000..7b9f3200b616857e7cddec549df08a15ff4885da
+index 0000000..7b9f320
 --- /dev/null
 +++ b/companion/tsconfig.json
 @@ -0,0 +1,18 @@
@@ -12114,7 +12114,7 @@ index 0000000000000000000000000000000000000000..7b9f3200b616857e7cddec549df08a15
 +}
 diff --git a/companion/vite.config.ts b/companion/vite.config.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f0d4e5bc8a019f2c316e0829f07f612d6a0f613e
+index 0000000..f0d4e5b
 --- /dev/null
 +++ b/companion/vite.config.ts
 @@ -0,0 +1,12 @@
@@ -12132,7 +12132,7 @@ index 0000000000000000000000000000000000000000..f0d4e5bc8a019f2c316e0829f07f612d
 +});
 diff --git a/docs/companion-bridge.md b/docs/companion-bridge.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..3ae50a0b190c2e3073fa7eeacb2f403b89f05980
+index 0000000..e1610ef
 --- /dev/null
 +++ b/docs/companion-bridge.md
 @@ -0,0 +1,43 @@
@@ -12142,7 +12142,7 @@ index 0000000000000000000000000000000000000000..3ae50a0b190c2e3073fa7eeacb2f403b
 +
 +## Build from source
 +
-+This integration targets official Kallamo v2.0.3 (5bf4f66). The `companion/` directory is an exact source snapshot of [Kallamo Companion 0.1.0](https://github.com/MentallyQuill/Kallamo-Companion/tree/ba0695ec167ab744593ad9253689a5de5d6c47e9). No second checkout is required. Use Node 24 and npm 11.
++This integration targets official Kallamo v2.0.3 (5bf4f66). The `companion/` directory is an exact source snapshot of Kallamo Companion 0.1.0. No second checkout is required. Use Node 24 and npm 11.
 +
 +```sh
 +npm ci
@@ -12181,7 +12181,7 @@ index 0000000000000000000000000000000000000000..3ae50a0b190c2e3073fa7eeacb2f403b
 +- Rotate or revoke devices from Companion settings or the browser device contract. Raw tokens are never written to Kallamo's settings.
 diff --git a/docs/companion-openapi.yaml b/docs/companion-openapi.yaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..43ab7caecef8b98bf98a2f72ebd10cf22ab8bb22
+index 0000000..43ab7ca
 --- /dev/null
 +++ b/docs/companion-openapi.yaml
 @@ -0,0 +1,378 @@
@@ -12564,7 +12564,7 @@ index 0000000000000000000000000000000000000000..43ab7caecef8b98bf98a2f72ebd10cf2
 +        timestamp: { type: string, pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$' }
 +        data: { type: object, additionalProperties: true }
 diff --git a/package-lock.json b/package-lock.json
-index cdc598156da810200cb32f803eafa8eafb871198..3dec78299ed9c4151a19a9bdcede17c20c81ea31 100644
+index cdc5981..3dec782 100644
 --- a/package-lock.json
 +++ b/package-lock.json
 @@ -25,6 +25,7 @@
@@ -12624,7 +12624,7 @@ index cdc598156da810200cb32f803eafa8eafb871198..3dec78299ed9c4151a19a9bdcede17c2
        "engines": {
          "node": ">=0.10.0"
 diff --git a/package.json b/package.json
-index 9fadc85444a1d0c5dbfa4b30e82b8028d292018b..a903773df90397f2519a994ea8d1f66244d0a7ea 100644
+index 9fadc85..a903773 100644
 --- a/package.json
 +++ b/package.json
 @@ -7,7 +7,8 @@
@@ -12662,7 +12662,7 @@ index 9fadc85444a1d0c5dbfa4b30e82b8028d292018b..a903773df90397f2519a994ea8d1f662
      "diff": "^9.0.0",
      "docx": "^9.7.1",
 diff --git a/src/main.js b/src/main.js
-index 018709777ff717c989dbdb1d75caed3a5533b390..c972c064310512dafc304d84a85351f2a1d2e6fc 100644
+index 0187097..c972c06 100644
 --- a/src/main.js
 +++ b/src/main.js
 @@ -60,6 +60,8 @@ require('./main/perf-monitor').install();
@@ -12711,7 +12711,7 @@ index 018709777ff717c989dbdb1d75caed3a5533b390..c972c064310512dafc304d84a85351f2
    } catch (error) {
 diff --git a/src/main/companion/adapters/index.js b/src/main/companion/adapters/index.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..5554fe4ec0ba378d991c79d4a47a5c5bdefafaac
+index 0000000..5554fe4
 --- /dev/null
 +++ b/src/main/companion/adapters/index.js
 @@ -0,0 +1,42 @@
@@ -12759,7 +12759,7 @@ index 0000000000000000000000000000000000000000..5554fe4ec0ba378d991c79d4a47a5c5b
 +module.exports = { registerAdapterRoutes };
 diff --git a/src/main/companion/adapters/messages.js b/src/main/companion/adapters/messages.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..2496e2c74c244601bbd4bfe2d739b7796a41472b
+index 0000000..2496e2c
 --- /dev/null
 +++ b/src/main/companion/adapters/messages.js
 @@ -0,0 +1,219 @@
@@ -12984,7 +12984,7 @@ index 0000000000000000000000000000000000000000..2496e2c74c244601bbd4bfe2d739b779
 +module.exports = { createMessageAdapter };
 diff --git a/src/main/companion/adapters/scene.js b/src/main/companion/adapters/scene.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..fbe8c65da7084d86c16d4faa717ac12b416ff775
+index 0000000..fbe8c65
 --- /dev/null
 +++ b/src/main/companion/adapters/scene.js
 @@ -0,0 +1,180 @@
@@ -13170,7 +13170,7 @@ index 0000000000000000000000000000000000000000..fbe8c65da7084d86c16d4faa717ac12b
 +module.exports = { createSceneAdapter };
 diff --git a/src/main/companion/adapters/turns.js b/src/main/companion/adapters/turns.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..aff420046bc6fa9e446f1f9cb6101266c0bdef96
+index 0000000..aff4200
 --- /dev/null
 +++ b/src/main/companion/adapters/turns.js
 @@ -0,0 +1,133 @@
@@ -13309,7 +13309,7 @@ index 0000000000000000000000000000000000000000..aff420046bc6fa9e446f1f9cb6101266
 +module.exports = { createTurnAdapter };
 diff --git a/src/main/companion/adapters/workspaces.js b/src/main/companion/adapters/workspaces.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..0ee687080f3e205f2fb69581539189a7e79cc7ee
+index 0000000..0ee6870
 --- /dev/null
 +++ b/src/main/companion/adapters/workspaces.js
 @@ -0,0 +1,161 @@
@@ -13476,7 +13476,7 @@ index 0000000000000000000000000000000000000000..0ee687080f3e205f2fb69581539189a7
 +module.exports = { createWorkspaceAdapter };
 diff --git a/src/main/companion/auth.js b/src/main/companion/auth.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..da2e3e23f2290a059033cd48d849ed506f343070
+index 0000000..da2e3e2
 --- /dev/null
 +++ b/src/main/companion/auth.js
 @@ -0,0 +1,100 @@
@@ -13582,7 +13582,7 @@ index 0000000000000000000000000000000000000000..da2e3e23f2290a059033cd48d849ed50
 +module.exports = { createAuthStore };
 diff --git a/src/main/companion/event-bus.js b/src/main/companion/event-bus.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..53b6ce65c41c22ae61a467585ae89211bbf04edd
+index 0000000..53b6ce6
 --- /dev/null
 +++ b/src/main/companion/event-bus.js
 @@ -0,0 +1,56 @@
@@ -13644,7 +13644,7 @@ index 0000000000000000000000000000000000000000..53b6ce65c41c22ae61a467585ae89211
 +module.exports = { createEventBus };
 diff --git a/src/main/companion/hub.js b/src/main/companion/hub.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..77d7aeedd04c6f635cbfe8dba2f9e19bf0be4308
+index 0000000..77d7aee
 --- /dev/null
 +++ b/src/main/companion/hub.js
 @@ -0,0 +1,229 @@
@@ -13879,7 +13879,7 @@ index 0000000000000000000000000000000000000000..77d7aeedd04c6f635cbfe8dba2f9e19b
 +module.exports = { createCompanionHub, getCompanionHub, rendererNotifications };
 diff --git a/src/main/companion/index.js b/src/main/companion/index.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..d5210d9fc6e647fbf93b7ad290fe54e796381b4a
+index 0000000..d5210d9
 --- /dev/null
 +++ b/src/main/companion/index.js
 @@ -0,0 +1,72 @@
@@ -13957,7 +13957,7 @@ index 0000000000000000000000000000000000000000..d5210d9fc6e647fbf93b7ad290fe54e7
 +module.exports = { startCompanionBridge };
 diff --git a/src/main/companion/media.js b/src/main/companion/media.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..2546358c435922a4e5f3f2991c39a1f1970ae862
+index 0000000..2546358
 --- /dev/null
 +++ b/src/main/companion/media.js
 @@ -0,0 +1,72 @@
@@ -14035,7 +14035,7 @@ index 0000000000000000000000000000000000000000..2546358c435922a4e5f3f2991c39a1f1
 +module.exports = { createMediaService };
 diff --git a/src/main/companion/router.js b/src/main/companion/router.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..5ff3b61c70cfb6406b4b1b7632244a373e7ea092
+index 0000000..5ff3b61
 --- /dev/null
 +++ b/src/main/companion/router.js
 @@ -0,0 +1,129 @@
@@ -14170,7 +14170,7 @@ index 0000000000000000000000000000000000000000..5ff3b61c70cfb6406b4b1b7632244a37
 +module.exports = { createRouter, sendJson, sendError, readJsonBody, contractFor, queryContractFor };
 diff --git a/src/main/companion/runs.js b/src/main/companion/runs.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..a95facbe7956afd9251e8248eaf02890b35ce96d
+index 0000000..a95facb
 --- /dev/null
 +++ b/src/main/companion/runs.js
 @@ -0,0 +1,393 @@
@@ -14569,7 +14569,7 @@ index 0000000000000000000000000000000000000000..a95facbe7956afd9251e8248eaf02890
 +module.exports = { createRunRegistry };
 diff --git a/src/main/companion/server.js b/src/main/companion/server.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..0e70b8089173018d42f232d61bd5b225da96b71e
+index 0000000..0e70b80
 --- /dev/null
 +++ b/src/main/companion/server.js
 @@ -0,0 +1,358 @@
@@ -14933,7 +14933,7 @@ index 0000000000000000000000000000000000000000..0e70b8089173018d42f232d61bd5b225
 +module.exports = { createCompanionServer };
 diff --git a/src/main/companion/session-store.js b/src/main/companion/session-store.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..9278632b6d6826960a9a2ca576426df62aa5f90a
+index 0000000..9278632
 --- /dev/null
 +++ b/src/main/companion/session-store.js
 @@ -0,0 +1,81 @@
@@ -15020,7 +15020,7 @@ index 0000000000000000000000000000000000000000..9278632b6d6826960a9a2ca576426df6
 +module.exports = { createSessionStore };
 diff --git a/src/main/companion/settings.js b/src/main/companion/settings.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..5eb4e0573a58d46d5966ab9dfc01f3c9363adfdf
+index 0000000..5eb4e05
 --- /dev/null
 +++ b/src/main/companion/settings.js
 @@ -0,0 +1,16 @@
@@ -15042,7 +15042,7 @@ index 0000000000000000000000000000000000000000..5eb4e0573a58d46d5966ab9dfc01f3c9
 +module.exports = { readJsonSetting, writeJsonSetting };
 diff --git a/src/main/companion/status.js b/src/main/companion/status.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..a6fa7fda0f3d911e9832c8b9dbb0e9fe8081b253
+index 0000000..a6fa7fd
 --- /dev/null
 +++ b/src/main/companion/status.js
 @@ -0,0 +1,95 @@
@@ -15142,7 +15142,7 @@ index 0000000000000000000000000000000000000000..a6fa7fda0f3d911e9832c8b9dbb0e9fe
 +
 +module.exports = { aggregateTurnStatus, createStatusService };
 diff --git a/src/main/features/chat/message-pages.js b/src/main/features/chat/message-pages.js
-index c38f82dcae4f92877e3ae5751024d17c78a84981..b222d5d8f705c8dd325c80207757329fc20168c7 100644
+index c38f82d..b222d5d 100644
 --- a/src/main/features/chat/message-pages.js
 +++ b/src/main/features/chat/message-pages.js
 @@ -1,4 +1,5 @@
@@ -15208,7 +15208,7 @@ index c38f82dcae4f92877e3ae5751024d17c78a84981..b222d5d8f705c8dd325c80207757329f
 +
 +module.exports = { getMessagePage, getMessageDebugNotice, debugNoticeToSave, saveMessage, CHAT_MESSAGE_PAGE_SIZE };
 diff --git a/src/main/ipc-handlers.js b/src/main/ipc-handlers.js
-index c6c0b006b12e9adc62203c563b90349733bed203..40f56af90ee3c021fcd1ebcb8e85bf9a0d40ebe2 100644
+index c6c0b00..40f56af 100644
 --- a/src/main/ipc-handlers.js
 +++ b/src/main/ipc-handlers.js
 @@ -13,7 +13,7 @@ const os = require('os');
@@ -15435,7 +15435,7 @@ index c6c0b006b12e9adc62203c563b90349733bed203..40f56af90ee3c021fcd1ebcb8e85bf9a
    } catch (error) {
      console.error("Error in send-message IPC handler:", error);
 diff --git a/src/main/workflow-runner.js b/src/main/workflow-runner.js
-index eedda8666fe9660333cdb933906d2e7d53f97d62..e1597bb24af6cd046548f2409ca05b4b0685b7bb 100644
+index eedda86..e1597bb 100644
 --- a/src/main/workflow-runner.js
 +++ b/src/main/workflow-runner.js
 @@ -1754,6 +1754,10 @@ function cancelGenerationFor(chatId, thread) {
@@ -15458,7 +15458,7 @@ index eedda8666fe9660333cdb933906d2e7d53f97d62..e1597bb24af6cd046548f2409ca05b4b
      resolveOverflowDeferred,
      executeSummarizationInternal,
 diff --git a/src/preload.js b/src/preload.js
-index 192b458c0ead7aafea71f87393cbc0b7f98b2154..26c9867b29ed7fa80784fa645e533f86dfe9c32c 100644
+index 192b458..26c9867 100644
 --- a/src/preload.js
 +++ b/src/preload.js
 @@ -485,5 +485,31 @@ contextBridge.exposeInMainWorld('electronAPI', {
@@ -15495,7 +15495,7 @@ index 192b458c0ead7aafea71f87393cbc0b7f98b2154..26c9867b29ed7fa80784fa645e533f86
 +  revokeCompanionDevice: (deviceId, token = null) => ipcRenderer.invoke('companion:revoke-device', { deviceId, token }),
  });
 diff --git a/src/renderer/components/modals/SettingsModal.jsx b/src/renderer/components/modals/SettingsModal.jsx
-index 69f5e71ecf6e156c8c76ac6263222b90c4749995..b5c4bc2d0537fcdc48fe2fa0002e09a64102aca1 100644
+index 69f5e71..b5c4bc2 100644
 --- a/src/renderer/components/modals/SettingsModal.jsx
 +++ b/src/renderer/components/modals/SettingsModal.jsx
 @@ -20,6 +20,7 @@ import AppearancePreview, { OptionTile } from '../../features/settings/Appearanc
@@ -15515,7 +15515,7 @@ index 69f5e71ecf6e156c8c76ac6263222b90c4749995..b5c4bc2d0537fcdc48fe2fa0002e09a6
          <div className="flex items-center gap-4 px-5 py-[1.125rem]">
            <div className="min-w-0 flex-1">
 diff --git a/src/renderer/context/AppContext.jsx b/src/renderer/context/AppContext.jsx
-index 575d1c5fd9cd0f477e09642fd865c139caf0d4ba..0be8093df7b2f199638aab4a6a32cb1de21fd00b 100644
+index 575d1c5..0be8093 100644
 --- a/src/renderer/context/AppContext.jsx
 +++ b/src/renderer/context/AppContext.jsx
 @@ -1,6 +1,7 @@
@@ -15692,7 +15692,7 @@ index 575d1c5fd9cd0f477e09642fd865c139caf0d4ba..0be8093df7b2f199638aab4a6a32cb1d
        handleSaveApiProfile, handleDeleteApiProfile,
 diff --git a/src/renderer/features/chat/companion-session.js b/src/renderer/features/chat/companion-session.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..cfe3124bbfebdcee1a8f882ef1b983d9cd459056
+index 0000000..cfe3124
 --- /dev/null
 +++ b/src/renderer/features/chat/companion-session.js
 @@ -0,0 +1,13 @@
@@ -15710,7 +15710,7 @@ index 0000000000000000000000000000000000000000..cfe3124bbfebdcee1a8f882ef1b983d9
 +
 +module.exports = { applyRemoteSession };
 diff --git a/src/renderer/features/chat/useChatSession.js b/src/renderer/features/chat/useChatSession.js
-index 4e69031cd880fde0df4018017d06ca4e2ba243a2..e2ff178f0f884d8051da2655226080c5c1e83762 100644
+index 4e69031..e2ff178 100644
 --- a/src/renderer/features/chat/useChatSession.js
 +++ b/src/renderer/features/chat/useChatSession.js
 @@ -342,11 +342,20 @@ export function useChatSession({ api, setChats, setCurrentView }) {
@@ -15737,7 +15737,7 @@ index 4e69031cd880fde0df4018017d06ca4e2ba243a2..e2ff178f0f884d8051da2655226080c5
          setIsGenerating(false);
 diff --git a/src/renderer/features/settings/CompanionSettings.jsx b/src/renderer/features/settings/CompanionSettings.jsx
 new file mode 100644
-index 0000000000000000000000000000000000000000..5192953878b847e47243414fb34f55d90e8686af
+index 0000000..5192953
 --- /dev/null
 +++ b/src/renderer/features/settings/CompanionSettings.jsx
 @@ -0,0 +1,67 @@
@@ -15810,7 +15810,7 @@ index 0000000000000000000000000000000000000000..5192953878b847e47243414fb34f55d9
 +}
 diff --git a/src/shared/companion/contracts.js b/src/shared/companion/contracts.js
 new file mode 100644
-index 0000000000000000000000000000000000000000..8643ff5a8cb64874965eaaa6e98a8c130cea6d7d
+index 0000000..8643ff5
 --- /dev/null
 +++ b/src/shared/companion/contracts.js
 @@ -0,0 +1,166 @@
@@ -15982,7 +15982,7 @@ index 0000000000000000000000000000000000000000..8643ff5a8cb64874965eaaa6e98a8c13
 +};
 diff --git a/tests/companion/adapters.test.ts b/tests/companion/adapters.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..f5ba74efbb1d831e035bcd6c4cbdd120751176ea
+index 0000000..f5ba74e
 --- /dev/null
 +++ b/tests/companion/adapters.test.ts
 @@ -0,0 +1,456 @@
@@ -16444,7 +16444,7 @@ index 0000000000000000000000000000000000000000..f5ba74efbb1d831e035bcd6c4cbdd120
 +});
 diff --git a/tests/companion/auth-session.test.ts b/tests/companion/auth-session.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..01e6151ce98f7e05b524347bd1971805dfd6fa57
+index 0000000..01e6151
 --- /dev/null
 +++ b/tests/companion/auth-session.test.ts
 @@ -0,0 +1,179 @@
@@ -16629,7 +16629,7 @@ index 0000000000000000000000000000000000000000..01e6151ce98f7e05b524347bd1971805
 +});
 diff --git a/tests/companion/contracts.test.ts b/tests/companion/contracts.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..350a9718dcf790066c9456cc46015571b26f0c8e
+index 0000000..350a971
 --- /dev/null
 +++ b/tests/companion/contracts.test.ts
 @@ -0,0 +1,100 @@
@@ -16735,7 +16735,7 @@ index 0000000000000000000000000000000000000000..350a9718dcf790066c9456cc46015571
 +});
 diff --git a/tests/companion/runs-events-status.test.ts b/tests/companion/runs-events-status.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..3699ced7d5ca2d0fa518c14f0f5e44936c9bfeb1
+index 0000000..3699ced
 --- /dev/null
 +++ b/tests/companion/runs-events-status.test.ts
 @@ -0,0 +1,412 @@
@@ -17153,7 +17153,7 @@ index 0000000000000000000000000000000000000000..3699ced7d5ca2d0fa518c14f0f5e4493
 +});
 diff --git a/tests/companion/server-media.test.ts b/tests/companion/server-media.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..91d8dfdc98e35e4851011d511b1a74271546795b
+index 0000000..91d8dfd
 --- /dev/null
 +++ b/tests/companion/server-media.test.ts
 @@ -0,0 +1,314 @@
@@ -17472,7 +17472,7 @@ index 0000000000000000000000000000000000000000..91d8dfdc98e35e4851011d511b1a7427
 +  });
 +});
 diff --git a/tests/database/message-thread-coverage.test.ts b/tests/database/message-thread-coverage.test.ts
-index c07f338eebd77794b29bfc8ca53431d16d9cce6c..286c11920020e49328027456b3f73d8ae28053a6 100644
+index c07f338..286c119 100644
 --- a/tests/database/message-thread-coverage.test.ts
 +++ b/tests/database/message-thread-coverage.test.ts
 @@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
@@ -17485,7 +17485,7 @@ index c07f338eebd77794b29bfc8ca53431d16d9cce6c..286c11920020e49328027456b3f73d8a
    { file: 'src/main/ipc-handlers.js', fragment: 'COUNT(*) FROM messages m WHERE m.chatId = c.id', reason: 'home screen total of both conversations' },
 diff --git a/tests/renderer/companion-session.test.ts b/tests/renderer/companion-session.test.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..3735ba5072c40c2dee360e4bad91aea74bb33412
+index 0000000..3735ba5
 --- /dev/null
 +++ b/tests/renderer/companion-session.test.ts
 @@ -0,0 +1,66 @@
@@ -17557,7 +17557,7 @@ index 0000000000000000000000000000000000000000..3735ba5072c40c2dee360e4bad91aea7
 +});
 diff --git a/tools/copy-companion-dist.cjs b/tools/copy-companion-dist.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c6b154b59bf8b25ebdb1e89070f55b75bbf4268e
+index 0000000..c6b154b
 --- /dev/null
 +++ b/tools/copy-companion-dist.cjs
 @@ -0,0 +1,13 @@
@@ -17576,7 +17576,7 @@ index 0000000000000000000000000000000000000000..c6b154b59bf8b25ebdb1e89070f55b75
 +console.log(`Copied companion PWA to ${destination}`);
 diff --git a/tools/verify-companion-dist.cjs b/tools/verify-companion-dist.cjs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4666dd7c97383ed4260fd203e6c5c0d8e188d08d
+index 0000000..4666dd7
 --- /dev/null
 +++ b/tools/verify-companion-dist.cjs
 @@ -0,0 +1,41 @@
