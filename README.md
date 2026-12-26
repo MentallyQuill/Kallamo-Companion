@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10"><img src="https://img.shields.io/badge/source_patch-beta_9-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 9" /></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10"><img src="https://img.shields.io/badge/source_patch-beta_10-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 10" /></a>
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
@@ -19,12 +19,6 @@
 **Companion lets you use [Kallamo](https://github.com/Kallamo/Kallamo) from your phone’s browser—across Chat, Roleplay, Writing, Worldbuild, Memory, Files, and Configuration.** Open a story, take your next turn, read and edit chapters, triage Worldbuild updates, manage memory and files, and tune workspace settings while your PC runs Kallamo and talks to the AI model you chose.
 
 The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
-
-## What’s new in beta.10
-
-- **Launch screen.** The Kallamo logo appears as soon as Companion opens and stays on screen while the app connects.
-- **Pairing.** The connection screen uses the same logo and dark background as the launch screen.
-- **Home screen icons.** Separate icons for shaped shortcuts keep the logo inside the edges of the icon.
 
 ## Install from official Kallamo source
 
