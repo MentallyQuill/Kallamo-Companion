@@ -11,6 +11,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: node scripts/verify-patch.mjs
       - run: npm ci
       - run: npm run contract:check
       - run: npm test
