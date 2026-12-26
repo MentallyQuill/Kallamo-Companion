@@ -1,7 +1,7 @@
-<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.5"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
+<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.6"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.5"><b>Get the source patch</b></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.6"><b>Get the source patch</b></a>
   &nbsp;·&nbsp;
   <a href="#connect-your-phone">Setup</a>
   &nbsp;·&nbsp;
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.5"><img src="https://img.shields.io/badge/source_patch-beta_5-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 5" /></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.6"><img src="https://img.shields.io/badge/source_patch-beta_6-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 6" /></a>
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
@@ -20,15 +20,15 @@
 
 The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
 
-## What’s new in beta.5
+## What’s new in beta.6
 
-- **Edit either side of a conversation.** Tap Edit to open a full-screen editor. Cancel and Save stay below the text. Your unsent reply stays put, and a failed save leaves the edit available to copy or retry.
-- **Switch characters from Scene.** Open a character’s ellipsis and choose **Play as**. On the active character, choose **Change player** to search by name or alias, or **Remove player control** to keep them in the scene as a participant.
-- **Manage presence in place.** A single status line shows each character’s role. The menu lists only available transitions. **Remove from scene** takes the character out of the current cast.
+- **Adjust mobile appearance live over your story.** Open **Settings → Appearance** from a conversation to tune **Interface size**, **Message size**, **Line height**, and **Message width** with hold-to-repeat pixel steppers. Your real thread stays visible and scrollable without losing your reading position, and changes save locally to this browser only.
+- **Reversible preview with inherited desktop defaults.** Untouched settings continue to inherit your desktop preferences. **Reset** previews your inherited appearance in place, **Cancel** (or Back / Escape) restores your prior settings, and **Apply** saves only what you changed.
+- **Strict workspace isolation in Scene pickers.** Add, Play as, Change player, search results, aliases, and portraits stay locked to the active workspace. Switching workspaces or reconnecting immediately clears open pickers and ignores stale responses.
 
 ## Install from official Kallamo source
 
-**Use the [beta.5 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
+**Use the [beta.6 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.6.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
 
 This is a source build. It uses Kallamo’s normal data profile, so **back up your library first**. Use Git, Node.js 24 and npm 11. Start in an empty parent directory. If you already have Companion, use its current main checkout alongside the fresh Kallamo source and skip the first command.
 
@@ -42,7 +42,7 @@ Stop if verification fails. The verifier checks the [checksum](patches/SHA256SUM
 
 ```sh
 cd kallamo-source
-git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch
+git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.6.patch
 git diff --cached --stat
 git diff --cached
 ```
@@ -55,7 +55,7 @@ npm --prefix companion ci
 npm start
 ```
 
-Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.5 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.5) includes the standalone patch and checksum file. Never stack patches.
+Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.6 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.6) includes the standalone patch and checksum file. Never stack patches.
 
 ## A turn in The Drowned Bell
 

@@ -2,7 +2,7 @@
 
 [Back to Companion](../README.md) · [Patch contents](../patches/README.md) · [Bridge API](companion-openapi.yaml)
 
-Use **beta.5** from this repository for the latest editor and Scene controls. The [quick start](../README.md#install-from-official-kallamo-source) verifies a Companion checkout. The instructions below also work with just the patch file and official source.
+Use **beta.6** from this repository for the latest Appearance controls, workspace-isolated Scene pickers and editor. The [quick start](../README.md#install-from-official-kallamo-source) verifies a Companion checkout. The instructions below also work with just the patch file and official source.
 
 ## Repository roles
 
@@ -13,6 +13,7 @@ Use **beta.5** from this repository for the latest editor and Scene controls. Th
 
 | Official Kallamo | Companion | Source patch | Status |
 | --- | --- | --- | --- |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.6.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.6.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.6) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.5.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.5) |
 | 2.0.3 (`5bf4f66fa11f0a80458a407d224604f9e70e4d8c`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.2.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch) | Tested |
 | Next official release | Pending | Awaiting compatibility testing | Not yet published |
@@ -34,14 +35,14 @@ The last command must print `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. Do not a
 
 Choose one of the following paths. Start each from a clean official checkout and never apply one version over another.
 
-### Use the included beta.5 patch
+### Use the included beta.6 patch
 
-Download the patch from the [beta.5 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.5) or copy [the beta.5 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.5 Kallamo-Companion-Bridge-2.0.3-beta.5.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
+Download the patch from the [beta.6 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.6) or copy [the beta.6 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.6.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.6 Kallamo-Companion-Bridge-2.0.3-beta.6.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
 
 ```sh
-node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.5.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'4077f4fb6bd7b4735fbc4bb15137ebb59c30758d14c649ca3f2a729a7b21a6fc'); console.log(hash)"
-git apply --check Kallamo-Companion-Bridge-2.0.3-beta.5.patch
-git apply --index Kallamo-Companion-Bridge-2.0.3-beta.5.patch
+node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.6.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'0948efdadca100d59b04d3c49ed361f6cfddbfdffc9026216dc203217af2ee8b'); console.log(hash)"
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.6.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.6.patch
 git diff --cached --stat
 git diff --cached
 ```
@@ -50,7 +51,7 @@ Review the changes, then continue at [Test and build](#2-test-and-build). The pa
 
 ### Alternative for the older beta.2 release
 
-Skip this section if you applied beta.5. To reproduce the older release, download its source patch and checksum from this repository's [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2):
+Skip this section if you applied beta.6. To reproduce the older release, download its source patch and checksum from this repository's [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2):
 
 ```sh
 gh release download companion-v2.0.3-beta.2 \
