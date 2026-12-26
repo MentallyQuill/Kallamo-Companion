@@ -66,9 +66,9 @@ export const MessageList = memo(function MessageList({ messages, onRegenerate, o
   const latestAiId = latestMessage?.role !== 'user' ? latestMessage?.id : null;
   return <div className="message-list flex flex-col gap-5">
     {(messages || []).map((message, index) => <article key={message.id} data-message-id={message.id} data-role={message.role} className={message.role === 'user' ? 'self-end text-right' : 'self-start'}>
-      <div className="message-author mb-1.5 inline-flex max-w-full items-center gap-2 px-1 text-xs font-medium text-text-muted">
+      <div className={`message-author mb-1.5 items-center gap-2 px-1 text-xs font-medium text-text-muted ${message.role === 'user' ? 'inline-flex max-w-full' : 'flex w-full'}`}>
         {message.role !== 'user' && <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: message.aiColor || 'var(--app-accent)' }} />}
-        <span className="truncate">{message.role === 'user' ? 'You' : message.aiName || 'Kallamo'}</span>
+        <span className="min-w-0 truncate">{message.role === 'user' ? 'You' : message.aiName || 'Kallamo'}</span>
         <MessageDiagnostics message={message} workspaceId={workspaceId || ''} client={client} />
       </div>
       <MessagePresentation message={message} client={client} workspaceId={workspaceId || ''} onArchive={onArchive} />
