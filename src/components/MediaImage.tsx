@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 export function mediaFallbackText(label = 'Portrait') {
   return `${label} unavailable`;
@@ -18,7 +18,7 @@ export function MediaImage({ src, mediaId, client, alt, className = '', label = 
   const [failed, setFailed] = useState(false);
   const requestRef = useRef(0);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const request = ++requestRef.current;
     setFailed(false);
     setUrl(src || '');

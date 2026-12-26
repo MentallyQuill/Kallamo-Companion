@@ -1,4 +1,4 @@
-import { useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConnectionScreen } from './features/connection/ConnectionScreen';
 import { WorkspacePicker } from './features/workspaces/WorkspacePicker';
 import { WorkspaceShell } from './features/workspace/WorkspaceShell';
@@ -14,7 +14,8 @@ import {
 import { createCompanionClient } from './lib/api-client';
 import { createSessionStore } from './lib/session-store';
 import { createEventClient } from './lib/events';
-import { applyInterfacePreferences } from './lib/theme';
+import { useAppearance } from './lib/use-appearance';
+import { AppearanceSheet } from './features/settings/AppearanceSheet';
 import { connectionBaseUrl, forgetConnection, pageEndpoint, rememberConnection, savedConnection } from './lib/connection';
 import { readWorkspaceCache, writeWorkspaceCache } from './lib/workspace-cache';
 
@@ -25,9 +26,9 @@ export default function App() {
   const [connection, setConnection] = useState(savedConnection);
   const [selectedWorkspace, setSelectedWorkspace] = useState<string | null>(initialWorkspace?.workspaceId || null);
   const [area, setArea] = useState<WorkspaceArea>(initialWorkspace?.area || 'roleplay');
-  const [sceneOpen, setSceneOpen] = useState(false);
+  const [openStore, setOpenStore] = useState<SceneStore | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(initialRoute?.kind === 'settings');
-  const [sceneState, setSceneState] = useState<any>({ scene: {}, characters: [], turns: [], status: {} });
+  const [sceneSnapshot, setSceneState] = useState<any>({ scene: {}, characters: [], turns: [], status: {} });
   const [sceneError, setSceneError] = useState<any>(null);
   const [workspaces, setWorkspaces] = useState<any[]>(() => {
     try { return readWorkspaceCache(connection ? connectionBaseUrl(connection) : ''); }
@@ -51,6 +52,9 @@ export default function App() {
   const sceneStore = useMemo(() => selectedWorkspace ? new SceneStore({ client, workspaceId: selectedWorkspace }) : null, [client, selectedWorkspace]);
   const chatEvents = useRef<ChatEventHandlers | null>(null);
   const selectedWorkspaceRef = useRef(selectedWorkspace);
+  const sceneOpen = !!sceneStore && sceneStore === openStore && session?.workspaceId === selectedWorkspace;
+  const sceneState = sceneSnapshot.owner === sceneStore ? sceneSnapshot
+    : { scene: {}, characters: [], locations: [], turns: [], status: {} };
   const sceneStoreRef = useRef(sceneStore);
   const [pendingScene, setPendingScene] = useState<typeof sceneStore>(null);
   const sessionStoreRef = useRef(store);
@@ -93,10 +97,10 @@ export default function App() {
     const version = ++sceneLoadVersionRef.current;
     try {
       const next = await sceneStore.load(snapshot => {
-        if (version === sceneLoadVersionRef.current) setSceneState(snapshot);
+        if (version === sceneLoadVersionRef.current) setSceneState({ ...snapshot, owner: sceneStore });
       });
       if (!next || version !== sceneLoadVersionRef.current) return null;
-      setSceneState(next);
+      setSceneState({ ...next, owner: sceneStore });
       setSceneError(null);
       return next;
     } catch (error) {
@@ -121,7 +125,7 @@ export default function App() {
     }
   }, [client]);
 
-  useEffect(() => { applyInterfacePreferences(preferences); }, [preferences]);
+  const appearance = useAppearance(preferences, sceneStore, area);
 
   useEffect(() => {
     if (!connection || snapshotClient !== client) return;
@@ -182,6 +186,11 @@ export default function App() {
     return () => { active = false; };
   }, [connection, snapshotClient, client, sessionReady, selectedWorkspace, area, store]);
 
+  useLayoutEffect(() => {
+    setOpenStore(null);
+    setSceneError(null);
+  }, [sceneStore]);
+
   useEffect(() => {
     if (!sceneOpen || !sceneStore) return;
     setSceneState({ scene: {}, characters: [], turns: [], status: {} });
@@ -194,7 +203,7 @@ export default function App() {
   }, [sceneOpen, sceneStore, loadScene]);
 
   useEffect(() => {
-    if (sceneOpen && (capabilities?.areas?.roleplay === 'shell' || capabilities?.areas?.roleplay === 'unsupported')) setSceneOpen(false);
+    if (sceneOpen && (capabilities?.areas?.roleplay === 'shell' || capabilities?.areas?.roleplay === 'unsupported')) setOpenStore(null);
   }, [sceneOpen, capabilities]);
 
   useEffect(() => {
@@ -280,7 +289,7 @@ export default function App() {
             window.history.replaceState({}, '', workspacePath(result.session.workspaceId, result.session.area));
           } else if (!result.session?.workspaceId) {
             setSelectedWorkspace(null);
-            setSceneOpen(false);
+            setOpenStore(null);
             if (window.location.pathname !== '/workspaces') window.history.pushState({}, '', '/workspaces');
           }
           setSessionReady(true);
@@ -321,7 +330,7 @@ export default function App() {
             window.history.replaceState({}, '', workspacePath(next.workspaceId, next.area));
           } else {
             setSelectedWorkspace(null);
-            setSceneOpen(false);
+            setOpenStore(null);
             if (window.location.pathname !== '/workspaces') window.history.pushState({}, '', '/workspaces');
           }
           return;
@@ -394,7 +403,7 @@ export default function App() {
       setWorkspaces(readWorkspaceCache(connectionBaseUrl(normalized)));
       setCapabilities(null);
       setPreferences(null);
-      setSceneOpen(false);
+      setOpenStore(null);
     }
     setCapabilityError(null);
     setWorkspaceError(null);
@@ -414,7 +423,7 @@ export default function App() {
     setSnapshotClient(null);
     setConnection(null);
     setSelectedWorkspace(null);
-    setSceneOpen(false);
+    setOpenStore(null);
     setSettingsOpen(false);
     setWorkspaceError(null);
     return true;
@@ -488,7 +497,7 @@ export default function App() {
     selectionPendingRef.current = false;
     pendingSelectionRef.current = null;
     setSelectedWorkspace(null);
-    setSceneOpen(false);
+    setOpenStore(null);
     setSettingsOpen(false);
     setWorkspaceError(null);
     store.error = null;
@@ -496,7 +505,7 @@ export default function App() {
   }
 
   function openSettings() {
-    setSceneOpen(false);
+    setOpenStore(null);
     setSettingsOpen(true);
     window.history.pushState({}, '', '/settings');
   }
@@ -504,7 +513,7 @@ export default function App() {
   function openScene() {
     setSettingsOpen(false);
     setSceneError(null);
-    setSceneOpen(true);
+    setOpenStore(sceneStore);
   }
 
   function closeSettings() {
@@ -558,6 +567,8 @@ export default function App() {
 
   const settingsDialog = settingsOpen && connection ? <Dialog label="Companion connection settings" onClose={closeSettings} className="surface-rail max-w-lg">
     <CompanionSettings client={client} status={bridgeStatus} preferences={preferences?.interface}
+      onAppearance={selectedWorkspace && (area === 'chat' || area === 'roleplay') && sessionReady && session?.workspaceId === selectedWorkspace
+        ? () => { closeSettings(); appearance.open(); } : undefined}
       currentDeviceId={connection.deviceId} onClose={closeSettings}
       onRevoke={() => handleUnauthorized({ status: 401 })} onRotate={token => connected({ ...connection, token })} />
   </Dialog> : null;
@@ -570,6 +581,7 @@ export default function App() {
       (session?.workspaceId !== selectedWorkspace || session.area !== area || session.thread !== chatThread);
     return <>
       <WorkspaceShell
+        previewing={!!appearance.draft}
         workspaceId={selectedWorkspace}
         workspaceTitle={workspace?.title}
         area={area}
@@ -587,11 +599,13 @@ export default function App() {
       >
         {!sessionReady || snapshotClient !== client || awaitingActivation ? <p role="status" className="p-4 text-sm text-text-muted">Loading workspace…</p>
           : area === 'chat' || area === 'roleplay'
-          ? <ChatScreen eventHandlers={chatEvents} key={`${selectedWorkspace}:${chatThread}`} client={client} workspaceId={selectedWorkspace} thread={chatThread} offline={bridgeStatus !== 'connected'}
+          ? <ChatScreen previewing={!!appearance.draft} eventHandlers={chatEvents} key={`${selectedWorkspace}:${chatThread}`} client={client} workspaceId={selectedWorkspace} thread={chatThread} offline={bridgeStatus !== 'connected'}
               userBubbleOpacity={workspace?.userBubbleOpacity} aiBubbleOpacity={workspace?.aiBubbleOpacity} />
           : <section className="m-6 min-h-0 flex-1 overflow-y-auto rounded-card border border-border-default bg-surface-panel p-6 text-text-secondary">This area is available in desktop Kallamo. The Companion MVP provides navigation and read-only status.</section>}
+        {appearance.draft && !awaitingActivation && sessionReady && snapshotClient === client &&
+          <AppearanceSheet {...appearance} draft={appearance.draft} />}
       </WorkspaceShell>
-      {sceneOpen && sceneStore && <Dialog sidebar key={selectedWorkspace} label="Scene and changes" onClose={() => setSceneOpen(false)}>
+      {sceneOpen && sceneStore && <Dialog sidebar key={selectedWorkspace} label="Scene and changes" onClose={() => setOpenStore(null)}>
         <SceneSheet
           busy={pendingScene === sceneStore}
           scene={sceneState.scene}
@@ -619,7 +633,7 @@ export default function App() {
           onRemove={id => updateScene(() => sceneStore.removeCharacter(id))}
           onPresence={(id, presence) => updateScene(() => sceneStore.setPresence(id, presence))}
           onPatch={patch => updateScene(() => sceneStore.patch(patch))}
-          onClose={() => setSceneOpen(false)}
+          onClose={() => setOpenStore(null)}
           client={client}
           workspaceId={selectedWorkspace}
         />

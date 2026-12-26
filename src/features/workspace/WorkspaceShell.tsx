@@ -4,7 +4,8 @@ import { ArrowLeft, ChevronDown, PanelsTopLeft, Settings, X } from 'lucide-react
 import { Dialog } from '../../components/Dialog';
 import { AreaSwitcher } from './AreaSwitcher';
 
-export function WorkspaceShell({ workspaceId, workspaceTitle, area, experienceMode = 'standard', onExperienceModeChange, onAreaChange, onBack, children, onScene, onSettings, capabilities, error, onRetry, connectionStatus = 'connected', sceneEnabled = true }: {
+export function WorkspaceShell({ previewing, workspaceId, workspaceTitle, area, experienceMode = 'standard', onExperienceModeChange, onAreaChange, onBack, children, onScene, onSettings, capabilities, error, onRetry, connectionStatus = 'connected', sceneEnabled = true }: {
+  previewing?: boolean;
   workspaceId: string;
   workspaceTitle?: string;
   area: string;
@@ -25,7 +26,7 @@ export function WorkspaceShell({ workspaceId, workspaceTitle, area, experienceMo
   const shell = useVisibleViewport<HTMLElement>();
   return (
     <main ref={shell} className="workspace-frame ws-page flex min-h-0 flex-col overflow-hidden text-text-primary">
-      <header className="ws-head flex shrink-0 items-center gap-1 border-b px-1.5 py-1">
+      <header inert={previewing} className="ws-head flex shrink-0 items-center gap-1 border-b px-1.5 py-1">
         <button type="button" aria-label="Back to workspaces" onClick={onBack} className="grid size-11 shrink-0 place-items-center text-text-secondary"><ArrowLeft size={21} /></button>
         <h1 className="min-w-0 flex-1">
           <button type="button" aria-label={`Workspace options: ${workspaceTitle || workspaceId}, ${area}`} aria-expanded={optionsOpen} aria-haspopup="dialog" onClick={() => setOptionsOpen(true)} className="flex min-h-11 w-full flex-col justify-center text-left">

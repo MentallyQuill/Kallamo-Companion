@@ -24,7 +24,8 @@ export type ChatEventHandlers = {
   onResync: () => Promise<void>;
 };
 
-export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'roleplay', offline = false, userBubbleOpacity = 100, aiBubbleOpacity = 0 }: {
+export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thread = 'roleplay', offline = false, userBubbleOpacity = 100, aiBubbleOpacity = 0 }: {
+  previewing?: boolean;
   eventHandlers: RefObject<ChatEventHandlers | null>;
   client: any;
   workspaceId: string;
@@ -400,7 +401,7 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
       const el = event.currentTarget;
       following.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48;
     }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pt-4 pb-1 sm:px-5">
+      <div inert={previewing} className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pt-4 pb-1 sm:px-5">
       {loading && <p role="status" className="text-sm text-text-muted">Loading conversation…</p>}
       {hasMore && <button type="button" onClick={() => { following.current = false; store.loadOlder().then(publishStore).catch(error => setSendError(error.message)); }} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
       {!loading && !historyError && !messages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}

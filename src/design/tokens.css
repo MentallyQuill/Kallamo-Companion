@@ -999,3 +999,40 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   border-radius: 0.75rem;
   padding: 1.25rem;
 }
+
+/* The workspace frame tracks the visual viewport. Keep steppers independent
+   of the live interface tokens, including when the keyboard closes. */
+.appearance-sheet {
+  max-height: min(100% - 3rem, 65cqh);
+  padding-bottom: env(safe-area-inset-bottom);
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+.appearance-sheet h2 { font-size: 1rem; }
+.appearance-sheet button { -webkit-touch-callout: none; }
+:root[data-adjusting] .composer-dock { display: none; }
+:root[data-adjusting] .conversation > div:first-child { overflow-anchor: none; }
+:root[data-interface-size] :is(.ws-head, .message-actions, .message-author, [aria-label="Scene cast"], [role="menu"]) svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+:root[data-interface-size] :is(.message-actions, .ws-head) {
+  gap: clamp(2px, 0.3em, 8px);
+}
+:root[data-interface-size] [aria-label="Scene cast"] .wrap-anywhere { font-size: var(--text-sm); }
+:root[data-interface-size] .ws-head { padding-block: 0.25em; }
+:root[data-reading-size] .message-content {
+  font-size: var(--reading-font);
+  line-height: var(--reading-leading);
+}
+:root[data-reading-size] .message-content :is(p, li) { line-height: var(--reading-leading); }
+:root[data-reading-size] .message-content :is(code, table, h6) { font-size: 0.86em; line-height: 1.5; }
+:root[data-reading-size] .message-content :is(.hljs, .hljs code, h3, h4, h5) { font-size: 1em; line-height: 1.5; }
+:root[data-reading-size] .message-content h1 { font-size: 1.29em; line-height: 1.4; }
+:root[data-reading-size] .message-content h2 { font-size: 1.14em; line-height: 1.4; }
+:root[data-reading-size] :is(.ws-composer, .message-editor) textarea {
+  font-size: max(16px, var(--reading-font));
+  line-height: var(--reading-leading);
+}
+:root[data-reading-width] .message-list article[data-role],
+:root[data-reading-width] .message-content { max-width: min(100%, var(--reading-width)); }

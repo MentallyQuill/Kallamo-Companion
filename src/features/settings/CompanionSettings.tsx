@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, KeyRound, LayoutTemplate, MonitorSmartphone, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal, ChevronDown, KeyRound, LayoutTemplate, MonitorSmartphone, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
 import type { createCompanionClient } from '../../lib/api-client';
 import { useDiagnosticsPreference, writeDiagnosticsPreference } from '../../lib/diagnostics-preference';
 
@@ -37,7 +37,8 @@ function DesktopAppearance({ settings }: { settings: Appearance }) {
   </section>;
 }
 
-export function CompanionSettings({ client, currentDeviceId, status, preferences, onClose, onRotate, onRevoke }: {
+export function CompanionSettings({ onAppearance, client, currentDeviceId, status, preferences, onClose, onRotate, onRevoke }: {
+  onAppearance?: () => void;
   client: ReturnType<typeof createCompanionClient>;
   currentDeviceId?: string;
   status: 'connected' | 'reconnecting' | 'offline';
@@ -140,6 +141,11 @@ export function CompanionSettings({ client, currentDeviceId, status, preferences
           </div>
         </div>
       </section>
+      {onAppearance && <button type="button" onClick={onAppearance}
+        className="card-surface flex min-h-11 w-full items-center gap-3 px-3 text-sm font-medium">
+        <SlidersHorizontal size={17} aria-hidden="true" className="text-accent" />Appearance
+        <ChevronRight size={16} aria-hidden="true" className="ml-auto text-text-muted" />
+      </button>}
       {preferences && <DesktopAppearance settings={preferences} />}
       {others.length > 0 && <div className="card-surface px-3 text-xs">
         <details className="group">

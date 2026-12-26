@@ -62,6 +62,7 @@ export class SceneStore {
   }
 
   cancelLoad() {
+    this.entitiesUntil = 0;
     this.controller?.abort();
     this.loadVersion++;
   }
@@ -83,7 +84,13 @@ export class SceneStore {
         if (method === 'listLocations' && error?.status === 404) return items;
         throw error;
       }
-      items.push(...(result?.items || result || []));
+      const rows = result?.items || result || [];
+      // Legacy endpoints scope the response by URL and omit ownership on rows.
+      if (method !== 'listTurns' && result.workspaceId != null && result.workspaceId !== this.workspaceId) {
+        throw new Error('The roster changed. Reload the scene.');
+      }
+      items.push(...(method === 'listTurns' ? rows : rows.filter((row: any) =>
+        row.workspaceId == null || row.workspaceId === this.workspaceId)));
       cursor = result?.nextCursor || null;
       if (!result?.hasMore || !cursor) break;
     }

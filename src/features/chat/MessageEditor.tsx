@@ -34,7 +34,7 @@ export function MessageEditor({ message, onClose, onSave }: {
   return <dialog ref={dialog} aria-label="Edit message" onCancel={event => {
     event.preventDefault();
     if (!saving) onClose();
-  }} className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-surface-panel p-0 text-text-primary open:flex open:flex-col">
+  }} className="message-editor fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-surface-panel p-0 text-text-primary open:flex open:flex-col">
     <textarea aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`}
       value={text} readOnly={saving} onChange={event => setText(event.target.value)}
       className="min-h-0 w-full flex-1 resize-none overflow-y-auto overscroll-contain bg-transparent p-4 text-base leading-relaxed caret-accent outline-none" />

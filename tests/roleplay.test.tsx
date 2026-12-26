@@ -175,3 +175,20 @@ test('closing Scene aborts every outstanding panel read', async () => {
   expect(signals).toHaveLength(5);
   expect(signals.every(signal=>signal.aborted)).toBe(true);
 });
+
+test('a reopened scene cannot reuse a stale roster or include foreign rows from later pages', async () => {
+  const client = {
+    getScene: async () => ({}), getWorkspaceStatus: async () => ({}),
+    listCharacters: vi.fn(async (workspaceId, { cursor }) => cursor
+      ? { items: [{ workspaceId: 'b', id: 'other', aliases: ['secret'] }, { workspaceId, id: 'local' }] }
+      : { items: [{ id: 'legacy' }], hasMore: true, nextCursor: 'two' }),
+  };
+  const a = new SceneStore({ client, workspaceId: 'a' });
+  await a.load();
+  expect(a.characters.map(row => row.id)).toEqual(['legacy', 'local']);
+  expect(client.listCharacters.mock.calls.map(args => args[0])).toEqual(['a', 'a']);
+  a.cancelLoad();
+  client.listCharacters.mockResolvedValue({ items: [] });
+  await a.load();
+  expect(a.characters).toEqual([]);
+});

@@ -5,13 +5,18 @@ const FONT_FAMILIES: Record<string, string> = {
   monospace: '"JetBrains Mono Variable", "JetBrains Mono", monospace',
 };
 
+export function desktopSize(preferences: any) {
+  const source = preferences?.interface || preferences || {};
+  return 16 * (FONT_SCALES[source.fontSize] || FONT_SCALES.medium);
+}
+
 export function applyInterfacePreferences(preferences: any) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   const source = preferences?.interface || preferences || {};
   const color = (value: unknown, fallback: string) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
   root.style.setProperty('--app-accent', color(source.accentColor, '#FBCB2D'));
-  root.style.setProperty('--interface-font-scale', String(FONT_SCALES[source.fontSize] || FONT_SCALES.medium));
+  root.style.setProperty('--interface-font-scale', String(desktopSize(preferences) / 16));
   const family = source.fontFamily === 'mono' ? 'monospace' : source.fontFamily;
   if (document.body) document.body.style.fontFamily = FONT_FAMILIES[family] || FONT_FAMILIES.sans;
   root.dataset.layout = source.layout === 'document' ? 'document' : 'bubbles';

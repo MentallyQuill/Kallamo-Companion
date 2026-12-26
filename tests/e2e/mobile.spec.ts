@@ -836,3 +836,177 @@ test('empty scene can assign a player and proposed actors cannot take control', 
   await page.getByLabel('Actions for Pending').tap();
   await expect(page.getByRole('menuitem')).toHaveText(['Move nearby', 'Make observer', 'Remove from scene']);
 });
+
+async function appearance(page: Page) {
+  await page.getByRole('button', { name: 'Connection settings', exact: true }).tap();
+  await page.getByRole('button', { name: 'Appearance', exact: true }).tap();
+  const sheet = page.getByRole('region', { name: 'Appearance' });
+  await expect(sheet).toBeVisible();
+  return sheet;
+}
+
+test('appearance previews independent sizes, applies locally and reverses reset', async ({ page }) => {
+  await loadChat(page);
+  const draft = page.locator('.ws-composer textarea');
+  await draft.fill('Unsent');
+  const prose = page.locator('.message-content p').first();
+  const sheet = await appearance(page);
+  if (process.env.COMPANION_SCREENSHOT) await page.screenshot({ path: 'test-results/appearance.png' });
+  await expect(draft).toBeHidden();
+  const plus = sheet.getByLabel('Increase interface size');
+  const position = await plus.boundingBox();
+  await plus.tap();
+  await expect(prose).toHaveCSS('font-size', '15.75px');
+  expect(await plus.boundingBox()).toEqual(position);
+  await sheet.getByLabel('Increase message size').tap();
+  await expect(prose).toHaveCSS('font-size', '17px');
+  await sheet.getByLabel('Increase line height').tap();
+  await expect(prose).toHaveCSS('line-height', '29px');
+  await sheet.getByLabel('Decrease message width').tap();
+  await expect(page.locator('.ws-head')).toHaveAttribute('inert', '');
+  const saved = () => page.evaluate(() => localStorage.getItem('kallamo.companion.appearance.v1'));
+  expect(await saved()).toBeNull();
+  await sheet.getByText('Apply').tap();
+  await expect(draft).toHaveValue('Unsent');
+  expect(JSON.parse((await saved())!)).toMatchObject({ interfacePx: 19, messagePx: 17, lineHeightPx: 29 });
+  await page.reload();
+  await expect(prose).toHaveCSS('font-size', '17px');
+  await appearance(page);
+  await sheet.getByText('Reset').tap();
+  await expect(prose).toHaveCSS('font-size', '15.75px');
+  await sheet.getByText('Cancel').tap();
+  await expect(prose).toHaveCSS('font-size', '17px');
+  await appearance(page);
+  await sheet.getByText('Reset').tap();
+  await sheet.getByText('Apply').tap();
+  expect(await saved()).toBeNull();
+});
+
+test('appearance holds, stops and fits narrow and landscape screens', async ({ page }) => {
+  await loadChat(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const sheet = await appearance(page);
+  const plus = sheet.getByLabel('Increase message size');
+  const box = (await plus.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  await page.mouse.move(box.x + 18, box.y + 20);
+  await page.mouse.down();
+  await expect.poll(async () => parseInt(await sheet.getByLabel('Message size value').innerText())).toBeGreaterThanOrEqual(19);
+  await page.mouse.up();
+  const stopped = await sheet.innerText();
+  await page.waitForTimeout(300);
+  expect(await sheet.innerText()).toBe(stopped);
+  for (const [width, height] of [[320, 568], [640, 320]]) {
+    await page.setViewportSize({ width, height });
+    await expect(sheet.getByText('Cancel')).toBeInViewport();
+    expect(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    expect(await page.locator('.conversation').evaluate(el => el.clientHeight)).toBeGreaterThan(40);
+  }
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('.ws-composer')).toBeVisible();
+});
+
+test('workspace switches discard the open picker, aliases, portraits and prior pages', async ({ page }) => {
+  await loadChat(page, true);
+  const requests: string[] = [];
+  await page.route('**/workspaces/w2', route => route.fulfill({ json: { id: 'w2', title: 'Second' } }));
+  await page.route('**/workspaces/*/characters*', route => {
+    const url = new URL(route.request().url());
+    requests.push(url.pathname);
+    const second = url.pathname.includes('/w2/');
+    const who = second ? 'Bea' : 'Ada';
+    const workspaceId = second ? 'w2' : 'w1';
+    const data = url.searchParams.get('cursor')
+      ? { items: [{ id: 'new', workspaceId, canonicalName: 'Traveler', aliases: [who] },
+          { id: 'bad', workspaceId: 'w3', canonicalName: 'Foreign' }] }
+      : { items: [{ id: 'a', canonicalName: who }], hasMore: true, nextCursor: 'next' };
+    return route.fulfill({ json: data });
+  });
+  const portraits: string[] = [];
+  await page.route('**/media/url/*', route => {
+    portraits.push(decodeURIComponent(route.request().url()));
+    return route.fulfill({ status: 404, json: {} });
+  });
+  const open = page.getByRole('button', { name: 'Scene / Changes' });
+  const add = page.getByLabel('Add character', { exact: true });
+  const search = page.getByLabel('Search characters');
+  await open.tap();
+  await expect(page.getByText('Ada', { exact: true })).toBeVisible();
+  await add.tap();
+  await search.fill('Ada');
+  await expect(page.getByLabel('Add Traveler')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('test-frame', { detail: {
+    type: 'session.changed', data: { workspaceId: 'w2', area: 'roleplay', thread: 'roleplay', revision: 10 },
+  } })));
+  await expect(page).toHaveURL(/w2\/roleplay/);
+  await expect(search).toHaveCount(0);
+  await open.tap();
+  await expect(page.getByText('Bea', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Play as', exact: true }).tap();
+  await expect(search).toHaveValue('');
+  await expect(page.getByText('Foreign', { exact: true })).toHaveCount(0);
+  await search.fill('Ada');
+  await expect(page.getByText('No matching characters.')).toBeVisible();
+  await search.fill('Bea');
+  await expect(page.getByLabel('Play as Traveler')).toBeVisible();
+  await expect.poll(() => portraits.some(value => value.endsWith('portrait:w2:new'))).toBeTruthy();
+  expect(requests.filter(url => url.includes('/w2/'))).toHaveLength(2);
+  const patch = page.waitForRequest(req => req.method() === 'PATCH');
+  await page.getByLabel('Play as Traveler').tap();
+  expect((await patch).url()).toContain('/workspaces/w2/scene');
+});
+
+test('appearance handles blocked storage and keeps desktop changes independent', async ({page}) => {
+  const { change } = await loadChat(page);
+  const sheet = await appearance(page);
+  await sheet.getByLabel('Decrease interface size').press('Enter');
+  await change({ fontSize: 'large', layout: 'document' });
+  await expect(sheet.getByLabel('Interface size value')).toHaveText('17 px');
+  await expect(sheet.getByLabel('Message size value')).toHaveText('18 px');
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name.endsWith('appearance.v1')) throw new Error('blocked');
+      write.call(this, name, value);
+    };
+  });
+  await sheet.getByText('Apply').tap();
+  await expect(sheet.getByRole('alert')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('.message-content p').first()).toHaveCSS('font-size', '17.5px');
+});
+
+test('mixed size limits preserve the visible paragraph and keep all actions reachable', async ({page}) => {
+  await loadChat(page);
+  const content = Array.from({ length: 80 }, (_, i) => 'Paragraph ' + i + ' with a long word ' + 'a'.repeat(40)).join('\n\n');
+  await page.route('**/messages?*', route => route.fulfill({ json: { items: [{ id: 'm', role: 'ai', aiName: 'Narrator', content }] } }));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.reload();
+  const paragraph = page.locator('.message-content p').nth(37);
+  await paragraph.evaluate(el => el.scrollIntoView({ block: 'start' }));
+  await page.waitForTimeout(100);
+  const sheet = await appearance(page);
+  const top = () => paragraph.evaluate(el => el.getBoundingClientRect().top - el.closest('.conversation')!.getBoundingClientRect().top);
+  const before = await top();
+  const adjust = async (label: string) => {
+    const button = sheet.getByLabel(label, { exact: true });
+    for (let i = 0; i < 25 && await button.isEnabled(); i++) await button.press('Enter');
+    await expect(button).toBeDisabled();
+  };
+  await adjust('Decrease interface size');
+  await adjust('Increase message size');
+  await adjust('Decrease message width');
+  await expect(paragraph).toHaveCSS('font-size', '32px');
+  await expect(sheet.getByLabel('Message width value')).toHaveText('220 px');
+  expect(Math.abs(await top() - before)).toBeLessThan(5);
+  await adjust('Increase interface size');
+  await adjust('Decrease message size');
+  await expect(paragraph).toHaveCSS('font-size', '12px');
+  await expect(sheet.getByText('Apply')).toBeInViewport();
+  expect(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await sheet.getByText('Apply').tap();
+  await expect(page.locator('.ws-composer textarea')).toHaveCSS('font-size', '16px');
+  await expect(page.getByLabel('Connection settings', { exact: true })).toBeInViewport();
+});
