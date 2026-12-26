@@ -149,9 +149,9 @@ export function MessageDiagnostics({ message, workspaceId, client }: { message: 
 
   const badge = compactTokens(debug.usage?.total?.total ?? debug.tokens?.totalInput ?? (typeof debug.tokens === 'number' ? debug.tokens : 0));
 
-  return <div className="text-left">
+  return <div className="shrink-0 text-left">
     <button type="button" aria-label="Diagnostics" aria-expanded={open} onClick={() => setOpen(true)}
-      className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-0.5 text-xs font-medium text-text-secondary hover:border-accent/40 hover:text-text-primary">
+      className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border-subtle bg-surface-panel px-2.5 py-0.5 text-xs font-medium text-text-secondary hover:border-accent/40 hover:text-text-primary">
       <Activity size={13} aria-hidden="true" className="text-accent" />
       <span>Diagnostics</span>
       {badge && <span className="text-text-muted tabular-nums">· {badge}</span>}
