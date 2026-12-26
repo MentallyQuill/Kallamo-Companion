@@ -154,37 +154,31 @@ export class SceneStore {
     }
   }
 
-  async addCharacter(entityId: string) {
-    const current = this.scene || {};
-    const without = (ids: string[] = []) => ids.filter(id => id !== entityId);
-    return this.patch({
-      participantIds: [...new Set([...without(current.participantIds), entityId])],
-      possibleObserverIds: without(current.possibleObserverIds),
-      nearbyIds: without(current.nearbyIds),
-    });
+  addCharacter(entityId: string) {
+    return this.setPresence(entityId, 'participating');
   }
 
-  async removeCharacter(entityId: string) {
-    const current = this.scene || {};
-    const without = (ids: string[] = []) => ids.filter(id => id !== entityId);
-    return this.patch({
-      participantIds: without(current.participantIds),
-      possibleObserverIds: without(current.possibleObserverIds),
-      nearbyIds: without(current.nearbyIds),
-    });
+  removeCharacter(entityId: string) {
+    return this.setPresence(entityId, null);
   }
 
-  async setPresence(entityId: string, presence: 'participating' | 'nearby' | 'observer') {
+  async setPresence(entityId: string, presence: 'participating' | 'nearby' | 'observer' | null) {
     const current = this.scene || {};
-    const without = (ids: string[] = []) => ids.filter(id => id !== entityId);
-    const patch: Record<string, unknown> = {
-      participantIds: without(current.participantIds),
-      possibleObserverIds: without(current.possibleObserverIds),
-      nearbyIds: without(current.nearbyIds),
-    };
-    const key = presence === 'nearby' ? 'nearbyIds' : presence === 'observer' ? 'possibleObserverIds' : 'participantIds';
-    patch[key] = [...(patch[key] as string[]), entityId];
-    return this.patch(patch);
+    const player = current.playerEntityId;
+    if (player === entityId) {
+      return { error: { code: 'player_required', message: 'Remove player control first.' } };
+    }
+    // Some snapshots identify the player only in settings. Keep them in exactly one group.
+    const participants = new Set<string>(current.participantIds);
+    participants.delete(entityId);
+    if (player) participants.add(player);
+    const without = (ids: string[] = []) => ids.filter(id => id !== entityId && id !== player);
+    const nearbyIds = without(current.nearbyIds);
+    const possibleObserverIds = without(current.possibleObserverIds);
+    if (presence === 'participating') participants.add(entityId);
+    if (presence === 'nearby') nearbyIds.push(entityId);
+    if (presence === 'observer') possibleObserverIds.push(entityId);
+    return this.patch({ participantIds: [...participants], nearbyIds, possibleObserverIds });
   }
 
   async refreshTurns() {

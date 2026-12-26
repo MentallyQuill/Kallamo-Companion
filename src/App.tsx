@@ -52,6 +52,7 @@ export default function App() {
   const chatEvents = useRef<ChatEventHandlers | null>(null);
   const selectedWorkspaceRef = useRef(selectedWorkspace);
   const sceneStoreRef = useRef(sceneStore);
+  const [pendingScene, setPendingScene] = useState<typeof sceneStore>(null);
   const sessionStoreRef = useRef(store);
   const clientRef = useRef(client);
   const selectionPendingRef = useRef(false);
@@ -530,7 +531,8 @@ export default function App() {
   }
 
   async function updateScene(action: () => Promise<any>) {
-    if (!sceneStore || sceneStoreRef.current !== sceneStore) return;
+    if (!sceneStore || sceneStoreRef.current !== sceneStore || pendingScene === sceneStore) return;
+    setPendingScene(sceneStore);
     try {
       const result = await action();
       if (sceneStoreRef.current !== sceneStore) return result;
@@ -540,6 +542,7 @@ export default function App() {
         setSceneError(result.error);
         return result;
       }
+      if (result?.scene) setSceneState((previous: any) => ({ ...previous, scene: result.scene }));
       setSceneError(null);
       await loadScene();
       return result;
@@ -548,6 +551,8 @@ export default function App() {
       handleUnauthorized(error);
       setSceneError(error);
       return { error };
+    } finally {
+      setPendingScene(current => current === sceneStore ? null : current);
     }
   }
 
@@ -588,6 +593,7 @@ export default function App() {
       </WorkspaceShell>
       {sceneOpen && sceneStore && <Dialog sidebar key={selectedWorkspace} label="Scene and changes" onClose={() => setSceneOpen(false)}>
         <SceneSheet
+          busy={pendingScene === sceneStore}
           scene={sceneState.scene}
           characters={sceneState.characters}
           locations={sceneState.locations || []}

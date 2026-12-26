@@ -4,7 +4,8 @@ import { CastEditor } from './CastEditor';
 import { TurnTimeline, type TimelinePaging } from './TurnTimeline';
 import { MediaImage } from '../../components/MediaImage';
 
-export function SceneSheet({ scene, characters, locations = [], timeline, turns, status, error, onRefresh, onAdd, onRemove, onPresence, onPatch, onClose, client, workspaceId }: {
+export function SceneSheet({ busy, scene, characters, locations = [], timeline, turns, status, error, onRefresh, onAdd, onRemove, onPresence, onPatch, onClose, client, workspaceId }: {
+  busy?: boolean;
   scene: any;
   characters: any[];
   locations?: any[];
@@ -44,7 +45,7 @@ export function SceneSheet({ scene, characters, locations = [], timeline, turns,
       {currentTurn && <span className="min-w-0 border-l border-border-default pl-2.5 text-xs font-medium text-text-muted tabular-nums">Turn {currentTurn}</span>}
       {onClose && <button type="button" aria-label="Close scene" onClick={onClose} className="ml-auto grid min-h-11 min-w-11 shrink-0 place-items-center rounded-control text-text-secondary hover:bg-tint/5"><X size={20} /></button>}
     </header>
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div data-scene-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className={`border-b text-xs ${attention || pending ? 'border-accent/15 bg-accent/[0.06] text-accent' : 'border-border-subtle text-text-secondary'}`}>
         <button type="button" aria-expanded={statusOpen} onClick={() => setStatusOpen(!statusOpen)} className="flex min-h-10 w-full items-center gap-2 px-4 py-1.5 text-left">
           <StatusIcon aria-hidden="true" size={15} className={`shrink-0 ${!attention && !complete ? 'motion-safe:animate-spin text-accent' : complete && !attention ? 'text-status-success' : ''}`} />
@@ -76,13 +77,15 @@ export function SceneSheet({ scene, characters, locations = [], timeline, turns,
             </span>
             <ChevronDown size={16} className="shrink-0 text-text-secondary" />
           </span>
-          <select aria-label="Current location" value={scene.locationId || ''} onChange={event => onPatch({ locationId: event.target.value || null })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+          <select disabled={busy} aria-label="Current location" value={scene.locationId || ''} onChange={event => onPatch({ locationId: event.target.value || null })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
             <option value="">No current location</option>
             {locations.map(item => <option key={item.id} value={item.id}>{item.canonicalName}</option>)}
             {scene.locationId && !location && <option value={scene.locationId}>Unknown location</option>}
           </select>
         </label>
-        <CastEditor characters={characters} scene={scene} onAdd={onAdd} onRemove={onRemove} onPresence={onPresence} client={client} workspaceId={workspaceId} />
+        <fieldset disabled={busy} aria-busy={busy} className="min-w-0">
+          <CastEditor onPlayer={playerEntityId => onPatch({ playerEntityId })} characters={characters} scene={scene} onAdd={onAdd} onRemove={onRemove} onPresence={onPresence} client={client} workspaceId={workspaceId} />
+        </fieldset>
         <TurnTimeline {...timeline} turns={turns} names={names} />
       </div>
     </div>

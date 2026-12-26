@@ -55,6 +55,29 @@ describe('Companion Roleplay scene', () => {
     }));
   });
 
+  test('presence changes retain the configured player when a partial cast omits them', async () => {
+    const patchScene = vi.fn().mockResolvedValue({});
+    const store = new SceneStore({ client: { patchScene }, workspaceId: 'w1' });
+    store.scene = { revision: 3, playerEntityId: 'hero', participantIds: ['eli'], nearbyIds: ['hero'] };
+    await store.setPresence('eli', 'observer');
+    expect(patchScene.mock.calls[0][1].patch).toEqual({
+      participantIds: ['hero'], nearbyIds: [], possibleObserverIds: ['eli'],
+    });
+  });
+
+  test('offline retry reuses the command key and conflict adopts the current scene', async () => {
+    const current = { revision: 9, participantIds: ['eli'], playerEntityId: 'eli' };
+    const patchScene = vi.fn().mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce({ code: 'scene_conflict', current });
+    const store = new SceneStore({ client: { patchScene }, workspaceId: 'w1' });
+    store.scene = { revision: 8, participantIds: ['eli'] };
+    await store.patch({ playerEntityId: 'eli' });
+    expect(store.scene.playerEntityId).toBeUndefined();
+    await store.patch({ playerEntityId: 'eli' });
+    expect(patchScene.mock.calls[1][1]).toEqual(patchScene.mock.calls[0][1]);
+    expect(store.scene).toEqual(current);
+  });
+
   test('preserves cast on a location-only patch', async () => {
     const client = { patchScene: vi.fn().mockResolvedValue({ revision: 8, scene: {}, change: {} }) };
     const store = new SceneStore({ client, workspaceId: 'w1' });
@@ -75,7 +98,7 @@ describe('Companion Roleplay scene', () => {
   test('renders cast, turns, and aggregate completion', () => {
     const html = renderToStaticMarkup(React.createElement(SceneSheet, {
       scene: { playerEntityId: 'player', participantIds: ['player', 'eli'], nearbyIds: [], possibleObserverIds: [] },
-      characters: [{ id: 'eli', canonicalName: 'Eli', type: 'Characters' }],
+      characters: [{ id: 'eli', canonicalName: 'Eli', type: 'Characters' }, { id: 'player', canonicalName: 'Hero' }],
       turns: [{ key: 'turn12', turnNumber: 12, changes: [{ id: 'c1', kind: 'scene', status: 'pending' }, { id: 'c2', kind: 'inventory', status: 'applied' }] }],
       status: { allModelCallsComplete: true, pendingReviewCount: 1 },
       onAdd: () => {}, onRemove: () => {}, onPresence: () => {}, onPatch: () => {},
@@ -84,7 +107,8 @@ describe('Companion Roleplay scene', () => {
     expect(html).toContain('Turn 12');
     expect(html).toContain('All model calls complete');
     expect(html).toContain('1 change needs review');
-    expect(html).not.toContain('Actions for player');
+    expect(html).toContain('Playing');
+    expect(html).not.toContain('Actions for Hero');
     expect(html).toContain('Actions for Eli');
     expect(html).not.toContain('Portrait unavailable');
   });

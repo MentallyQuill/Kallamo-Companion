@@ -15,11 +15,13 @@ export function positionMenu(anchor: DOMRect, panel: DOMRect, viewport: DOMRect)
   };
 }
 
-export function AnchoredMenu({ anchor, close, children, dialogLabel }: {
+export function AnchoredMenu({ anchor, close, children, dialogLabel, menuLabel = "Message actions", compact = false }: {
   anchor: RefObject<HTMLButtonElement | null>;
   close: () => void;
   children: ReactNode;
   dialogLabel?: string;
+  menuLabel?: string;
+  compact?: boolean;
 }) {
   useOverlayBack(true, close);
   const layer = useVisibleViewport<HTMLDivElement>();
@@ -29,7 +31,7 @@ export function AnchoredMenu({ anchor, close, children, dialogLabel }: {
   useLayoutEffect(() => {
     const button = anchor.current, host = layer.current, menu = panel.current;
     if (!button || !host || !menu) return;
-    const scroller = button.closest('.conversation > div');
+    const scroller = button.closest('[data-scene-scroll], .conversation > div');
     const fit = () => {
       const a = button.getBoundingClientRect();
       const clip = scroller?.getBoundingClientRect();
@@ -51,12 +53,12 @@ export function AnchoredMenu({ anchor, close, children, dialogLabel }: {
     };
     const keys = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Tab') {
-        if (e.key === 'Escape') e.preventDefault();
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); }
         dismiss.current();
       }
     };
     document.addEventListener('pointerdown', outside, true);
-    document.addEventListener('keydown', keys);
+    document.addEventListener('keydown', keys, true);
     window.addEventListener('scroll', fit, true);
     const observer = new ResizeObserver(fit);
     observer.observe(host);
@@ -70,11 +72,11 @@ export function AnchoredMenu({ anchor, close, children, dialogLabel }: {
       window.visualViewport?.removeEventListener('scroll', fit);
       window.removeEventListener('scroll', fit, true);
       document.removeEventListener('pointerdown', outside, true);
-      document.removeEventListener('keydown', keys);
+      document.removeEventListener('keydown', keys, true);
       if (button.isConnected) button.focus({ preventScroll: true });
     };
   }, [anchor, layer]);
-  const content = <div ref={panel} role={dialogLabel ? "dialog" : "menu"} aria-label={dialogLabel || "Message actions"}
+  const content = <div ref={panel} role={dialogLabel ? "dialog" : "menu"} aria-label={dialogLabel || menuLabel}
     onKeyDown={event => {
       if (dialogLabel || !['ArrowUp','ArrowDown'].includes(event.key)) return;
       event.preventDefault();
@@ -82,7 +84,7 @@ export function AnchoredMenu({ anchor, close, children, dialogLabel }: {
       const index = items.indexOf(document.activeElement as HTMLElement);
       items[(index + items.length + (event.key === 'ArrowUp' ? -1 : 1)) % items.length]?.focus();
     }}
-    className="pointer-events-auto absolute w-72 max-w-[calc(100%-16px)] overflow-y-auto overscroll-contain rounded-card border border-border-default bg-surface-panel p-1.5 text-left shadow-2xl">
+    className={`pointer-events-auto absolute ${compact ? 'w-60' : 'w-72'} max-w-[calc(100%-16px)] overflow-y-auto overscroll-contain rounded-card border border-border-default bg-surface-panel p-1.5 text-left shadow-2xl`}>
     {children}
   </div>;
   return typeof document === 'undefined' ? content : createPortal(

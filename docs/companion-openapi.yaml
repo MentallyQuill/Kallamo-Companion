@@ -237,6 +237,7 @@ paths:
   /api/v1/workspaces/{workspaceId}/scene:
     get:
       summary: Current scene and cast
+      description: playerEntityId identifies the controlled actor. Only enable assignment when canChangePlayer is true.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
       responses:
@@ -492,6 +493,7 @@ components:
           additionalProperties: true
           properties:
             locationId: { type: [string, 'null'] }
+            playerEntityId: { type: [string, 'null'], description: 'Send alone. Null releases control without removing the participant.' }
             participantIds: { type: array, items: { type: string }, uniqueItems: true }
             possibleObserverIds: { type: array, items: { type: string }, uniqueItems: true }
             nearbyIds: { type: array, items: { type: string }, uniqueItems: true }

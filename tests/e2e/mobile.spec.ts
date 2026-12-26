@@ -7,7 +7,7 @@ async function loadChat(page: Page, sceneData = false) {
   const workspace = { id: 'w1', title: 'The Last Train Home', experienceMode: 'roleplay' };
   const session = { workspaceId: 'w1', area: 'roleplay', thread: 'roleplay', revision: 1 };
   const sent: any[] = [];
-  let scene = { revision: 1, locationId: 'l1', participantIds: ['a', 'b'], nearbyIds: [], possibleObserverIds: [] };
+  let scene = { revision: 1, canChangePlayer: true, locationId: 'l1', participantIds: ['a', 'b'], nearbyIds: [], possibleObserverIds: [] };
   let preferences: Record<string, unknown> = {
     fontFamily: 'sans', fontSize: 'medium', layout: 'bubbles', accentColor: '#FBCB2D',
     coloredDialogue: true, dialogueMarkers: ['quotes'], dialogueColor: '#d38100',
@@ -47,7 +47,9 @@ async function loadChat(page: Page, sceneData = false) {
     if (sceneData) {
       if (path.endsWith('/scene')) {
         if (req.method() === 'PATCH') {
-          scene = { ...scene, ...req.postDataJSON().patch, revision: scene.revision + 1 };
+          const patch = req.postDataJSON().patch;
+          scene = { ...scene, ...patch, revision: scene.revision + 1 };
+          if (patch.playerEntityId) scene.participantIds = [...new Set([patch.playerEntityId, ...scene.participantIds])];
           return json({ scene });
         }
         return json(scene);
@@ -237,14 +239,13 @@ test.describe('Android browser toolbar', () => {
     await panel.getByLabel('Current location').selectOption('l2');
     await expect(panel.getByLabel('Current location')).toHaveValue('l2');
     await panel.getByRole('button', { name: 'Actions for Samantha Carter' }).tap();
-    await panel.getByRole('button', { name: 'Nearby' }).tap();
+    await page.getByRole('menuitem', { name: 'Move nearby' }).tap();
     await expect(panel.getByText('Nearby', { exact: true })).toBeVisible();
     await panel.getByRole('button', { name: 'Add character' }).tap();
     await panel.getByLabel('Search characters').fill('Danny');
     await panel.getByRole('button', { name: 'Add Daniel Jackson' }).tap();
     await panel.getByRole('button', { name: 'Actions for Daniel Jackson' }).tap();
-    page.once('dialog', dialog => dialog.accept());
-    await panel.getByRole('button', { name: 'Remove Daniel Jackson' }).tap();
+    await page.getByRole('menuitem', { name: 'Remove from scene' }).tap();
     await expect(panel.getByText('Daniel Jackson')).toHaveCount(0);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
@@ -538,9 +539,16 @@ test('diagnostics retry beside the speaker and failed AI edits keep text',async(
   await page.getByRole('button',{name:'Edit AI message a'}).tap();
   const editor=page.getByRole('textbox',{name:'Edit AI message a'});
   await editor.fill('Edited text');
-  await page.getByText('Save edit').tap();
-  await expect(page.locator('article').getByRole('alert')).toHaveText('Save failed');
+  await page.getByRole('dialog').getByRole('button',{name:'Save'}).tap();
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('Couldn’t save changes. Try again.');
   await expect(editor).toHaveValue('Edited text');
+  await expect(editor).toBeEditable();
+  await page.route('**/messages/a', route => route.fulfill({ json: { revision: 2 } }));
+  await editor.fill('Edited again');
+  const retry = page.waitForRequest(request => request.url().endsWith('/messages/a'));
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).tap();
+  expect((await retry).postDataJSON().content).toBe('Edited again');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('newer move selection wins and a mismatched preview cannot be submitted', async ({page}) => {
@@ -619,4 +627,212 @@ test('a desktop append invalidates a revision-zero revert before confirmation',a
   await expect(page.getByRole('button',{name:'Revert here'})).toBeDisabled();
   await expect(page.getByText('Desktop append')).toBeVisible();
   expect(commands).toBe(0);
+});
+
+test('user edits preserve the draft and reading position without sending', async ({ page }) => {
+  const { sent } = await loadChat(page);
+  const items = Array.from({ length: 24 }, (_, i) => ({ id: String(i), role: 'user', content: 'Original ' + i }));
+  const updates: string[] = [];
+  await page.route('**/messages?*', route => route.fulfill({ json: { items } }));
+  const releaseSave = Promise.withResolvers<void>();
+  await page.route('**/messages/12', async route => {
+    await releaseSave.promise;
+    const { content } = route.request().postDataJSON();
+    updates.push(content);
+    items[12].content = content;
+    return route.fulfill({ json: { revision: 2 } });
+  });
+  await page.reload();
+  const draft = page.locator('.ws-composer textarea');
+  await draft.fill('Unsent reply');
+  const edit = page.getByRole('button', { name: 'Edit message 12', exact: true });
+  await edit.scrollIntoViewIfNeeded();
+  const position = () => edit.evaluate(el => el.getBoundingClientRect().top);
+  const before = await position();
+  await edit.tap();
+  const dialog = page.getByRole('dialog');
+  const field = dialog.getByRole('textbox');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Original 12');
+  await expect(field).toHaveCSS('resize', 'none');
+  const save = dialog.getByText('Save');
+  await expect(save).toBeDisabled();
+  await field.fill('   ');
+  await expect(save).toBeDisabled();
+  await field.press('Enter');
+  await expect(field).toHaveValue('   \n');
+  await field.fill('Long paragraph\n'.repeat(150));
+  await page.setViewportSize({ width: 408, height: 480 });
+  await expect(dialog.getByText('Save')).toBeInViewport();
+  expect(await field.evaluate(el => el.scrollHeight > el.clientHeight)).toBeTruthy();
+  await dialog.getByText('Cancel').tap();
+  await page.setViewportSize({ width: 408, height: 894 });
+  await expect(draft).toHaveValue('Unsent reply');
+  await edit.tap();
+  await expect(field).toHaveValue('Original 12');
+  await field.fill('*Edited* 12');
+  await save.tap();
+  await expect(save).toBeDisabled();
+  await expect(field).not.toBeEditable();
+  releaseSave.resolve();
+  await expect(dialog).toHaveCount(0);
+  await expect(draft).toHaveValue('Unsent reply');
+  expect(updates).toEqual(['*Edited* 12']);
+  expect(sent).toHaveLength(0);
+  await expect.poll(position).toBeCloseTo(before, 0);
+});
+
+test('Play as switches control by alias and releases it without removing cast members', async ({ page }) => {
+  await loadChat(page, true);
+  await page.getByRole('button', { name: 'Scene / Changes' }).tap();
+  const cast = page.getByRole('region', { name: 'Scene cast' });
+  const toggle = cast.getByRole('button', { name: 'Play as', exact: true });
+  const patches: unknown[] = [];
+  page.on('request', request => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/scene')) patches.push(request.postDataJSON().patch);
+  });
+  await toggle.tap();
+  await cast.getByRole('button', { name: 'Play as Hermione Granger' }).tap();
+  await expect(cast.getByText('Playing', { exact: true })).toBeVisible();
+  await expect(toggle).toHaveCount(0);
+  await cast.getByLabel('Actions for Hermione Granger').tap();
+  await expect(page.getByRole('menuitem')).toHaveText(['Change player', 'Remove player control']);
+  await page.getByRole('menuitem', { name: 'Change player' }).tap();
+  await cast.getByLabel('Search characters').fill('Danny');
+  await cast.getByRole('button', { name: 'Play as Daniel Jackson' }).tap();
+  await expect(cast.getByLabel('Actions for Hermione Granger')).toBeVisible();
+  await expect(cast.getByText('Daniel Jackson', { exact: true })).toBeVisible();
+  await cast.getByLabel('Actions for Daniel Jackson').tap();
+  await page.getByRole('menuitem', { name: 'Remove player control' }).tap();
+  await expect(toggle).toBeVisible();
+  await expect(cast.getByText('Playing', { exact: true })).toHaveCount(0);
+  await expect(cast.getByLabel('Actions for Hermione Granger')).toBeVisible();
+  expect(patches).toEqual([{ playerEntityId: 'a' }, { playerEntityId: 'c' }, { playerEntityId: null }]);
+});
+
+test('cast menus show only transitions and dismiss without leaving Scene', async ({ page }) => {
+  await loadChat(page, true);
+  await page.getByRole('button', { name: 'Scene / Changes' }).tap();
+  const trigger = page.getByRole('button', { name: 'Actions for Samantha Carter' });
+  const actions = page.getByRole('menuitem');
+  const y = () => trigger.evaluate(el => el.getBoundingClientRect().top);
+  await expect(trigger).toBeVisible();
+  const before = await y();
+  await trigger.tap();
+  await expect(actions).toHaveText(['Play as', 'Move nearby', 'Make observer', 'Remove from scene']);
+  expect(await y()).toBeCloseTo(before, 0);
+  await page.keyboard.press('Escape');
+  await expect(actions).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.tap();
+  await trigger.tap();
+  await expect(actions).toHaveCount(0);
+  await trigger.tap();
+  await page.goBack();
+  await expect(actions).toHaveCount(0);
+  await trigger.tap();
+  await actions.nth(1).tap();
+  await expect(page.getByText('Nearby', { exact: true })).toBeVisible();
+  await trigger.tap();
+  await expect(actions).toHaveText(['Play as', 'Bring into scene', 'Make observer', 'Remove from scene']);
+  await actions.nth(2).tap();
+  await expect(page.getByText('Observer', { exact: true })).toBeVisible();
+  await trigger.tap();
+  await expect(actions).toHaveText(['Play as', 'Bring into scene', 'Move nearby', 'Remove from scene']);
+  await actions.first().tap();
+  await expect(page.getByText('Playing', { exact: true })).toBeVisible();
+});
+
+test('scene edits keep the cast on failure, block double writes and follow desktop changes', async ({ page }) => {
+  await loadChat(page, true);
+  let writes = 0;
+  const held = Promise.withResolvers<void>();
+  let desktop = false;
+  await page.route('**/scene', async route => {
+    if (route.request().method() === 'PATCH' && ++writes === 1) {
+      await held.promise;
+      return route.fulfill({ status: 503, json: { error: { message: 'Scene unavailable' } } });
+    }
+    if (desktop) return route.fulfill({ json: { revision: 10, canChangePlayer: true, playerEntityId: 'b', participantIds: ['b'] } });
+    await route.fallback();
+  });
+  await page.getByRole('button', { name: 'Scene / Changes' }).tap();
+  const trigger = page.getByRole('button', { name: 'Actions for Hermione Granger' });
+  const play = page.getByRole('menuitem', { name: 'Play as' });
+  await trigger.tap();
+  await play.tap();
+  await expect(trigger).toBeDisabled();
+  expect(writes).toBe(1);
+  held.resolve();
+  await expect(page.getByRole('alert')).toContainText('Scene unavailable');
+  await trigger.tap();
+  await play.tap();
+  await expect(page.getByText('Playing', { exact: true })).toBeVisible();
+  await expect(trigger).toBeEnabled();
+  await trigger.tap();
+  desktop = true;
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('test-frame', {
+    detail: { type: 'scene.changed', workspaceId: 'w1', data: { source: 'desktop' } },
+  })));
+  await expect(trigger).toHaveCount(0);
+  await expect(page.getByRole('menuitem')).toHaveCount(0);
+  await expect(page.getByText('Playing', { exact: true })).toHaveCount(1);
+  expect(writes).toBe(2);
+});
+
+test('large roster filters proposals and preserves names and picker order', async ({ page }) => {
+  await loadChat(page, true);
+  await page.route('**/characters*', route => route.fulfill({ json: { items: [
+    { id: 'z', canonicalName: 'A proposal', status: 'proposed' },
+    { id: 'a', canonicalName: 'Zelda' }, { id: 'b', canonicalName: 'Betty' },
+    ...Array.from({ length: 100 }, (_, i) => ({ id: 'extra' + i, canonicalName: 'Actor ' + i })),
+  ] } }));
+  await page.getByRole('button', { name: 'Scene / Changes' }).tap();
+  await page.getByRole('button', { name: 'Play as', exact: true }).tap();
+  const choices = page.getByRole('button', { name: /^Play as / });
+  await expect(choices).toHaveCount(102);
+  await expect(choices.first()).toHaveAccessibleName('Play as Betty');
+  await expect(choices.nth(1)).toHaveAccessibleName('Play as Zelda');
+  await page.getByLabel('Search characters').fill('unavailable actor');
+  await expect(page.getByText('No matching characters.')).toBeVisible();
+});
+
+test('older bridges expose presence only and preserve authored names', async ({ page }) => {
+  await loadChat(page, true);
+  const name = 'Tess ' + String.fromCodePoint(0x1f319);
+  await page.route('**/characters*', route => route.fulfill({ json: { items: [
+    { id: 'a', canonicalName: name }, { id: 'b', canonicalName: 'Ada' },
+  ] } }));
+  await page.route('**/scene', route => route.fulfill({ json: { revision: 1, playerEntityId: 'a', participantIds: ['b'] } }));
+  await page.getByRole('button', { name: 'Scene / Changes' }).tap();
+  await expect(page.getByText(name, { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Actions for ' + name)).toHaveCount(0);
+  await page.getByLabel('Actions for Ada').tap();
+  await expect(page.getByRole('menuitem')).toHaveText(['Move nearby', 'Make observer', 'Remove from scene']);
+  await page.getByText(name, { exact: true }).tap();
+  await expect(page.getByRole('menuitem')).toHaveCount(0);
+});
+
+test('empty scene can assign a player and proposed actors cannot take control', async ({ page }) => {
+  await loadChat(page, true);
+  const name = 'An unusually long character name '.repeat(4).trim();
+  await page.route('**/characters*', route => route.fulfill({ json: { items: [
+    { id: 'a', canonicalName: name }, { id: 'b', canonicalName: 'Pending', status: 'proposed' },
+  ] } }));
+  let empty = true;
+  await page.route('**/scene', route => route.fulfill({ json: {
+    revision: 1, canChangePlayer: true, participantIds: empty ? [] : ['b'],
+  } }));
+  const openScene = page.getByRole('button', { name: 'Scene / Changes' });
+  await openScene.tap();
+  await expect(page.getByText('No characters in this scene.')).toBeVisible();
+  await page.getByRole('button', { name: 'Play as', exact: true }).tap();
+  const choice = page.getByRole('button', { name: 'Play as ' + name });
+  await expect(choice).toBeVisible();
+  expect(await choice.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  await page.getByRole('button', { name: 'Close scene' }).tap();
+  empty = false;
+  await openScene.tap();
+  await page.getByLabel('Actions for Pending').tap();
+  await expect(page.getByRole('menuitem')).toHaveText(['Move nearby', 'Make observer', 'Remove from scene']);
 });

@@ -1,3 +1,4 @@
+import { MessageEditor } from './MessageEditor';
 import { memo, useState } from 'react';
 import { Check, Copy, Pencil, RotateCcw } from 'lucide-react';
 import { MessageMarkdown } from './MessageMarkdown';
@@ -44,9 +45,8 @@ function MessagePresentation({ message, client, workspaceId, onArchive }: { mess
   </>;
 }
 
-export const MessageList = memo(function MessageList({ messages, onEdit, onRegenerate, onToggleExcluded, onMove, onRevert, onDelete, onSwitchAlternative, onSaveEdit, moveTo, client, workspaceId, onArchive }: {
+export const MessageList = memo(function MessageList({ messages, onRegenerate, onToggleExcluded, onMove, onRevert, onDelete, onSwitchAlternative, onSaveEdit, moveTo, client, workspaceId, onArchive }: {
   messages: any[];
-  onEdit?: (message: any) => void;
   onRegenerate?: (message: any) => void;
   onToggleExcluded?: (message: any) => void;
   onMove?: (message: any, mode: 'after' | 'only' | 'choose') => void;
@@ -61,23 +61,9 @@ export const MessageList = memo(function MessageList({ messages, onEdit, onRegen
 }) {
   const [menuId, setMenuId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [editingAiId, setEditingAiId] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [editError, setEditError] = useState('');
+  const [editing, setEditing] = useState<{ id: string; role: string; content: string } | null>(null);
   const latestMessage = messages?.at(-1);
   const latestAiId = latestMessage?.role !== 'user' ? latestMessage?.id : null;
-  const startAiEdit = (message: any) => { setEditError(''); setEditingAiId(message.id); setEditValue(message.content || ''); };
-  const saveAiEdit = async (message: any) => {
-    if (saving) return;
-    setSaving(true);
-    try {
-      await onSaveEdit?.(message, editValue);
-      setEditingAiId(null);
-    } catch (error: any) {
-      setEditError(error.message || 'Save failed');
-    } finally { setSaving(false); }
-  };
   return <div className="message-list flex flex-col gap-5">
     {(messages || []).map((message, index) => <article key={message.id} data-message-id={message.id} data-role={message.role} className={message.role === 'user' ? 'self-end text-right' : 'self-start'}>
       <div className="message-author mb-1.5 inline-flex max-w-full items-center gap-2 px-1 text-xs font-medium text-text-muted">
@@ -85,20 +71,17 @@ export const MessageList = memo(function MessageList({ messages, onEdit, onRegen
         <span className="truncate">{message.role === 'user' ? 'You' : message.aiName || 'Kallamo'}</span>
         <MessageDiagnostics message={message} workspaceId={workspaceId || ''} client={client} />
       </div>
-      {message.role !== 'user' && editingAiId === message.id ? <div className="w-full">
-        {editError && <p role="alert">{editError}</p>}
-        <textarea disabled={saving} aria-label={`Edit AI message ${message.id}`} value={editValue} onChange={event => setEditValue(event.target.value)} className="min-h-32 w-full rounded-control border border-border-subtle bg-surface-input p-3 text-left text-sm" />
-        <div className="mt-2 flex gap-2"><button disabled={saving} type="button" onClick={() => saveAiEdit(message)} className="chat-action">Save edit</button><button disabled={saving} type="button" onClick={() => setEditingAiId(null)} className="chat-action">Cancel</button></div>
-      </div> : <MessagePresentation message={message} client={client} workspaceId={workspaceId || ''} onArchive={onArchive} />}
+      <MessagePresentation message={message} client={client} workspaceId={workspaceId || ''} onArchive={onArchive} />
       {message.excluded && <p className="mt-1 text-xs text-text-muted">Hidden from the active context <button className="chat-action" onClick={() => onToggleExcluded?.(message)}>Restore to context</button></p>}
       <div className="message-actions flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
         <button type="button" aria-label={`Copy message ${message.id}`} onClick={() => copyText(responseContent(message)).then(() => setCopied(message.id)).catch(() => {})} className="chat-action">{copied === message.id ? <><Check size={14} />Copied</> : <><Copy size={14} />Copy</>}</button>
-        {message.role === 'user' && onEdit && <button type="button" aria-label={`Edit message ${message.id}`} onClick={() => onEdit(message)} className="chat-action"><Pencil size={14} />Edit</button>}
-        {message.role !== 'user' && onSaveEdit && <button disabled={saving} type="button" aria-label={`Edit AI message ${message.id}`} onClick={() => startAiEdit(message)} className="chat-action"><Pencil size={14} />Edit</button>}
+        {onSaveEdit && <button type="button" aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`} onClick={() => setEditing(message)} className="chat-action"><Pencil size={14} />Edit</button>}
         {message.role !== 'user' && message.id === latestAiId && onRegenerate && <button type="button" aria-label={`Regenerate message ${message.id}`} onClick={() => onRegenerate(message)} className="chat-action"><RotateCcw size={14} />Regenerate</button>}
         {message.role !== 'user' && <AlternativeSwitcher alternatives={message.alternatives} onSwitch={index => onSwitchAlternative?.(message, index)} />}
         <MessageMenu expanded={menuId === message.id} onExpand={open => setMenuId(open ? message.id : null)} count={messages.length - index} message={message} moveTo={moveTo} onToggleExcluded={onToggleExcluded} onMove={onMove} onRevert={onRevert} onDelete={onDelete} />
       </div>
     </article>)}
+    {editing && onSaveEdit && <MessageEditor message={editing} onClose={() => setEditing(null)}
+      onSave={content => onSaveEdit(editing, content)} />}
   </div>;
 });

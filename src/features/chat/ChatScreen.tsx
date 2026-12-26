@@ -39,7 +39,6 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
   const [draft, setDraft] = useState(() => store.getDraft());
   const [targets, setTargets] = useState<any[]>([]);
   const [targetId, setTargetId] = useState('');
-  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [sendError, setSendError] = useState('');
   const [messageAction, setMessageAction] = useState<any>(null);
@@ -53,7 +52,6 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
   const [statusReady, setStatusReady] = useState(false);
   const retryRead = useRef<(part: 'history' | 'targets' | 'status') => void>(() => {});
   const [loading, setLoading] = useState(true);
-  const editingPreviousDraftRef = useRef('');
   const threadRef = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const mountedStoreRef = useRef<ChatMessageStore | null>(store);
@@ -79,8 +77,6 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
     setTargetId('');
     setHasMore(false);
     setSendError('');
-    setEditingMessageId(null);
-    editingPreviousDraftRef.current = '';
     setDraft(store.getDraft());
   }, [store]);
 
@@ -241,13 +237,12 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
       return;
     }
     following.current = true;
-    const result = await store.send(draft, targetId, editingMessageId ? { historyEdit: { messageId: editingMessageId, content: draft } } : {});
+    const result = await store.send(draft, targetId);
     if (mountedStoreRef.current !== store) return;
     if (result.error) {
       setSendError(result.error.code === 'bridge_unavailable' ? 'Draft preserved — reconnect to send.' : result.error.message || 'Could not send the message. Your draft is preserved.');
       return;
     }
-    setEditingMessageId(null);
     try {
       await store.load();
       publishStore();
@@ -266,13 +261,6 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
       setDraft(store.getDraft());
     } catch (error: any) { if (mountedStoreRef.current === store) setSendError(error.message || 'Could not cancel generation.'); }
   }
-
-  const editMessage = useCallback((message: any) => {
-    editingPreviousDraftRef.current = store.getDraft();
-    setEditingMessageId(message.id);
-    updateDraft(message.content || '');
-    setSendError('');
-  }, [store, updateDraft]);
 
   const regenerateMessage = useCallback(async (message: any) => {
     const latestMessage = messages.at(-1);
@@ -394,7 +382,7 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
     else publishStore();
   }, [store]);
 
-  const saveAiEdit = useCallback(async (message: any, content: string) => {
+  const saveEdit = useCallback(async (message: any, content: string) => {
     const result = await store.editMessage(message.id, content);
     if (result?.error) throw result.error;
     publishStore();
@@ -416,11 +404,11 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
       {loading && <p role="status" className="text-sm text-text-muted">Loading conversation…</p>}
       {hasMore && <button type="button" onClick={() => { following.current = false; store.loadOlder().then(publishStore).catch(error => setSendError(error.message)); }} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
       {!loading && !historyError && !messages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
-      <MessageList messages={messages} onEdit={editMessage} onRegenerate={regenerateMessage}
+      <MessageList key={JSON.stringify([workspaceId, thread])} messages={messages} onRegenerate={regenerateMessage}
         onToggleExcluded={toggleExcluded} onMove={requestMove}
         onRevert={message => beginAction('revert', message)}
         onDelete={message => beginAction('delete', message)}
-        onSwitchAlternative={switchAlternative} onSaveEdit={saveAiEdit} moveTo={moveTo}
+        onSwitchAlternative={switchAlternative} onSaveEdit={saveEdit} moveTo={moveTo}
         client={client} workspaceId={workspaceId} onArchive={archiveMessage} />
       <GenerationBubble streaming={streaming} />
       </div>
@@ -430,7 +418,6 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
       {historyError && <button className="chat-action" onClick={() => retryRead.current('history')}>Retry history</button>}
       {targetError && <button className="chat-action" onClick={() => retryRead.current('targets')}>Retry reply targets</button>}
       {statusError && <button className="chat-action" onClick={() => retryRead.current('status')}>Retry generation status</button>}
-      {editingMessageId && <div role="status" className="mb-2 flex items-center justify-between rounded-control bg-surface-input p-2 text-xs text-text-secondary"><span>Editing message</span><button type="button" onClick={() => { setEditingMessageId(null); updateDraft(editingPreviousDraftRef.current); }} className="min-h-11 px-2 text-accent">Cancel edit</button></div>}
       {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
       </div>
       <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} targets={targets} targetId={targetId} onTarget={setTargetId} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
