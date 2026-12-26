@@ -18,7 +18,7 @@ The Vite server proxies `/api` to `127.0.0.1:47343`. Enable **Settings → About
 
 ## Official Kallamo source patch
 
-The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to verify the included beta.7 patch, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
+The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to verify the included beta.8 patch, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
 
 The patch contains only the integration diff and the `companion/` browser source. Do not add a second Kallamo checkout, `node_modules/`, or `dist/` to the patch repository.
 
@@ -63,7 +63,7 @@ The app restores workspace and area routes from browser history. Each tab shares
 
 ## Current limits
 
-The API client and event client are transport adapters. A native shell can wrap this PWA without changing workspace or narrative behavior. Use the desktop app for the full Writing Desk, Worldbuild and Memory editors, file attachments, configuration and review actions.
+The API client and event client are transport adapters. A native shell can wrap this PWA without changing workspace or narrative behavior. Advanced desktop authoring tools (Entity Templates, print page setup and PDF/book exports, bulk merge/import packages, and global AI Connection/Library editing) remain on desktop.
 
 ## Local and private connections
 
