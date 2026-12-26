@@ -507,6 +507,7 @@ export default function App() {
   function openSettings() {
     setOpenStore(null);
     setSettingsOpen(true);
+    refreshPreferences().catch(() => {});
     window.history.pushState({}, '', '/settings');
   }
 

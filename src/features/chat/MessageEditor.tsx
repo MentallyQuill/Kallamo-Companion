@@ -1,5 +1,52 @@
-import { useLayoutEffect, useState } from 'react';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { LoaderCircle } from 'lucide-react';
 import { useVisibleViewport } from '../../lib/use-visible-viewport';
+
+// Mirror MessageMarkdown's dialogue markers while preserving exact raw text
+// metrics so the backdrop stays aligned with the transparent textarea.
+function highlightQuotes(text: string): ReactNode {
+  const pattern = /`[^`\n]+`|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^\s)]+\)|"[^"\n]+"|“[^“”\n]+”|«[^«»\n]+»/g;
+  const nodes: ReactNode[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(pattern)) {
+    const token = match[0];
+    const index = match.index;
+    if (index > cursor) nodes.push(text.slice(cursor, index));
+    if (token.startsWith('`') || token.startsWith('[')) {
+      nodes.push(token);
+    } else {
+      nodes.push(<span key={index} className="dialogue" data-mark={token[0] === '«' ? 'guillemets' : 'quotes'}>{token}</span>);
+    }
+    cursor = index + token.length;
+  }
+  if (cursor < text.length) nodes.push(text.slice(cursor));
+  return nodes;
+}
+
+function highlightLine(line: string): ReactNode {
+  return line.split(/(`[^`]*`|\[[^\]]+\]\((?:https?:\/\/|mailto:)[^\s)]+\))/).map((part, index) => {
+    if (index % 2) return <Fragment key={index}>{part}</Fragment>;
+    const lead = index === 0 && /^(\s*[—–]\s*)(.*)$/.exec(part);
+    if (lead) {
+      return <Fragment key={index}>{lead[1]}{lead[2].split(/(\s[—–](?=\s|$)\s*)/).map((piece, i) =>
+        i % 4 === 0 && piece.trim() ? <span key={i} className="dialogue" data-mark="dash">{highlightQuotes(piece)}</span>
+          : <Fragment key={i}>{highlightQuotes(piece)}</Fragment>)}</Fragment>;
+    }
+    return <Fragment key={index}>{part.split(/((?<=^|\s)[—–][^—–]+[—–](?=\s|[.,;:!?…]|$))/).map((piece, i) =>
+      i % 2 ? <Fragment key={i}>{piece[0]}<span className="dialogue" data-mark="dash">{highlightQuotes(piece.slice(1, -1))}</span>{piece.at(-1)}</Fragment>
+        : <Fragment key={i}>{highlightQuotes(piece)}</Fragment>)}</Fragment>;
+  });
+}
+
+function highlightDialogue(text: string): ReactNode {
+  const chunks = text.split(/(```[\s\S]*?```)/);
+  const rendered = chunks.map((chunk, chunkIndex) => {
+    if (chunkIndex % 2) return <Fragment key={chunkIndex}>{chunk}</Fragment>;
+    const lines = chunk.split('\n');
+    return <Fragment key={chunkIndex}>{lines.map((line, i) => <Fragment key={i}>{i > 0 && '\n'}{highlightLine(line)}</Fragment>)}</Fragment>;
+  });
+  return text.endsWith('\n') ? <>{rendered}{'\u200b'}</> : rendered;
+}
 
 export function MessageEditor({ message, onClose, onSave }: {
   message: { id: string; role: string; content: string };
@@ -7,9 +54,11 @@ export function MessageEditor({ message, onClose, onSave }: {
   onSave: (content: string) => void | Promise<void>;
 }) {
   const dialog = useVisibleViewport<HTMLDialogElement>();
+  const backdrop = useRef<HTMLDivElement>(null);
   const [text, setText] = useState(message.content ?? '');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const highlighted = useMemo(() => highlightDialogue(text), [text]);
 
   useLayoutEffect(() => {
     const element = dialog.current!;
@@ -35,12 +84,27 @@ export function MessageEditor({ message, onClose, onSave }: {
     event.preventDefault();
     if (!saving) onClose();
   }} className="message-editor fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-surface-panel p-0 text-text-primary open:flex open:flex-col">
-    <textarea aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`}
-      value={text} readOnly={saving} onChange={event => setText(event.target.value)}
-      className="min-h-0 w-full flex-1 resize-none overflow-y-auto overscroll-contain bg-transparent p-4 text-base leading-relaxed caret-accent outline-none" />
+    <div className="message-editor-surface relative min-h-0 flex-1 overflow-hidden">
+      <div ref={backdrop} aria-hidden="true"
+        className="message-editor-layer message-editor-backdrop pointer-events-none absolute inset-0 overflow-y-auto text-text-primary">
+        {highlighted}
+      </div>
+      <textarea aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`}
+        value={text} readOnly={saving} onChange={event => setText(event.target.value)}
+        onScroll={event => {
+          if (!backdrop.current) return;
+          backdrop.current.scrollTop = event.currentTarget.scrollTop;
+          backdrop.current.scrollLeft = event.currentTarget.scrollLeft;
+        }}
+        className="message-editor-layer message-editor-input relative block size-full resize-none overflow-y-auto overscroll-contain bg-transparent caret-accent outline-none selection:bg-accent/30" />
+    </div>
     <div className="shrink-0 border-t border-border-subtle px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm">
       {failed && <p role="alert" className="mb-1 text-xs text-status-danger">Couldn’t save changes. Try again.</p>}
-      <div className="flex justify-end gap-3">
+      <div className="flex items-center justify-end gap-3">
+        {saving && <p role="status" className="mr-auto flex items-center gap-2 text-xs font-medium text-accent">
+          <LoaderCircle size={15} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
+          Applying to workspace…
+        </p>}
         <button type="button" disabled={saving} className="chat-action text-text-secondary" onClick={onClose}>Cancel</button>
         <button type="button" disabled={saving || !text.trim() || text === message.content} onClick={save}
           className="min-h-11 rounded-control bg-accent px-5 font-medium text-on-accent disabled:opacity-45">Save</button>

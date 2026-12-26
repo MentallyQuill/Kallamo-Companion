@@ -1010,17 +1010,125 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 }
 .appearance-sheet h2 { font-size: 1rem; }
 .appearance-sheet button { -webkit-touch-callout: none; }
+.message-editor-layer {
+  padding: 1rem;
+  font-family: inherit;
+  font-size: var(--reading-font, calc(0.875rem * var(--interface-font-scale)));
+  line-height: var(--reading-leading, 1.625);
+  letter-spacing: normal;
+  word-spacing: normal;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  scrollbar-gutter: stable;
+}
+.message-editor-backdrop {
+  scrollbar-color: transparent transparent;
+}
+.message-editor-backdrop::-webkit-scrollbar-thumb,
+.message-editor-backdrop::-webkit-scrollbar-track {
+  background: transparent;
+}
+.message-editor-input {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
 :root[data-adjusting] .composer-dock { display: none; }
 :root[data-adjusting] .conversation > div:first-child { overflow-anchor: none; }
-:root[data-interface-size] :is(.ws-head, .message-actions, .message-author, [aria-label="Scene cast"], [role="menu"]) svg {
-  width: 1.15em;
-  height: 1.15em;
+:root[data-interface-size] {
+  --ui-bar: calc(2.45rem * var(--interface-font-scale));
+  --ui-action: calc(2.15rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-head {
+  padding-block: calc(0.22rem * var(--interface-font-scale));
+  min-height: calc(2.65rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-head button {
+  min-height: var(--ui-bar);
+}
+:root[data-interface-size] .ws-head button:is([aria-label="Back to workspaces"], [aria-label="Connection settings"], [aria-label="Close connection settings"], [aria-label="Close scene"]) {
+  width: var(--ui-bar);
+  height: var(--ui-bar);
+  min-width: var(--ui-bar);
+}
+:root[data-interface-size] .ws-head svg {
+  width: calc(1.05rem * var(--interface-font-scale));
+  height: calc(1.05rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-head h1 svg {
+  width: calc(0.8rem * var(--interface-font-scale));
+  height: calc(0.8rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-head img {
+  width: calc(1.55rem * var(--interface-font-scale));
+  height: calc(1.55rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-head .min-h-13 {
+  min-height: calc(2.75rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-head .field-input,
+:root[data-interface-size] .ws-head [aria-label="Sort workspaces"] {
+  height: calc(2.2rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .chat-action:not(.appearance-sheet *) {
+  min-height: var(--ui-action);
+  padding-inline: calc(0.45rem * var(--interface-font-scale));
+  gap: calc(0.3rem * var(--interface-font-scale));
+}
+:root[data-interface-size] :is(.message-actions, .message-author, [aria-label="Scene cast"], [role="menu"]) svg {
+  width: calc(0.85rem * var(--interface-font-scale));
+  height: calc(0.85rem * var(--interface-font-scale));
 }
 :root[data-interface-size] :is(.message-actions, .ws-head) {
-  gap: clamp(2px, 0.3em, 8px);
+  gap: clamp(2px, calc(0.25rem * var(--interface-font-scale)), 8px);
+}
+:root[data-interface-size] .message-list {
+  gap: calc(1rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .message-author {
+  margin-bottom: calc(0.3rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .message-content {
+  padding: calc(0.8rem * var(--interface-font-scale)) calc(0.9rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-composer {
+  padding-block: calc(0.3rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-composer textarea {
+  min-height: var(--ui-bar);
+  padding-block: calc(0.35rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .ws-composer label {
+  min-height: var(--ui-action);
+}
+:root[data-interface-size] .ws-composer button {
+  width: var(--ui-bar);
+  height: var(--ui-bar);
+}
+:root[data-interface-size] .ws-composer svg {
+  width: calc(1.05rem * var(--interface-font-scale));
+  height: calc(1.05rem * var(--interface-font-scale));
+}
+:root[data-interface-size] [aria-label="Companion connection controls"] :is(button:not([role="switch"]), dl > div) {
+  min-height: var(--ui-action);
+}
+:root[data-interface-size] [aria-label="Companion connection controls"] svg {
+  width: calc(0.95rem * var(--interface-font-scale));
+  height: calc(0.95rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .scene-panel button:not(.ws-head button) {
+  min-height: var(--ui-action);
 }
 :root[data-interface-size] [aria-label="Scene cast"] .wrap-anywhere { font-size: var(--text-sm); }
-:root[data-interface-size] .ws-head { padding-block: 0.25em; }
+:root[data-interface-size] .library-rows > button {
+  min-height: calc(3.5rem * var(--interface-font-scale));
+  padding-block: calc(0.45rem * var(--interface-font-scale));
+}
+:root[data-interface-size] .library-rows > button > span:first-child {
+  width: var(--ui-bar);
+  height: var(--ui-bar);
+}
 :root[data-reading-size] .message-content {
   font-size: var(--reading-font);
   line-height: var(--reading-leading);
@@ -1030,7 +1138,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 :root[data-reading-size] .message-content :is(.hljs, .hljs code, h3, h4, h5) { font-size: 1em; line-height: 1.5; }
 :root[data-reading-size] .message-content h1 { font-size: 1.29em; line-height: 1.4; }
 :root[data-reading-size] .message-content h2 { font-size: 1.14em; line-height: 1.4; }
-:root[data-reading-size] :is(.ws-composer, .message-editor) textarea {
+:root[data-reading-size] .ws-composer textarea {
   font-size: max(16px, var(--reading-font));
   line-height: var(--reading-leading);
 }

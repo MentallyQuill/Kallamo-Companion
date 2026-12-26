@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight, SlidersHorizontal, ChevronDown, KeyRound, LayoutTemplate, MonitorSmartphone, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal, KeyRound, LayoutTemplate, MonitorSmartphone, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
 import type { createCompanionClient } from '../../lib/api-client';
 import { useDiagnosticsPreference, writeDiagnosticsPreference } from '../../lib/diagnostics-preference';
+import { validHexColor } from '../../lib/theme';
 
 type Device = { deviceId: string; name: string; createdAt: string; lastUsedAt?: string; revokedAt?: string };
 type Appearance = {
-  fontFamily?: string; fontSize?: string; layout?: string; coloredDialogue?: boolean; dialogueMarkers?: string[];
+  fontFamily?: string; fontSize?: string; layout?: string; coloredDialogue?: boolean; dialogueMarkers?: string[]; dialogueColor?: string;
 };
 type Action = 'rotate' | 'disconnect';
 
@@ -22,6 +23,7 @@ function DesktopAppearance({ settings }: { settings: Appearance }) {
   const samples = [
     markers.includes('quotes') && '“Quotes”', markers.includes('dash') && '— Dash', markers.includes('guillemets') && '«Guillemets»',
   ].filter(Boolean).join(' · ');
+  const dialogueColor = validHexColor(settings.dialogueColor, '#F9E29A');
   return <section>
     <h3 className="eyebrow mb-2">Appearance from desktop</h3>
     <dl className="card-surface divide-y divide-border-subtle px-3 text-xs">
@@ -31,7 +33,10 @@ function DesktopAppearance({ settings }: { settings: Appearance }) {
         { Icon: Quote, label: 'Dialogue', value: samples || 'Off' },
       ].map(({ Icon, label, value }) => <div key={label} className="flex min-h-9 items-center justify-between gap-3 py-2">
         <dt className="flex shrink-0 items-center gap-2 text-text-muted"><Icon size={15} />{label}</dt>
-        <dd className="text-right font-medium" style={label === 'Dialogue' && samples ? { color: 'var(--dialogue-color)' } : undefined}>{value}</dd>
+        <dd className="flex items-center justify-end gap-1.5 text-right font-medium" style={label === 'Dialogue' && samples ? { color: dialogueColor } : undefined}>
+          {label === 'Dialogue' && samples && <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full ring-1 ring-inset ring-tint/20" style={{ backgroundColor: dialogueColor }} />}
+          <span>{value}</span>
+        </dd>
       </div>)}
     </dl>
   </section>;
@@ -63,7 +68,6 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
   }, [client]);
 
   const current = devices.find(device => device.deviceId === currentDeviceId);
-  const others = devices.filter(device => device !== current);
   const paired = shortDate(current?.createdAt);
 
   async function confirm() {
@@ -147,19 +151,6 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
         <ChevronRight size={16} aria-hidden="true" className="ml-auto text-text-muted" />
       </button>}
       {preferences && <DesktopAppearance settings={preferences} />}
-      {others.length > 0 && <div className="card-surface px-3 text-xs">
-        <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold">
-            Other paired devices <span className="text-text-muted">{others.length}</span>
-            <ChevronDown size={16} className="ml-auto text-text-muted group-open:rotate-180" />
-          </summary>
-          {others.map(device => <div key={device.deviceId} className="flex flex-wrap justify-between gap-2 border-t border-border-subtle py-2">
-            <span className="min-w-0 break-words">{device.name}</span>
-            {device.lastUsedAt && <span className="text-text-muted">Last used {shortDate(device.lastUsedAt)}</span>}
-          </div>)}
-          <p className="pb-3 text-text-muted">Manage these devices in Kallamo on your computer.</p>
-        </details>
-      </div>}
     </div>
   </section>;
 }

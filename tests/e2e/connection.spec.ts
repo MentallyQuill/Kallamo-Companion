@@ -80,10 +80,9 @@ test('pair once on the serving address and manage just this browser', async ({ p
   await expect(panel.getByRole('switch', { name: 'Reply diagnostics' })).toHaveAttribute('aria-checked', 'false');
   await expect(panel.getByText('Android phone')).toBeVisible();
   await expect(panel.getByText('“Quotes”')).toHaveCSS('color', 'rgb(211, 129, 0)');
-  await expect(panel.getByText('Other paired devices')).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByText('Other paired devices')).toHaveCount(0);
   if (process.env.COMPANION_SCREENSHOT) await page.screenshot({ path: 'test-results/settings.png' });
-  await panel.getByText('Other paired devices').click();
-  await expect(panel.getByText('Living room tablet')).toBeVisible();
+  await expect(panel).not.toContainText('Living room tablet');
   await expect(panel).not.toContainText('Old browser');
   await panel.getByText('Rotate key').click();
   await panel.getByText('Replace key').click();
