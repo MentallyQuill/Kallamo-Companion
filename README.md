@@ -92,13 +92,21 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
       <p><b>Set up your phone</b><br />Tap the gear to find the app shortcut, show reply details or change the reading font.</p>
     </td>
   </tr>
+  <tr>
+    <td width="50%">
+      <b>Adjust the text on your phone</b>
+      <p>Open the gear menu and tap <b>Appearance</b>. Change the size of messages and menus separately, adjust the space between lines, or make the text column narrower.</p>
+      <p>Preview the result in your conversation. Tap <b>Apply</b> to save it on this phone. Your desktop settings stay the same.</p>
+    </td>
+    <td width="50%"><a href="docs/assets/appearance-mirror.webp"><img src="docs/assets/appearance-mirror.webp" width="100%" alt="Appearance controls below a live conversation preview, with separate adjustments for interface size, message size, line height and message width." /></a></td>
+  </tr>
 </table>
 
 ## Connect your phone
 
 Build the patched official Kallamo source first. Then open **Settings → About → Kallamo Companion** in that app to configure and pair your phone.
 
-<img src="docs/assets/pair-and-connect.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code from desktop Kallamo." />
+<img src="docs/assets/pairing-phone.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code from desktop Kallamo." />
 
 1. **On your PC**, open the patched Kallamo app. Go to **Settings → About → Kallamo Companion**.
 2. **Choose your connection.** Enter your PC’s Wi-Fi or Tailscale IP address under **LAN / Tailscale bind address**. Keep port `47343`, click **Save bind**, then turn on **Enable Companion bridge**.
