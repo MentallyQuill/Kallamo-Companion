@@ -16,7 +16,7 @@ on:
       tag:
         description: Release tag to attest
         required: true
-        default: companion-v2.0.3-beta.2
+        default: companion-v2.0.3-beta.5
 
 permissions:
   contents: read
@@ -42,14 +42,21 @@ jobs:
           test "$(git -C kallamo rev-parse HEAD)" = "5bf4f66fa11f0a80458a407d224604f9e70e4d8c"
       - name: Check and apply the source patch
         run: |
-          git -C kallamo apply --check ../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
-          git -C kallamo apply --index ../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+          node scripts/verify-patch.mjs kallamo
+          git -C kallamo apply --index ../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch
           git -C kallamo diff --cached --check
+          snapshot=$(git -C kallamo write-tree)
+          for path in src public tests scripts/precache-service-worker.mjs scripts/sync-kallamo-contract.mjs docs/companion-openapi.yaml package.json package-lock.json index.html vite.config.ts playwright.config.ts tsconfig.json; do
+            test "$(git rev-parse "HEAD:$path")" = "$(git -C kallamo rev-parse "$snapshot:companion/$path")" || {
+              echo "Embedded Companion snapshot differs at $path"
+              exit 1
+            }
+          done
       - name: Test patched Kallamo
         run: |
           npm --prefix kallamo ci
           npm --prefix kallamo/companion ci
-          npm --prefix kallamo run test -- tests/companion tests/renderer/companion-session.test.ts
+          npm --prefix kallamo run test -- tests/companion tests/renderer/companion-session.test.ts tests/narrative/roleplay-system.test.ts
           npm --prefix kallamo/companion test
       - name: Build patched Kallamo
         run: npm --prefix kallamo run build
@@ -67,5 +74,5 @@ jobs:
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
         with:
           subject-path: |
-            patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+            patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch
             patches/SHA256SUMS.txt
