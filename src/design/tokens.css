@@ -1010,7 +1010,14 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 }
 .appearance-sheet h2 { font-size: 1rem; }
 .appearance-sheet button { -webkit-touch-callout: none; }
+.message-editor {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 .message-editor-layer {
+  box-sizing: border-box;
+  border: 0;
+  margin: 0;
   padding: 1rem;
   font-family: inherit;
   font-size: var(--reading-font, calc(0.875rem * var(--interface-font-scale)));
@@ -1019,16 +1026,16 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   word-spacing: normal;
   tab-size: 4;
   white-space: pre-wrap;
+  text-wrap: wrap;
   overflow-wrap: break-word;
   word-break: normal;
-  scrollbar-gutter: stable;
 }
 .message-editor-backdrop {
-  scrollbar-color: transparent transparent;
+  overflow: hidden;
+  scrollbar-width: none;
 }
-.message-editor-backdrop::-webkit-scrollbar-thumb,
-.message-editor-backdrop::-webkit-scrollbar-track {
-  background: transparent;
+.message-editor-backdrop::-webkit-scrollbar {
+  display: none;
 }
 .message-editor-input {
   color: transparent;

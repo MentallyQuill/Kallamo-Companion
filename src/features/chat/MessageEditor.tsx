@@ -38,7 +38,8 @@ function highlightLine(line: string): ReactNode {
   });
 }
 
-function highlightDialogue(text: string): ReactNode {
+function highlightDialogue(raw: string): ReactNode {
+  const text = raw.replace(/\r\n?/g, '\n');
   const chunks = text.split(/(```[\s\S]*?```)/);
   const rendered = chunks.map((chunk, chunkIndex) => {
     if (chunkIndex % 2) return <Fragment key={chunkIndex}>{chunk}</Fragment>;
@@ -55,17 +56,36 @@ export function MessageEditor({ message, onClose, onSave }: {
 }) {
   const dialog = useVisibleViewport<HTMLDialogElement>();
   const backdrop = useRef<HTMLDivElement>(null);
+  const textarea = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState(message.content ?? '');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const highlighted = useMemo(() => highlightDialogue(text), [text]);
 
+  const syncBackdrop = () => {
+    const mirror = backdrop.current;
+    const input = textarea.current;
+    if (!mirror || !input) return;
+    mirror.style.width = input.clientWidth + 'px';
+    mirror.scrollTop = input.scrollTop;
+    mirror.scrollLeft = input.scrollLeft;
+  };
+
   useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
-    element.querySelector('textarea')!.focus({ preventScroll: true });
-    return () => element.close();
+    textarea.current?.focus({ preventScroll: true });
+    syncBackdrop();
+    const input = textarea.current;
+    const observer = input ? new ResizeObserver(syncBackdrop) : null;
+    if (input && observer) observer.observe(input);
+    return () => {
+      observer?.disconnect();
+      element.close();
+    };
   }, [dialog]);
+
+  useLayoutEffect(syncBackdrop, [text]);
 
   async function save() {
     if (saving || !text.trim()) return;
@@ -86,16 +106,12 @@ export function MessageEditor({ message, onClose, onSave }: {
   }} className="message-editor fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-surface-panel p-0 text-text-primary open:flex open:flex-col">
     <div className="message-editor-surface relative min-h-0 flex-1 overflow-hidden">
       <div ref={backdrop} aria-hidden="true"
-        className="message-editor-layer message-editor-backdrop pointer-events-none absolute inset-0 overflow-y-auto text-text-primary">
+        className="message-editor-layer message-editor-backdrop pointer-events-none absolute inset-y-0 left-0 text-text-primary">
         {highlighted}
       </div>
-      <textarea aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`}
+      <textarea ref={textarea} aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`}
         value={text} readOnly={saving} onChange={event => setText(event.target.value)}
-        onScroll={event => {
-          if (!backdrop.current) return;
-          backdrop.current.scrollTop = event.currentTarget.scrollTop;
-          backdrop.current.scrollLeft = event.currentTarget.scrollLeft;
-        }}
+        onScroll={syncBackdrop}
         className="message-editor-layer message-editor-input relative block size-full resize-none overflow-y-auto overscroll-contain bg-transparent caret-accent outline-none selection:bg-accent/30" />
     </div>
     <div className="shrink-0 border-t border-border-subtle px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm">

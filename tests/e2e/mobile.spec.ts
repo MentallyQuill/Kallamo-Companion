@@ -670,6 +670,15 @@ test('user edits preserve the draft and reading position without sending', async
   await expect(draft).toHaveValue('Unsent reply');
   await edit.tap();
   await expect(field).toHaveValue('Original 12');
+  await field.fill('"Quoted dialogue with enough words to wrap across multiple lines and prove the backdrop breaks identically to the textarea."\n\nSecond paragraph with "more speech" here.');
+  const aligned = await dialog.evaluate(el => {
+    const b = el.querySelector('.message-editor-backdrop');
+    const t = el.querySelector('.message-editor-input');
+    return { bH: b.scrollHeight, tH: t.scrollHeight, bW: b.clientWidth, tW: t.clientWidth, bWrap: getComputedStyle(b).textWrapStyle, tWrap: getComputedStyle(t).textWrapStyle };
+  });
+  expect(aligned.bH).toBe(aligned.tH);
+  expect(aligned.bW).toBe(aligned.tW);
+  expect(aligned.bWrap).toBe(aligned.tWrap);
   await field.fill('"Quoted" *Edited* 12');
   await expect(dialog.locator('.message-editor-backdrop .dialogue[data-mark="quotes"]')).toHaveCSS('color', 'rgb(211, 129, 0)');
   await save.tap();
