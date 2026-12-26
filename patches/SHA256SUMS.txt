@@ -1,2 +1,3 @@
 eea96e64d2eb53f2560856ed5f6bb22c49616427c06bd8087b7c2a735f9d4088  Kallamo-Companion-Bridge-2.0.3-beta.1.patch
 4354c9dbbd209366a05117217bad146270fc25d2dac7acba660e75d9a45cc8a1  Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+c13d4a32eb13e7e79da0e0d39a3635237ec331715fbd70030f90abe21c3dc3de  Kallamo-Companion-Bridge-2.0.3-beta.3.patch

@@ -16,7 +16,7 @@ on:
       tag:
         description: Release tag to attest
         required: true
-        default: companion-v2.0.3-beta.2
+        default: companion-v2.0.3-beta.3
 
 permissions:
   contents: read
@@ -42,8 +42,8 @@ jobs:
           test "$(git -C kallamo rev-parse HEAD)" = "5bf4f66fa11f0a80458a407d224604f9e70e4d8c"
       - name: Check and apply the source patch
         run: |
-          git -C kallamo apply --check ../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
-          git -C kallamo apply --index ../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+          git -C kallamo apply --check ../patches/Kallamo-Companion-Bridge-2.0.3-beta.3.patch
+          git -C kallamo apply --index ../patches/Kallamo-Companion-Bridge-2.0.3-beta.3.patch
           git -C kallamo diff --cached --check
       - name: Test patched Kallamo
         run: |
@@ -67,5 +67,5 @@ jobs:
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
         with:
           subject-path: |
-            patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+            patches/Kallamo-Companion-Bridge-2.0.3-beta.3.patch
             patches/SHA256SUMS.txt
