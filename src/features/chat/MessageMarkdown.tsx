@@ -6,7 +6,7 @@ const CodeBlock = lazy(() => import('./CodeBlock'));
 // preference changes recolor existing and streaming messages without reparsing.
 function inline(text: string, depth = 0): ReactNode {
   if (!text || depth >= 8) return text;
-  const pattern = /`[^`\n]+`|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^\s)]+\)|"[^"\n]+"|“[^“”\n]+”|«[^«»\n]+»|\*\*(?!\s).+?(?<!\s)\*\*|\*(?![\s*])[^*\n]+?(?<!\s)\*/g;
+  const pattern = /`[^`\n]+`|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^\s)]+\)|["“„‟][^"“”„‟\n]+["”]|«[^«»\n]+»|\*\*(?!\s).+?(?<!\s)\*\*|\*(?![\s*])[^*\n]+?(?<!\s)\*/g;
   const nodes: ReactNode[] = [];
   let cursor = 0;
   for (const match of text.matchAll(pattern)) {

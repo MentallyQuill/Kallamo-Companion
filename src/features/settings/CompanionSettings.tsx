@@ -135,12 +135,16 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-sm font-semibold">Reply diagnostics</div>
-              <p className="mt-1 text-xs text-text-muted">Show diagnostic details beneath AI replies. Hidden by default.</p>
+              <p className="mt-1 text-xs text-text-muted">Show diagnostic details on AI replies. Hidden by default.</p>
             </div>
             <button type="button" role="switch" aria-label="Reply diagnostics" aria-checked={diagnosticsEnabled}
               onClick={() => writeDiagnosticsPreference(!diagnosticsEnabled)}
-              className={'relative h-7 w-12 shrink-0 rounded-full border p-0.5 transition-colors ' + (diagnosticsEnabled ? 'border-accent bg-accent' : 'border-border-default bg-tint')}>
-              <span className={'block size-5 rounded-full bg-white shadow transition-transform ' + (diagnosticsEnabled ? 'translate-x-5' : 'translate-x-0')} />
+              className={'relative h-7 w-12 shrink-0 rounded-full border p-0.5 transition-colors ' + (diagnosticsEnabled
+                ? 'border-accent bg-accent'
+                : 'border-border-strong bg-surface-input')}>
+              <span className={'block size-5 rounded-full shadow transition-transform ' + (diagnosticsEnabled
+                ? 'translate-x-5 bg-on-accent'
+                : 'translate-x-0 bg-text-secondary')} />
             </button>
           </div>
         </div>

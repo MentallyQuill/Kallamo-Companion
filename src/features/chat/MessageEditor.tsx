@@ -5,7 +5,7 @@ import { useVisibleViewport } from '../../lib/use-visible-viewport';
 // Mirror MessageMarkdown's dialogue markers while preserving exact raw text
 // metrics so the backdrop stays aligned with the transparent textarea.
 function highlightQuotes(text: string): ReactNode {
-  const pattern = /`[^`\n]+`|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^\s)]+\)|"[^"\n]+"|“[^“”\n]+”|«[^«»\n]+»/g;
+  const pattern = /`[^`\n]+`|\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^\s)]+\)|["“„‟][^"“”„‟\n]+["”]|«[^«»\n]+»/g;
   const nodes: ReactNode[] = [];
   let cursor = 0;
   for (const match of text.matchAll(pattern)) {
