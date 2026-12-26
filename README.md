@@ -65,7 +65,7 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
 
 <table>
   <tr>
-    <td width="50%"><a href="docs/assets/areas.webp"><img src="docs/assets/areas.webp" width="100%" alt="The Drowned Bell workspace menu with Roleplay selected and six other areas available." /></a></td>
+    <td width="50%"><a href="docs/assets/workspace-library.webp"><img src="docs/assets/workspace-library.webp" width="100%" alt="The Drowned Bell workspace menu with Roleplay selected and six other areas available." /></a></td>
     <td width="50%">
       <b>Switch areas in the same story</b>
       <p>Tap the story title to open this menu. Move between Chat and Roleplay, or open Writing to read and edit a chapter.</p>
@@ -98,7 +98,7 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
 
 Build the patched official Kallamo source first. Then open **Settings → About → Kallamo Companion** in that app to configure and pair your phone.
 
-<img src="docs/assets/pairing.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code from desktop Kallamo." />
+<img src="docs/assets/pair-and-connect.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code from desktop Kallamo." />
 
 1. **On your PC**, open the patched Kallamo app. Go to **Settings → About → Kallamo Companion**.
 2. **Choose your connection.** Enter your PC’s Wi-Fi or Tailscale IP address under **LAN / Tailscale bind address**. Keep port `47343`, click **Save bind**, then turn on **Enable Companion bridge**.
