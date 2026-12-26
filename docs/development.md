@@ -44,7 +44,7 @@ The Roleplay sidebar shows the current location, cast and five recent entries wi
 
 Desktop appearance settings control chat fonts, size, accent, blur, document or bubble layout, dialogue markers and color, code theme and line numbers. Workspace settings control message opacity. Companion bundles the three desktop font families locally. It refreshes display settings on connection, resynchronization and desktop preference events. The browser does not save a separate theme.
 
-Reply diagnostics are hidden by default. Open **Connection settings** and toggle **Reply diagnostics** to show diagnostic details beneath AI replies. The preference is stored in this browser and persists across reloads.
+Reply details are hidden by default. Open **Connection settings** and toggle **Reply details** to show token and context details on AI replies. The preference is stored in this browser and persists across reloads.
 
 ## Verification
 

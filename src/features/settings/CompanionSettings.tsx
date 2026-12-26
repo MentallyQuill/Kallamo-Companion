@@ -129,15 +129,15 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
         {message && <p role="status" className="mt-2 text-xs text-status-success">{message}</p>}
         {error && <p role="alert" className="mt-2 text-xs text-status-danger">{error}</p>}
       </section>
-      <section aria-label="Reply diagnostics setting">
+      <section aria-label="Reply details setting">
         <h3 className="eyebrow mb-2">Conversation</h3>
         <div className="card-surface px-3 py-2.5">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-sm font-semibold">Reply diagnostics</div>
-              <p className="mt-1 text-xs text-text-muted">Show diagnostic details on AI replies. Hidden by default.</p>
+              <div className="text-sm font-semibold">Reply details</div>
+              <p className="mt-1 text-xs text-text-muted">Show token and context details on AI replies. Hidden by default.</p>
             </div>
-            <button type="button" role="switch" aria-label="Reply diagnostics" aria-checked={diagnosticsEnabled}
+            <button type="button" role="switch" aria-label="Reply details" aria-checked={diagnosticsEnabled}
               onClick={() => writeDiagnosticsPreference(!diagnosticsEnabled)}
               className={'relative h-7 w-12 shrink-0 rounded-full border p-0.5 transition-colors ' + (diagnosticsEnabled
                 ? 'border-accent bg-accent'

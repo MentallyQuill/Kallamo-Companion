@@ -150,25 +150,25 @@ export function MessageDiagnostics({ message, workspaceId, client }: { message: 
   const badge = compactTokens(debug.usage?.total?.total ?? debug.tokens?.totalInput ?? (typeof debug.tokens === 'number' ? debug.tokens : 0));
 
   return <div className="shrink-0 text-left">
-    <button type="button" aria-label="Diagnostics" aria-expanded={open} onClick={() => setOpen(true)}
+    <button type="button" aria-label="Details" aria-expanded={open} onClick={() => setOpen(true)}
       className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-border-subtle bg-surface-panel px-2.5 py-0.5 text-xs font-medium text-text-secondary hover:border-accent/40 hover:text-text-primary">
       <Activity size={13} aria-hidden="true" className="text-accent" />
-      <span>Diagnostics</span>
+      <span>Details</span>
       {badge && <span className="text-text-muted tabular-nums">· {badge}</span>}
     </button>
-    {open && <Dialog label="Reply diagnostics" onClose={() => setOpen(false)} className="surface-rail max-h-[85dvh] max-w-lg">
+    {open && <Dialog label="Reply details" onClose={() => setOpen(false)} className="surface-rail max-h-[85dvh] max-w-lg">
       <header className="ws-head sticky top-0 z-10 flex min-h-12 items-center gap-2 border-b pl-4 pr-1.5">
         <Activity size={18} aria-hidden="true" className="shrink-0 text-accent" />
-        <h2 className="text-xs font-bold tracking-[0.16em] text-accent uppercase">Reply diagnostics</h2>
-        <button type="button" aria-label="Close reply diagnostics" onClick={() => setOpen(false)}
+        <h2 className="text-xs font-bold tracking-[0.16em] text-accent uppercase">Reply details</h2>
+        <button type="button" aria-label="Close reply details" onClick={() => setOpen(false)}
           className="ml-auto grid size-11 place-items-center rounded-control text-text-secondary hover:bg-tint/5"><X size={20} /></button>
       </header>
       <div className="space-y-4 px-4 pt-4">
         {failed && <div role="alert" className="card-surface flex items-center justify-between gap-3 px-3 py-2.5 text-xs text-status-danger">
-          <span>Couldn’t load full diagnostics.</span>
-          <button type="button" className="min-h-10 shrink-0 font-semibold text-accent" onClick={() => retry(n => n + 1)}>Retry diagnostics</button>
+          <span>Couldn’t load full details.</span>
+          <button type="button" className="min-h-10 shrink-0 font-semibold text-accent" onClick={() => retry(n => n + 1)}>Retry details</button>
         </div>}
-        {!failed && full === null && shown?.omitted && <p role="status" className="text-xs text-text-muted">Loading full diagnostics…</p>}
+        {!failed && full === null && shown?.omitted && <p role="status" className="text-xs text-text-muted">Loading full details…</p>}
         <MetricCard title="Tokens" rows={tokens} />
         <MetricCard title="Context & generation" rows={context} />
         {raw.length > 0 && <section>
@@ -182,7 +182,7 @@ export function MessageDiagnostics({ message, workspaceId, client }: { message: 
             </details>)}
           </div>
         </section>}
-        {debug.omitted && !full && !failed && <p className="text-xs text-text-muted">Some large diagnostics were omitted from the initial message page.</p>}
+        {debug.omitted && !full && !failed && <p className="text-xs text-text-muted">Some large details were omitted from the initial message page.</p>}
       </div>
     </Dialog>}
   </div>;

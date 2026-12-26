@@ -527,11 +527,11 @@ test('diagnostics retry beside the speaker and failed AI edits keep text',async(
   await page.route('**/messages/a/diagnostics',route=>++attempts===1 ? route.fulfill({status:503,json:{}}) : route.fulfill({json:{debugNotice:{tokens:123}}}));
   await page.route('**/messages/a',route=>route.fulfill({status:503,json:{error:{message:'Save failed'}}}));
   await page.reload();
-  await expect(page.locator('.message-author').getByLabel('Diagnostics')).toHaveCount(0);
+  await expect(page.locator('.message-author').getByLabel('Details')).toHaveCount(0);
   await page.evaluate(() => localStorage.setItem('kallamo.companion.diagnostics.enabled', 'true'));
   await page.reload();
-  await page.locator('.message-author').getByLabel('Diagnostics').tap({timeout:1500});
-  await page.getByRole('button',{name:'Retry diagnostics'}).tap();
+  await page.locator('.message-author').getByLabel('Details').tap({timeout:1500});
+  await page.getByRole('button',{name:'Retry details'}).tap();
   await expect(page.getByText('Tokens')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

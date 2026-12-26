@@ -378,7 +378,7 @@ describe('Companion chat', () => {
       }));
       expect(html).toContain('Reasoning');
       expect(html).toContain('Consider the scene');
-      expect(html).toContain('Diagnostics');
+      expect(html).toContain('Details');
       expect(html).toContain('scene.png');
       expect(html).toContain('Context trimmed');
     } finally {
@@ -395,7 +395,7 @@ describe('Companion chat', () => {
     const html = renderToStaticMarkup(React.createElement(MessageList, {
       messages: [message], workspaceId: 'w1', client: {},
     }));
-    expect(html).not.toContain('Diagnostics');
+    expect(html).not.toContain('Details');
   });
 });
 
