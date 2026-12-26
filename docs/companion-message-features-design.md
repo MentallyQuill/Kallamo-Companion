@@ -154,5 +154,5 @@ The client store exposes mutation methods for every command, tracks the current 
 
 - Keep API v1 changes additive. Update both OpenAPI documents and regenerate the Companion contract manifest.
 - Do not modify the immutable `companion-v2.0.3-beta.1` release. Publish `companion-v2.0.3-beta.2` with the next patch and update its checksum and README links.
-- Regenerate the source patch from the reviewed `companion-core` integration branch against official Kallamo `v2.0.3` and verify it against a clean official checkout.
+- Regenerate the source patch from the reviewed integration changes and the complete Companion snapshot against official Kallamo `v2.0.3`, then verify it against a clean official checkout.
 - Do not include Apply Everything or other narrative improvements in the patch or consolidated Companion branch.

@@ -12,8 +12,8 @@
 
 ## Repository map
 
-- `KALLAMO_REPO=E:\Kallamo\Bridge`: desktop IPC, shared message commands, bridge routes, contracts, narrative cleanup, and Kallamo tests.
-- `COMPANION_REPO=E:\Kallamo\Companion-Publish`: browser API client, message store, message UI, generated contract manifest, Companion tests, patch, and release documentation.
+- `KALLAMO_REPO`: a clean checkout of official Kallamo v2.0.3 with the reviewed desktop integration changes.
+- `COMPANION_REPO`: this Companion repository, including the browser client, message store, message UI, generated contract manifest, tests, patch, and release documentation.
 
 Create matching feature branches in both repositories before implementation. Do not merge narrative improvements into either branch.
 
@@ -255,7 +255,7 @@ Track `messageRevision` from mutation responses and events. On `message_conflict
 
 - [ ] **Step 5: Regenerate and verify the contract manifest**
 
-Run: `npm.cmd run contract:sync -- --contract E:\Kallamo\Bridge\docs\companion-openapi.yaml`
+Run: `npm.cmd run contract:sync -- --contract docs/companion-openapi.yaml`
 Expected: `CONTRACT_SYNCED`.
 Run: `npm.cmd run contract:check`
 Expected: `CONTRACT_SYNC_OK`.
@@ -407,7 +407,7 @@ Expected: production build passes.
 
 - [ ] **Step 5: Regenerate and publish the source patch**
 
-Generate the patch from the reviewed `companion-core` branch against official `v2.0.3`. Apply it to a clean official checkout and rerun the bridge/browser tests and build. Compute the new SHA-256 and update `patches/SHA256SUMS.txt`, `patches/README.md`, the compatibility table, and README release links. Publish a new prerelease tag rather than changing immutable `companion-v2.0.3-beta.1`.
+Generate the patch from the reviewed integration changes and the complete Companion snapshot against official `v2.0.3`. Apply it to a clean official checkout and rerun the bridge/browser tests and build. Compute the new SHA-256 and update `patches/SHA256SUMS.txt`, `patches/README.md`, the compatibility table, and README release links. Publish a new prerelease tag rather than changing immutable `companion-v2.0.3-beta.1`.
 
 Run: `gh release verify-asset companion-v2.0.3-beta.2 Kallamo-Companion-Bridge-2.0.3-beta.2.patch --repo MentallyQuill/Kallamo-Companion`
 Expected: `Verification succeeded`.

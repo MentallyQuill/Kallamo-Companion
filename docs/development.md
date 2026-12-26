@@ -44,6 +44,8 @@ The Roleplay sidebar shows the current location, cast and five recent entries wi
 
 Desktop appearance settings control chat fonts, size, accent, blur, document or bubble layout, dialogue markers and color, code theme and line numbers. Workspace settings control message opacity. Companion bundles the three desktop font families locally. It refreshes display settings on connection, resynchronization and desktop preference events. The browser does not save a separate theme.
 
+Reply diagnostics are hidden by default. Open **Connection settings** and toggle **Reply diagnostics** to show diagnostic details beneath AI replies. The preference is stored in this browser and persists across reloads.
+
 ## Verification
 
 ```bash
@@ -62,3 +64,14 @@ The app restores workspace and area routes from browser history. Each tab shares
 ## Current limits
 
 The API client and event client are transport adapters. A native shell can wrap this PWA without changing workspace or narrative behavior. Use the desktop app for the full Writing Desk, Worldbuild and Memory editors, file attachments, configuration and review actions.
+
+## Local and private connections
+
+Use the address shown in Companion settings. Pair separately for each scheme, hostname and port. Browser storage keeps drafts and device tokens per origin. A failed address change keeps the existing listener and settings. Use a different port when switching between overlapping wildcard and specific binds.
+
+- On a trusted LAN, bind to the computer’s private interface and use that IP and port on the phone.
+- For direct tailnet access, bind to the Tailscale IP and open that address from a device on the same tailnet.
+- For private HTTPS Serve, use a tailnet IP bind and a private reverse proxy that preserves the matching HTTPS Host and Origin under the machine’s .ts.net name. A loopback-only bind rejects a forwarded tailnet Host. A proxy that rewrites Host to localhost while preserving a different Origin will also fail. Keep the proxy private and test pairing, session writes and the unbuffered event stream before relying on it.
+- Remote HTTP origins do not provide service-worker offline navigation. Use HTTPS for the installable shell. Plain HTTP does not encrypt the browser request itself. Never expose the bridge through public port forwarding.
+
+Disable Companion in desktop settings to close its sockets. Existing generation continues on desktop. Re-enable and reconnect to refresh the active session.

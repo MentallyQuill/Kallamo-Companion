@@ -7,6 +7,7 @@ test('pairs, chats, edits the scene, and recovers offline', async ({ page }) => 
     const pathname = new URL(url).pathname;
     if (url.endsWith('/capabilities')) return route.fulfill({ json: { areas: { roleplay: 'full', chat: 'full' } } });
     if (url.endsWith('/pair')) return route.fulfill({ json: { deviceId: 'd1', token: 'token-1' } });
+    if (url.endsWith('/session') && route.request().method() === 'POST') return route.fulfill({ json: { ...route.request().postDataJSON(), revision: 2 } });
     if (url.endsWith('/session') && route.request().method() === 'GET') return route.fulfill({ json: { workspaceId: 'w1', area: 'roleplay', thread: 'roleplay', revision: 1 } });
     if (url.endsWith('/workspaces')) return route.fulfill({ json: { items: [{ id: 'w1', title: 'The Lighthouse', experienceMode: 'roleplay' }], hasMore: false } });
     if (pathname.endsWith('/messages/m1/delete')) {

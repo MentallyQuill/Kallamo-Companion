@@ -118,3 +118,36 @@ describe('Companion Roleplay scene', () => {
     expect(stalled).toContain('Narrative State needs attention');
   });
 });
+
+test('a long story loads one turn page and keeps an older cursor',async()=>{
+  const client = {
+    getScene:async()=>({revision:1}),getWorkspaceStatus:async()=>({}),
+    listTurns:vi.fn(async (_,q)=> {
+      const start=Number(q.cursor||0);
+      return {items:Array.from({length:Math.min(50,501-start)},(_,i)=>({key:String(start+i),changes:[{kind:'scene'}]})),
+        hasMore:start+50<501,nextCursor:String(start+50)};
+    }),
+  };
+  const store=new SceneStore({client,workspaceId:'w1'});
+  await store.load();
+  expect(client.listTurns).toHaveBeenCalledTimes(1);
+  expect(store.turns).toHaveLength(50);
+  await store.moreTurns(true);
+  expect(store.turns).toHaveLength(100);
+});
+
+test('closing Scene aborts every outstanding panel read', async () => {
+  const signals: AbortSignal[] = [];
+  const read = async (...args: any[]) => {
+    signals.push(args.at(-1));
+    return {items:[]};
+  };
+  const store = new SceneStore({workspaceId:'w1',client:{
+    getScene:read,listTurns:read,listCharacters:read,listLocations:read,getWorkspaceStatus:read,
+  }});
+  const pending = store.load();
+  store.cancelLoad();
+  await pending;
+  expect(signals).toHaveLength(5);
+  expect(signals.every(signal=>signal.aborted)).toBe(true);
+});

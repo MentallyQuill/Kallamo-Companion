@@ -7,7 +7,8 @@ These patches add the optional Companion bridge to an exact tag in the official 
 | 2.0.3 | `5bf4f66fa11f0a80458a407d224604f9e70e4d8c` | 0.1.0 | `Kallamo-Companion-Bridge-2.0.3-beta.1.patch` | `eea96e64d2eb53f2560856ed5f6bb22c49616427c06bd8087b7c2a735f9d4088` |
 | 2.0.3 | `5bf4f66fa11f0a80458a407d224604f9e70e4d8c` | 0.1.0 | `Kallamo-Companion-Bridge-2.0.3-beta.2.patch` | `4354c9dbbd209366a05117217bad146270fc25d2dac7acba660e75d9a45cc8a1` |
 | 2.0.3 | `5bf4f66fa11f0a80458a407d224604f9e70e4d8c` | 0.1.0 | `Kallamo-Companion-Bridge-2.0.3-beta.3.patch` | `c13d4a32eb13e7e79da0e0d39a3635237ec331715fbd70030f90abe21c3dc3de` |
+| 2.0.3 | `5bf4f66fa11f0a80458a407d224604f9e70e4d8c` | 0.1.0 | `Kallamo-Companion-Bridge-2.0.3-beta.4.patch` | `aedae18780014eb9d0c7d563992a8f520372150e6593b8e62b0f72b3e845efcc` |
 
-The patch was generated from the reviewed `companion-core` integration branch against official Kallamo `v2.0.3`. Apply it only to a clean checkout of that exact tag. See [Source installation](../docs/source-installation.md) for verification, build, test, and rollback instructions.
+The published prerelease is beta.2. Beta.3 and the beta.4 stability/design patch are available in this repository on `main`. Apply one patch to a clean checkout of official Kallamo v2.0.3. Never stack these patches. See [Source installation](../docs/source-installation.md) for verification, build, test, and rollback instructions.
 
-To regenerate a patch after reviewing a new integration branch, run `git diff --binary v2.0.3 companion-core` from the Kallamo integration checkout, update `SHA256SUMS.txt`, and test the result against a fresh official tag checkout before publishing a new release.
+To regenerate a patch, start with a clean checkout of official Kallamo `v2.0.3`, apply the reviewed integration changes, and include the complete `companion/` browser snapshot from this repository. Do not include the separate Windows preview profile, updater, identity, or workflow changes. Update `SHA256SUMS.txt` and test the result against another fresh official tag checkout before publishing a new release.

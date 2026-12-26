@@ -19,6 +19,9 @@ export class ChatMessageStore {
   messages: any[] = [];
   private historyVersion = 0;
   private appliedHistoryVersion = 0;
+  private revisionFloor = 0;
+  private expanded = false;
+  private cachedVersions = new Map<string, number>();
   streaming: any = null;
   hasMore = false;
   nextCursor: any = null;
@@ -80,56 +83,77 @@ export class ChatMessageStore {
     return true;
   }
 
-  async load() {
-    const version = ++this.historyVersion;
-    const page = await this.client.listMessages(this.workspaceId, { thread: this.thread });
-    if (version < this.appliedHistoryVersion) return page;
-    this.appliedHistoryVersion = version;
-    const revision = Number(page?.messageRevision);
-    if (Number.isFinite(revision)) this.messageRevision = Math.max(this.messageRevision, revision);
-    this.messages = page?.items || [];
-    this.nextCursor = page?.nextCursor || null;
-    this.hasMore = Boolean(page?.hasMore);
-    return page;
-  }
+  load(signal?: AbortSignal) { return this.reloadThread(this.thread, signal); }
 
-  async reloadThread(thread: string) {
-    const page = await this.client.listMessages(this.workspaceId, { thread });
-    const revision = Number(page?.messageRevision);
-    if (Number.isFinite(revision)) this.messageRevision = Math.max(this.messageRevision, revision);
-    this.threadCache.set(thread, page);
-    if (thread === this.thread) {
-      this.messages = page?.items || [];
-      this.nextCursor = page?.nextCursor || null;
-      this.hasMore = Boolean(page?.hasMore);
+  async reloadThread(thread: string, signal?: AbortSignal) {
+    const version = ++this.historyVersion;
+    const page = await this.client.listMessages(this.workspaceId, { thread }, ...(signal ? [signal] : []));
+    const revision = Number(page?.messageRevision ?? this.revisionFloor);
+    if (version < (this.cachedVersions.get(thread) ?? 0) || revision < this.revisionFloor) return page;
+    if (thread !== this.thread) {
+      this.cachedVersions.set(thread, version);
+      this.threadCache.set(thread, page);
+      return page;
     }
+
+    let items = page?.items || [];
+    let tail = page;
+    if (this.expanded && page?.hasMore && items.length) {
+      const overlap = this.messages.findIndex(item => item.id === items[0].id);
+      if (revision === this.messageRevision && overlap >= 0) {
+        items = [...this.messages.slice(0, overlap), ...items];
+        tail = { hasMore: this.hasMore, nextCursor: this.nextCursor };
+      } else {
+        // Reconcile the previously loaded window, including deleted or moved rows.
+        const seen = new Set<string>();
+        while (tail?.hasMore && tail.nextCursor && items.length < this.messages.length) {
+          const cursor = JSON.stringify(tail.nextCursor);
+          if (seen.has(cursor)) throw new Error('Repeated history cursor.');
+          seen.add(cursor);
+          tail = await this.client.listMessages(this.workspaceId, { thread, before: tail.nextCursor }, signal);
+          if (version < this.appliedHistoryVersion || Number(tail.messageRevision ?? revision) !== revision) return page;
+          items = [...tail.items, ...items];
+        }
+      }
+    }
+    if (version < this.appliedHistoryVersion || revision < this.revisionFloor) return page;
+    this.appliedHistoryVersion = version;
+    this.cachedVersions.set(thread, version);
+    this.threadCache.set(thread, page);
+    this.messageRevision = this.revisionFloor = revision;
+    this.messages = items;
+    this.nextCursor = tail?.nextCursor || null;
+    this.hasMore = Boolean(tail?.hasMore);
     return page;
   }
 
   async reloadThreads(threads: string[] = []) {
-    const unique = [...new Set(threads.filter(Boolean))];
-    if (!unique.length) unique.push(this.thread);
-    await Promise.all(unique.map(thread => this.reloadThread(thread)));
-    if (!unique.includes(this.thread)) await this.load();
+    for (const thread of new Set(threads)) {
+      if (!thread || thread === this.thread) continue;
+      this.threadCache.delete(thread);
+      this.cachedVersions.set(thread, ++this.historyVersion);
+    }
+    await this.load();
   }
 
   commandBody(body: Record<string, unknown> = {}) {
     const payload = { ...body };
-    if (payload.expectedRevision === undefined && this.messageRevision > 0) payload.expectedRevision = this.messageRevision;
+    if (payload.expectedRevision === undefined) payload.expectedRevision = this.messageRevision;
     if (!payload.idempotencyKey) payload.idempotencyKey = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
     return payload;
   }
 
   observeRevision(result: any) {
     const revision = Number(result?.revision ?? result?.data?.revision);
-    if (Number.isFinite(revision)) this.messageRevision = Math.max(this.messageRevision, revision);
+    if (Number.isFinite(revision)) this.revisionFloor = Math.max(this.revisionFloor, revision);
   }
 
   async mutate(request: () => Promise<any>, threads: string[] = []) {
     try {
       const result = await request();
       this.observeRevision(result);
-      await this.reloadThreads(threads);
+      try { await this.reloadThreads(threads); }
+      catch { return { ...result, refreshFailed: true }; }
       return result;
     } catch (error: any) {
       if (error?.code === 'message_conflict') await this.reloadThreads(threads).catch(() => {});
@@ -200,6 +224,11 @@ export class ChatMessageStore {
     const before = this.nextCursor;
     const page = await this.client.listMessages(this.workspaceId, { thread: this.thread, before });
     if (version !== this.appliedHistoryVersion || before !== this.nextCursor) return;
+    if (Number(page.messageRevision ?? this.messageRevision) !== this.messageRevision || this.messageRevision < this.revisionFloor) {
+      await this.load();
+      return;
+    }
+    this.expanded = true;
     const known = new Set(this.messages.map((message: any) => message.id));
     this.messages = [...(page?.items || []).filter((message: any) => !known.has(message.id)), ...this.messages];
     this.nextCursor = page?.nextCursor || null;
@@ -253,11 +282,11 @@ export class ChatMessageStore {
     }
   }
 
-  async restoreRun(runId: string, { includeTerminal = true }: { includeTerminal?: boolean } = {}) {
+  async restoreRun(runId: string, { includeTerminal = true, signal }: { signal?: AbortSignal; includeTerminal?: boolean } = {}) {
     const previous = this.streaming;
     let run: any;
     try {
-      run = await this.client.getRun(runId);
+      run = await this.client.getRun(runId, signal);
     } catch (error) {
       if (this.streaming !== previous) return this.streaming;
       if ((error as any)?.status === 404) {
@@ -310,10 +339,10 @@ export class ChatMessageStore {
     return this.streaming;
   }
 
-  async restoreActiveRun() {
+  async restoreActiveRun(signal?: AbortSignal) {
     if (!this.client.getWorkspaceStatus) return null;
     const previous = this.streaming;
-    const status = await this.client.getWorkspaceStatus(this.workspaceId, { thread: this.thread });
+    const status = await this.client.getWorkspaceStatus(this.workspaceId, { thread: this.thread }, ...(signal ? [signal] : []));
     if (this.streaming !== previous) return this.streaming;
     if (status?.thread && status.thread !== this.thread) {
       this.streaming = null;
@@ -323,7 +352,7 @@ export class ChatMessageStore {
       this.streaming = null;
       return null;
     }
-    return this.restoreRun(status.runId, { includeTerminal: false });
+    return this.restoreRun(status.runId, { includeTerminal: false, signal });
   }
 
   async completeRun(runId: string, messageId: string | null = null) {

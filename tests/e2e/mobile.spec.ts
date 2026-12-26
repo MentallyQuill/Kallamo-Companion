@@ -326,3 +326,297 @@ test('shares one stream and only refreshes the visible scene, once per event bur
   await page.getByRole('button', { name: 'Close scene' }).click();
   expect(await count()).toBe('1');
 });
+
+test('ellipsis stays reachable and dismisses without changing context', async ({ page }) => {
+  const writes: string[] = [];
+  page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
+  await loadChat(page);
+  await page.setViewportSize({width: 360, height: 680});
+  const trigger = page.getByLabel('More actions').last();
+  const menu = page.getByRole('menu');
+  const thread = page.locator('.conversation > div').first();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('pre .hljs-keyword').first()).toHaveText('const');
+  await trigger.scrollIntoViewIfNeeded();
+  const initial = await thread.evaluate(el => el.scrollTop);
+  for (const method of ['repeat','outside','Escape','Back']) {
+    await trigger.tap();
+    await expect(menu).toBeVisible();
+    expect(await trigger.evaluate(el => {
+      const b = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    })).toBe(true);
+    const rect = (await menu.boundingBox())!;
+    expect(rect.y).toBeGreaterThanOrEqual(7);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(673);
+    if (method === 'repeat') await trigger.tap();
+    if (method === 'outside') await page.touchscreen.tap(350, 400);
+    if (method === 'Escape') await page.keyboard.press('Escape');
+    if (method === 'Back') await page.goBack();
+    await expect(menu).toHaveCount(0);
+    await expect(trigger).toBeVisible();
+    expect(await thread.evaluate(el => el.scrollTop)).toBe(initial);
+  }
+  expect(writes).toEqual([]);
+});
+
+test('switching menus and opening confirmation consumes only one Back', async ({ page }) => {
+  await loadChat(page);
+  await page.route('**/messages?*', route => route.fulfill({json:{items:[
+    {id:'a',role:'ai',content:'First'},
+    {id:'b',role:'user',content:'Second'},
+  ],messageRevision:0}}));
+  await page.reload();
+  const buttons = page.getByLabel('More actions');
+  await buttons.first().tap();
+  await expect(page.getByRole('menu')).toContainText('2 messages');
+  await buttons.last().tap();
+  await expect(page.getByRole('menu')).toContainText('1 message');
+  await page.getByRole('menuitem',{name:/Delete message/}).tap();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(buttons.last()).toBeVisible();
+});
+
+test('failed move preview never enables a move', async ({page}) => {
+  await loadChat(page);
+  await page.route('**/messages/move/plan', route => route.fulfill({status:503,json:{error:{message:'Preview offline'}}}));
+  await page.getByLabel('More actions').last().tap();
+  await page.getByRole('menuitem',{name:'Only this message'}).tap();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button',{name:'Move messages'})).toBeDisabled({timeout:1000});
+  await expect(dialog.getByRole('alert')).toContainText('Preview offline');
+});
+
+test('double activation sends one revert with the reviewed revision and range', async ({page}) => {
+  await loadChat(page);
+  const commands: any[] = [];
+  await page.route('**/messages/1/revert', async route => {
+    commands.push(route.request().postDataJSON());
+    await route.fulfill({json:{success:true,revision:1}});
+  });
+  await page.getByLabel('More actions').first().tap();
+  await page.getByRole('menuitem',{name:/Revert roleplay/}).tap();
+  await page.getByRole('button',{name:'Revert here'}).evaluate((b: HTMLButtonElement) => { b.click(); b.click(); });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(commands).toEqual([expect.objectContaining({expectedRevision:0,expectedAffectedIds:['2'],idempotencyKey:expect.any(String)})]);
+});
+
+for (const target of ['chat','roleplay']) test('delayed deep link selects only '+target, async ({page}) => {
+  await loadChat(page);
+  const previous = target === 'roleplay' ? 'chat' : 'roleplay';
+  const reads: string[] = [];
+  const gate = Promise.withResolvers<void>();
+  const pending = Promise.withResolvers<void>();
+  await page.route('**/api/v1/session',async route=>{
+    if (route.request().method()==='GET') return route.fulfill({json:{workspaceId:'w1',area:previous,thread:previous,revision:2}});
+    pending.resolve();
+    await gate.promise;
+    return route.fulfill({json:{...route.request().postDataJSON(),revision:3}});
+  });
+  await page.route('**/messages?*',route=>{
+    const thread = new URL(route.request().url()).searchParams.get('thread')!;
+    reads.push(thread);
+    return route.fulfill({json:{items:[{id:'sample',role:'user',content:'Thread '+thread}]}});
+  });
+  await page.goto('/workspaces/w1/'+target);
+  await pending.promise;
+  try {
+    await page.waitForTimeout(750);
+    await expect(page.getByRole('status').filter({hasText:'Loading workspace'})).toBeVisible({timeout:1000});
+    await expect(page.getByLabel('Message',{exact:true})).toHaveCount(0);
+  } finally { gate.resolve(); }
+  await expect(page.getByText('Thread '+target)).toBeVisible();
+  expect(reads).toEqual([target]);
+});
+
+test('reading position survives pagination and a foreground refresh', async ({page}) => {
+  await loadChat(page);
+  const history = Array.from({length:22},(_,i)=>({id:String(i),role:'user',content:'Reading marker '+i}));
+  const reads: string[] = [];
+  await page.route('**/messages?*',route=>{
+    const query = new URL(route.request().url()).searchParams;
+    reads.push(query.get('thread')!);
+    return route.fulfill({json:query.has('before') ? {items:history.slice(0,10),messageRevision:1}
+      : {items:history.slice(10),messageRevision:1,hasMore:true,nextCursor:'10'}});
+  });
+  await page.reload();
+  const marker = page.locator('[data-message-id="10"]');
+  const thread = page.locator('.conversation > div').first();
+  await marker.waitFor();
+  await thread.evaluate(e=>e.scrollTop=0);
+  const top = (await marker.boundingBox())!.y;
+  await page.getByText('Show earlier messages').tap();
+  await expect(page.locator('[data-message-id="0"]')).toHaveCount(1);
+  await expect.poll(async()=>Math.abs((await marker.boundingBox())!.y-top)).toBeLessThan(2);
+  reads.length = 0;
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect.poll(()=>reads.length).toBeGreaterThan(0);
+  await expect(page.getByText('Reconnecting to Kallamo…')).toHaveCount(0);
+  expect(reads).toEqual(['roleplay']);
+  expect(Math.abs((await marker.boundingBox())!.y-top)).toBeLessThan(2);
+  await expect(page.locator('[data-message-id="0"]')).toHaveCount(1);
+});
+
+test('conversation opens before the library finishes and events refresh only one summary', async ({page}) => {
+  await loadChat(page);
+  const gate = Promise.withResolvers<void>();
+  const pages: number[] = [];
+  let summaries = 0;
+  await page.route('**/api/v1/workspaces/w1', route => {
+    summaries++;
+    return route.fulfill({json:{id:'w1',title:'Updated',experienceMode:'roleplay'}});
+  });
+  await page.route(/\/api\/v1\/workspaces(\?.*)?$/, async route => {
+    const start = Number(new URL(route.request().url()).searchParams.get('cursor'));
+    pages.push(start);
+    if (start > 0) await gate.promise;
+    const items = Array.from({length:Math.min(50,251-start)},(_,i)=>({id:'w'+(start+i+1),title:'Story '+(start+i+1)}));
+    return route.fulfill({json:{items,hasMore:start+50<251,nextCursor:String(start+50)}});
+  });
+  await page.reload();
+  try { await expect(page.getByText('Narrator',{exact:true})).toBeVisible({timeout:1300}); }
+  finally { gate.resolve(); }
+  await expect.poll(()=>pages.length).toBe(6);
+  const before = summaries;
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('test-frame',{detail:{type:'workspace.changed',workspaceId:'w1',data:{}}})));
+  await expect.poll(()=>summaries,{timeout:1500}).toBe(before+1);
+  expect(pages).toHaveLength(6);
+});
+
+test('target and history failures preserve readable messages and have separate retry states', async ({page}) => {
+  await loadChat(page);
+  const fail = (route: import('@playwright/test').Route) => route.fulfill({status:503,json:{error:{message:'Temporarily unavailable'}}});
+  await page.route('**/targets', fail);
+  await page.reload();
+  await expect(page.getByText('Which way is the station?')).toBeVisible({timeout:1200});
+  await page.unroute('**/targets',fail);
+  await page.getByRole('button',{name:'Retry reply targets'}).tap();
+  await expect(page.getByLabel('Reply target')).toHaveCount(1);
+  await page.route('**/messages?*',fail);
+  await page.reload();
+  await expect(page.getByRole('button',{name:'Retry history'})).toBeVisible();
+  await expect(page.getByText(/No messages yet/)).toHaveCount(0);
+});
+
+test('Enter keeps an active generation and an unfinished draft',async({page})=>{
+  const {sent} = await loadChat(page);
+  const cancels: string[] = [];
+  page.on('request', r=>{if(r.url().endsWith('/cancel')) cancels.push(r.url())});
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('test-frame',{detail:{
+    type:'generation.started',workspaceId:'w1',runId:'live',data:{thread:'roleplay'},
+  }})));
+  const input=page.getByLabel('Message',{exact:true});
+  await input.fill('Next turn');
+  await input.press('Enter');
+  await expect(input).toHaveValue('Next turn\n',{timeout:1000});
+  await expect(page.getByLabel('Stop generating')).toBeEnabled();
+  expect(cancels).toHaveLength(0);
+  expect(sent).toHaveLength(0);
+});
+
+test('diagnostics retry beside the speaker and failed AI edits keep text',async({page})=>{
+  await loadChat(page);
+  await page.route('**/messages?*', route=>route.fulfill({json:{items:[
+    {id:'a',role:'ai',aiName:'Narrator',content:'Old text',debugNotice:{omitted:true}},
+    {id:'b',role:'user',content:'Excluded',excluded:true}
+  ]}}));
+  let attempts=0;
+  await page.route('**/messages/a/diagnostics',route=>++attempts===1 ? route.fulfill({status:503,json:{}}) : route.fulfill({json:{debugNotice:{tokens:123}}}));
+  await page.route('**/messages/a',route=>route.fulfill({status:503,json:{error:{message:'Save failed'}}}));
+  await page.reload();
+  await expect(page.locator('.message-author').getByLabel('Diagnostics')).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem('kallamo.companion.diagnostics.enabled', 'true'));
+  await page.reload();
+  await page.locator('.message-author').getByLabel('Diagnostics').tap({timeout:1500});
+  await page.getByRole('button',{name:'Retry diagnostics'}).tap();
+  await expect(page.getByText('Tokens')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Restore to context'})).toBeVisible();
+  await page.getByRole('button',{name:'Edit AI message a'}).tap();
+  const editor=page.getByRole('textbox',{name:'Edit AI message a'});
+  await editor.fill('Edited text');
+  await page.getByText('Save edit').tap();
+  await expect(page.locator('article').getByRole('alert')).toHaveText('Save failed');
+  await expect(editor).toHaveValue('Edited text');
+});
+
+test('newer move selection wins and a mismatched preview cannot be submitted', async ({page}) => {
+  await loadChat(page);
+  const delayed = Promise.withResolvers<void>();
+  const requested = Promise.withResolvers<void>();
+  let attempts = 0;
+  await page.route('**/messages/move/plan',async route=>{
+    const index = ++attempts;
+    if (index===1) { requested.resolve(); await delayed.promise; }
+    await route.fulfill({json:{messageIds:route.request().postDataJSON().messageIds,toThread:index===3?'roleplay':'chat'}});
+  });
+  await page.getByLabel('More actions').last().tap();
+  await page.getByRole('menuitem',{name:/Choose messages/}).tap();
+  await requested.promise;
+  const dialog = page.getByRole('dialog');
+  const first = dialog.getByRole('checkbox').first();
+  await first.check();
+  await expect(dialog).toContainText('2 messages will move');
+  delayed.resolve();
+  await first.uncheck();
+  await expect(dialog.getByRole('alert')).toBeVisible({timeout:1000});
+  await expect(dialog.getByRole('button',{name:'Move messages'})).toBeDisabled();
+});
+
+test('uncertain revert retries with one key and a saved command with a failed reload closes', async ({page}) => {
+  await loadChat(page);
+  const commands = [];
+  await page.route('**/messages/1/revert',async route=>{
+    commands.push(route.request().postDataJSON());
+    if (commands.length===1) return route.abort();
+    await page.route('**/messages?*', r=>r.fulfill({status:503,json:{}}));
+    await route.fulfill({json:{success:true,revision:1}});
+  });
+  await page.getByLabel('More actions').first().tap();
+  await page.getByRole('menuitem',{name:/Revert roleplay/}).tap();
+  const confirm = page.getByRole('button',{name:'Revert here'});
+  await confirm.tap();
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+  await confirm.tap();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(commands).toHaveLength(2);
+  expect(commands[0]).toEqual(commands[1]);
+  await expect(page.getByText(/Saved. Reload/)).toBeVisible();
+});
+
+test('Chat menu handles wrapped controls and disappears with its message', async ({page}) => {
+  await loadChat(page);
+  await page.setViewportSize({width:320,height:568});
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{workspaceId:'w1',thread:'chat',area:'chat',revision:3}}));
+  let items = [{id:'a',role:'ai',content:'Sample',alternatives:{list:['a','b','c','d'],activeIndex:1}}];
+  await page.route('**/messages?*',route=>route.fulfill({json:{items}}));
+  await page.goto('/workspaces/w1/chat');
+  await expect(page.getByLabel('Previous reply')).toBeVisible();
+  await page.getByLabel('More actions').tap();
+  await expect(page.getByRole('menu')).toContainText(/Move to Roleplay/i);
+  items = [];
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('test-frame',{detail:{
+    type:'messages.changed',workspaceId:'w1',data:{thread:'chat'}
+  }})));
+  await expect(page.getByRole('menu')).toHaveCount(0);
+});
+
+test('a desktop append invalidates a revision-zero revert before confirmation',async ({page})=>{
+  await loadChat(page);
+  let commands = 0;
+  await page.route('**/messages/1/revert',r=>{commands++;return r.fulfill({json:{}})});
+  await page.getByLabel('More actions').first().tap();
+  await page.getByRole('menuitem',{name:/Revert roleplay/}).tap();
+  await page.route('**/messages?*',r=>r.fulfill({json:{items:[
+    {id:'1',role:'user',content:'Start'},{id:'2',role:'ai',content:'Old'},{id:'3',role:'user',content:'Desktop append'}
+  ],messageRevision:1}}));
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('test-frame',{detail:{
+    type:'messages.changed',workspaceId:'w1',data:{thread:'roleplay',revision:1}
+  }})));
+  await expect(page.getByRole('button',{name:'Revert here'})).toBeDisabled();
+  await expect(page.getByText('Desktop append')).toBeVisible();
+  expect(commands).toBe(0);
+});

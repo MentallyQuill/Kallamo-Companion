@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useOverlayBack } from '../../lib/use-overlay-back';
+import { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createDraftStore } from '../../lib/drafts';
 import type { CompanionEvent } from '../../lib/events';
 import { ChatMessageStore } from './message-store';
@@ -46,6 +47,11 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
   const [rebuildMixed, setRebuildMixed] = useState(false);
   const [moveSelection, setMoveSelection] = useState<string[]>([]);
   const [movePlan, setMovePlan] = useState<any>(null);
+  const [historyError, setHistoryError] = useState(false);
+  const [targetError, setTargetError] = useState(false);
+  const [statusError, setStatusError] = useState(false);
+  const [statusReady, setStatusReady] = useState(false);
+  const retryRead = useRef<(part: 'history' | 'targets' | 'status') => void>(() => {});
   const [loading, setLoading] = useState(true);
   const editingPreviousDraftRef = useRef('');
   const threadRef = useRef<HTMLDivElement>(null);
@@ -85,8 +91,29 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
     store.drafts.set(store.draftKey, value);
   }, [store]);
 
+  const readingAnchor = useRef<{ element: HTMLElement; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const anchor = readingAnchor.current;
+    readingAnchor.current = null;
+    if (anchor?.element.isConnected && threadRef.current && !following.current) {
+      threadRef.current.scrollTop += anchor.element.getBoundingClientRect().top - threadRef.current.getBoundingClientRect().top - anchor.top;
+    }
+  }, [messages]);
+
   function publishStore() {
     if (mountedStoreRef.current !== store) return;
+    const container = threadRef.current;
+    if (container && !following.current) {
+      const top = container.getBoundingClientRect().top;
+      const remaining = new Set(store.messages.map(message => message.id));
+      for (const element of container.querySelectorAll<HTMLElement>('[data-message-id]')) {
+        const bounds = element.getBoundingClientRect();
+        if (bounds.bottom > top && remaining.has(element.dataset.messageId)) {
+          readingAnchor.current = { element, top: bounds.top - top };
+          break;
+        }
+      }
+    }
     setMessages(store.messages);
     setStreaming(store.streaming);
     setHasMore(store.hasMore);
@@ -96,24 +123,48 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
   useEffect(() => {
     let active = true;
     let frame: number | undefined;
-    async function refresh(allThreads = false) {
+    const reads = new Map<string, AbortController>();
+    const versions = { history: 0, targets: 0, status: 0 };
+    async function read(part: keyof typeof versions) {
+      reads.get(part)?.abort();
+      const controller = new AbortController();
+      reads.set(part, controller);
+      const version = ++versions[part];
+      const current = () => active && versions[part] === version;
+      const report = { history: setHistoryError, targets: setTargetError, status: setStatusError }[part];
       try {
-        const history = allThreads ? store.reloadThreads(['chat', 'roleplay']) : store.load();
-        const [, , targetList] = await Promise.all([history, store.restoreActiveRun(), client.getTargets(workspaceId)]);
-        if (!active) return;
-        publishStore();
-        const nextTargets = Array.isArray(targetList) ? targetList : [];
-        setTargets(nextTargets);
-        setTargetId(current => nextTargets.some(target => target.id === current) ? current : nextTargets[0]?.id || '');
-      } catch (error: any) {
-        if (active) setSendError(error.message || 'Chat history could not be loaded.');
+        if (part === 'targets') {
+          const list = await client.getTargets(workspaceId, controller.signal);
+          if (!current()) return;
+          const nextTargets = Array.isArray(list) ? list : [];
+          setTargets(nextTargets);
+          setTargetId(current => nextTargets.some(target => target.id === current) ? current : nextTargets[0]?.id || '');
+        } else {
+          if (part === 'history') await store.load(controller.signal);
+          else await store.restoreActiveRun(controller.signal);
+          if (!current()) return;
+          if (part === 'status') setStatusReady(true);
+          publishStore();
+        }
+        report(false);
+      } catch (error) {
+        if (!current()) return;
+        report(true);
+        if (part === 'status') setStatusReady(false);
         throw error;
+      } finally {
+        if (current() && part === 'history') setLoading(false);
       }
     }
+    retryRead.current = part => { read(part).catch(() => {}); };
+    async function refresh() {
+      await Promise.all([read('history'), read('status'), read('targets')]);
+    }
     setLoading(true);
-    refresh().catch(() => {}).finally(() => { if (active) setLoading(false); });
+    setStatusReady(false);
+    refresh().catch(() => {});
     eventHandlers.current = {
-      onResync: () => refresh(true),
+      onResync: refresh,
       onEvent: event => {
         if (!eventMatchesChat(event, workspaceId, thread)) return;
         if (event.type === 'messages.changed') {
@@ -172,6 +223,7 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
     };
     return () => {
       active = false;
+      for (const request of reads.values()) request.abort();
       if (frame !== undefined) cancelAnimationFrame(frame);
       eventHandlers.current = null;
     };
@@ -243,6 +295,25 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
     }
   }, [store, messages, targetId]);
 
+  const [uncertain, setUncertain] = useState(false);
+  const actionLock = useRef(false);
+  const [savingAction, setSavingAction] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [previewAttempt, setPreviewAttempt] = useState(0);
+  const beginAction = useCallback((type: 'move' | 'delete' | 'revert', message: any, mode?: string) => {
+    const index = messages.findIndex(item => item.id === message.id);
+    if (index < 0) return;
+    setActionError('');
+    setMovePlan(null);
+    setUncertain(false);
+    setMessageAction({
+      profileId: targetId,
+      type, message, mode, revision: store.messageRevision,
+      suffix: messages.slice(index + 1).map(item => item.id),
+      key: store.commandBody().idempotencyKey,
+    });
+  }, [messages, store, targetId]);
+
   const requestMove = useCallback((message: any, mode: 'after' | 'only' | 'choose') => {
     const index = messages.findIndex(item => item.id === message.id);
     const ids = mode === 'after'
@@ -250,43 +321,64 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
       : [message.id];
     setMoveSelection(ids);
     setMovePlan(null);
-    setMessageAction({ type: 'move', message, mode });
-  }, [messages]);
+    beginAction('move', message, mode);
+  }, [messages, beginAction]);
 
   useEffect(() => {
     if (messageAction?.type !== 'move' || !moveSelection.length) return;
     let active = true;
+    setActionError('');
     store.planMove({ messageIds: moveSelection, toThread: moveTo }).then(plan => {
-      if (active && !plan?.error) setMovePlan(plan);
+      if (!active) return;
+      if (plan?.error || plan?.toThread !== moveTo || (plan.fromThread && plan.fromThread !== thread)
+        || !Array.isArray(plan.messageIds) || !moveSelection.every(id => plan.messageIds.includes(id))) {
+        setActionError(plan?.error?.message || 'Move preview unavailable. Check the selection and retry.');
+      } else setMovePlan({ ...plan, selection: moveSelection });
     }).catch(() => {});
     return () => { active = false; };
-  }, [messageAction, moveSelection, moveTo, store]);
+  }, [messageAction, moveSelection, moveTo, store, thread, previewAttempt]);
 
   const closeMessageAction = () => {
+    if (actionLock.current) return;
     setMessageAction(null);
     setMovePlan(null);
     setDeleteAttachedFiles(false);
     setRebuildMixed(false);
   };
 
+  useOverlayBack(Boolean(messageAction), closeMessageAction);
+  const staleAction = messageAction && (!messages.some(item => item.id === messageAction.message.id) || messageAction.revision !== store.messageRevision ||
+    (messageAction.type === 'revert' && JSON.stringify(messageAction.suffix) !==
+      JSON.stringify(messages.slice(messages.findIndex(item => item.id === messageAction.message.id) + 1).map(item => item.id))));
+  const previewReady = moveSelection.length > 0 && movePlan?.selection === moveSelection;
   const confirmMessageAction = async () => {
-    if (!messageAction) return;
+    if (!messageAction || staleAction || actionLock.current || (messageAction.type === 'move' && !previewReady)) return;
+    actionLock.current = true;
+    setSavingAction(true);
+    setActionError('');
+    const guard = { expectedRevision: messageAction.revision, idempotencyKey: messageAction.key };
     let result: any;
     if (messageAction.type === 'delete') {
-      result = await store.deleteMessage(messageAction.message.id, { deleteAttachedFilesFromMemory: deleteAttachedFiles });
+      result = await store.deleteMessage(messageAction.message.id, { ...guard, deleteAttachedFilesFromMemory: deleteAttachedFiles });
     } else if (messageAction.type === 'revert') {
-      result = await store.revertMessage(messageAction.message.id);
+      result = await store.revertMessage(messageAction.message.id, { ...guard, expectedAffectedIds: messageAction.suffix });
     } else if (messageAction.type === 'move') {
       result = await store.moveMessages({
-        messageIds: moveSelection, toThread: moveTo, rebuildMixed,
-        ...(targetId ? { profileId: targetId } : {}),
+        ...guard, expectedAffectedIds: movePlan.messageIds, messageIds: moveSelection, toThread: moveTo, rebuildMixed,
+        ...(messageAction.profileId ? { profileId: messageAction.profileId } : {}),
       });
     }
+    actionLock.current = false;
+    setSavingAction(false);
+    if (mountedStoreRef.current !== store) return;
     if (result?.error) {
-      setSendError(result.error.message || result.error.code || 'The message action could not be completed.');
+      if (result.error.code === 'bridge_unavailable') setUncertain(true);
+      if (result.error.code === 'message_conflict') publishStore();
+      setActionError(result.error.message || result.error.code || 'The message action could not be completed.');
       return;
     }
     closeMessageAction();
+    if (result.refreshFailed) setSendError('Saved. Reload the conversation to see the changes.');
     publishStore();
   };
 
@@ -322,12 +414,12 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
     }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pt-4 pb-1 sm:px-5">
       {loading && <p role="status" className="text-sm text-text-muted">Loading conversation…</p>}
-      {hasMore && <button type="button" onClick={() => store.loadOlder().then(publishStore).catch(error => setSendError(error.message))} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
-      {!loading && !messages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
+      {hasMore && <button type="button" onClick={() => { following.current = false; store.loadOlder().then(publishStore).catch(error => setSendError(error.message)); }} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
+      {!loading && !historyError && !messages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
       <MessageList messages={messages} onEdit={editMessage} onRegenerate={regenerateMessage}
         onToggleExcluded={toggleExcluded} onMove={requestMove}
-        onRevert={message => { setMovePlan(null); setMessageAction({ type: 'revert', message }); }}
-        onDelete={message => { setDeleteAttachedFiles(false); setMessageAction({ type: 'delete', message }); }}
+        onRevert={message => beginAction('revert', message)}
+        onDelete={message => beginAction('delete', message)}
         onSwitchAlternative={switchAlternative} onSaveEdit={saveAiEdit} moveTo={moveTo}
         client={client} workspaceId={workspaceId} onArchive={archiveMessage} />
       <GenerationBubble streaming={streaming} />
@@ -335,30 +427,38 @@ export function ChatScreen({ eventHandlers, client, workspaceId, thread = 'rolep
     </div>
     <div className="composer-dock mx-auto w-full max-w-3xl shrink-0 px-2.5 pt-1.5 sm:px-5">
       <div className="composer-notices overflow-y-auto">
+      {historyError && <button className="chat-action" onClick={() => retryRead.current('history')}>Retry history</button>}
+      {targetError && <button className="chat-action" onClick={() => retryRead.current('targets')}>Retry reply targets</button>}
+      {statusError && <button className="chat-action" onClick={() => retryRead.current('status')}>Retry generation status</button>}
       {editingMessageId && <div role="status" className="mb-2 flex items-center justify-between rounded-control bg-surface-input p-2 text-xs text-text-secondary"><span>Editing message</span><button type="button" onClick={() => { setEditingMessageId(null); updateDraft(editingPreviousDraftRef.current); }} className="min-h-11 px-2 text-accent">Cancel edit</button></div>}
       {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
       </div>
-      <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} targets={targets} targetId={targetId} onTarget={setTargetId} offline={offline} />
+      <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} targets={targets} targetId={targetId} onTarget={setTargetId} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
     </div>
     {messageAction && <Dialog label={messageAction.type === 'delete' ? 'Delete message' : messageAction.type === 'revert' ? 'Revert conversation' : 'Move messages'} onClose={closeMessageAction}>
       <div className="flex flex-col gap-4 p-6 text-text-primary">
         <h2 className="text-lg font-semibold">{messageAction.type === 'delete' ? 'Delete this message?' : messageAction.type === 'revert' ? 'Revert to this message?' : `Move to ${moveTo === 'chat' ? 'Chat' : 'Roleplay'}`}</h2>
         {messageAction.type === 'delete' && <>
           <p className="text-sm text-text-muted">This permanently removes the message. This cannot be undone.</p>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={deleteAttachedFiles} onChange={event => setDeleteAttachedFiles(event.target.checked)} />Also delete attached files from memory</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={savingAction || uncertain} checked={deleteAttachedFiles} onChange={event => setDeleteAttachedFiles(event.target.checked)} />Also delete attached files from memory</label>
         </>}
         {messageAction.type === 'revert' && <p className="text-sm text-text-muted">Every message after this one in the selected conversation will be permanently deleted.</p>}
         {messageAction.type === 'move' && <>
           {messageAction.mode === 'choose' && <div className="flex max-h-56 flex-col gap-2 overflow-y-auto rounded-control border border-border-subtle p-3">
-            {messages.map(message => <label key={message.id} className="flex items-start gap-2 text-sm"><input type="checkbox" checked={moveSelection.includes(message.id)} onChange={event => setMoveSelection(current => event.target.checked ? [...current, message.id] : current.filter(id => id !== message.id))} /><span>{message.content?.slice(0, 100) || message.id}</span></label>)}
+            {messages.map(message => <label key={message.id} className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={savingAction || uncertain} checked={moveSelection.includes(message.id)} onChange={event => setMoveSelection(current => event.target.checked ? [...current, message.id] : current.filter(id => id !== message.id))} /><span>{message.content?.slice(0, 100) || message.id}</span></label>)}
           </div>}
-          <p className="text-sm text-text-muted">{movePlan ? `${movePlan.moving?.length || moveSelection.length} messages will move. ${movePlan.takesBack || 0} narrative turn(s) will be taken back.` : 'Preparing the move preview…'}</p>
-          {!!movePlan?.mixedSummaries?.length && <p className="text-sm text-text-muted">{movePlan.mixedSummaries.length} mixed summary(s) will be rebuilt when requested.</p>}
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={rebuildMixed} onChange={event => setRebuildMixed(event.target.checked)} />Rebuild mixed summaries after moving</label>
+          <p className="text-sm text-text-muted">{previewReady ? `${movePlan.messageIds.length} messages will move. ${movePlan.takesBack || 0} narrative turn(s) will be taken back.` : actionError ? '' : !moveSelection.length ? 'Select messages to move.' : 'Preparing the move preview…'}</p>
+          {previewReady && movePlan.messageIds.length > moveSelection.length && <p className="text-sm text-text-muted">Includes {movePlan.messageIds.length - moveSelection.length} additional message(s) to keep story turns together.</p>}
+          {previewReady && !!movePlan?.mixedSummaries?.length && <p className="text-sm text-text-muted">{movePlan.mixedSummaries.length} mixed summary(s) will be rebuilt when requested.</p>}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={savingAction || uncertain} checked={rebuildMixed} onChange={event => setRebuildMixed(event.target.checked)} />Rebuild mixed summaries after moving</label>
         </>}
+        {staleAction ? <p role="alert">The conversation changed. Cancel and review the action again.</p>
+          : actionError && <p role="alert">{actionError}</p>}
+        {messageAction.type === 'move' && actionError && !previewReady && !staleAction &&
+          <button className="min-h-11 text-accent" onClick={() => setPreviewAttempt(n => n + 1)}>Retry preview</button>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={closeMessageAction} className="min-h-11 rounded-control px-4 text-sm">Cancel</button>
-          <button type="button" onClick={confirmMessageAction} disabled={messageAction.type === 'move' && !moveSelection.length} className="min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-surface-canvas disabled:opacity-40">{messageAction.type === 'delete' ? 'Delete message' : messageAction.type === 'revert' ? 'Revert here' : 'Move messages'}</button>
+          <button type="button" onClick={confirmMessageAction} disabled={savingAction || staleAction || (messageAction.type === 'move' && !previewReady)} className="min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-surface-canvas disabled:opacity-40">{messageAction.type === 'delete' ? 'Delete message' : messageAction.type === 'revert' ? 'Revert here' : 'Move messages'}</button>
         </div>
       </div>
     </Dialog>}

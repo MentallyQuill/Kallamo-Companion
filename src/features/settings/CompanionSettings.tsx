@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, KeyRound, LayoutTemplate, MonitorSmartphone, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
 import type { createCompanionClient } from '../../lib/api-client';
+import { useDiagnosticsPreference, writeDiagnosticsPreference } from '../../lib/diagnostics-preference';
 
 type Device = { deviceId: string; name: string; createdAt: string; lastUsedAt?: string; revokedAt?: string };
 type Appearance = {
@@ -45,6 +46,7 @@ export function CompanionSettings({ client, currentDeviceId, status, preferences
   onRotate: (token: string) => Promise<void>;
   onRevoke: () => void;
 }) {
+  const diagnosticsEnabled = useDiagnosticsPreference();
   const [devices, setDevices] = useState<Device[]>([]);
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
@@ -121,6 +123,22 @@ export function CompanionSettings({ client, currentDeviceId, status, preferences
         </div>
         {message && <p role="status" className="mt-2 text-xs text-status-success">{message}</p>}
         {error && <p role="alert" className="mt-2 text-xs text-status-danger">{error}</p>}
+      </section>
+      <section aria-label="Reply diagnostics setting">
+        <h3 className="eyebrow mb-2">Conversation</h3>
+        <div className="card-surface px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">Reply diagnostics</div>
+              <p className="mt-1 text-xs text-text-muted">Show diagnostic details beneath AI replies. Hidden by default.</p>
+            </div>
+            <button type="button" role="switch" aria-label="Reply diagnostics" aria-checked={diagnosticsEnabled}
+              onClick={() => writeDiagnosticsPreference(!diagnosticsEnabled)}
+              className={'relative h-7 w-12 shrink-0 rounded-full border p-0.5 transition-colors ' + (diagnosticsEnabled ? 'border-accent bg-accent' : 'border-border-default bg-tint')}>
+              <span className={'block size-5 rounded-full bg-white shadow transition-transform ' + (diagnosticsEnabled ? 'translate-x-5' : 'translate-x-0')} />
+            </button>
+          </div>
+        </div>
       </section>
       {preferences && <DesktopAppearance settings={preferences} />}
       {others.length > 0 && <div className="card-surface px-3 text-xs">

@@ -280,7 +280,12 @@ paths:
   /api/v1/workspaces/{workspaceId}/turns:
     get:
       summary: Paginated recent turns and changes
+      description: The first page of a multi-page history also returns recent with up to five changed turns and an independent cursor.
       parameters:
+        - name: changesOnly
+          in: query
+          description: Use 1 with the recent cursor to skip turns without changes.
+          schema: { type: string, enum: ['0', '1'] }
         - $ref: '#/components/parameters/WorkspaceId'
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -432,6 +437,7 @@ components:
       type: object
       additionalProperties: true
       properties:
+        expectedAffectedIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
         expectedRevision: { type: integer, minimum: 0 }
         idempotencyKey: { type: string }
         deleteAttachedFilesFromMemory: { type: boolean }
@@ -440,6 +446,7 @@ components:
       additionalProperties: true
       required: [messageIds, toThread]
       properties:
+        expectedAffectedIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
         messageIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
         toThread: { type: string, enum: [chat, roleplay] }
         rebuildMixed: { type: boolean }

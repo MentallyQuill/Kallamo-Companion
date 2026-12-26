@@ -16,10 +16,9 @@ export function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, 
   offline?: boolean;
 }) {
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (!isComposerSubmitKey(event)) return;
+    if (isGenerating || !isComposerSubmitKey(event)) return;
     event.preventDefault();
-    if (isGenerating) onCancel();
-    else if (!offline && draft.trim() && targetId) onSend();
+    if (!offline && draft.trim() && targetId) onSend();
   }
   return (
     <div className="ws-composer rounded-[1.125rem] border border-border-default py-1.5 pl-3.5 pr-2 focus-within:border-accent/50">

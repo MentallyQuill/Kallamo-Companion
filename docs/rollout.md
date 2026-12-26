@@ -6,12 +6,12 @@
 4. Verify phone layout, chat streaming, scene/cast editing, reconnect, and offline drafts over LAN and Tailscale.
 5. Roll back by disabling `companion.bridge.enabled` in Kallamo. The listener closes without cancelling generation or changing workspace data. Re-enable to create a new event epoch and resynchronize browsers.
 
-6. Regenerate the source patch from the reviewed `companion-core` branch against the exact official Kallamo tag. Update `patches/SHA256SUMS.txt` and the compatibility table in the README.
+6. Regenerate the source patch against the exact official Kallamo tag using the reviewed integration changes and the complete `companion/` snapshot from this repository. Keep the separate Windows preview changes out of the patch. Update `patches/SHA256SUMS.txt` and the compatibility table in the README.
 7. Test `git apply --check`, the bridge/renderer tests, Companion tests, the OpenAPI contract check, and the production build from a fresh official checkout.
 8. Enable immutable releases for the Companion repository, push the release tag, and create a prerelease with the patch and checksum as assets. GitHub generates the native signed release attestation when the immutable release is published. The `Source patch` workflow also validates the patch and attests both assets. Verify the downloaded patch with:
 
    ```sh
-   gh release verify-asset companion-v2.0.3-beta.3 Kallamo-Companion-Bridge-2.0.3-beta.3.patch --repo MentallyQuill/Kallamo-Companion
+   gh release verify-asset companion-v2.0.3-beta.2 Kallamo-Companion-Bridge-2.0.3-beta.2.patch --repo MentallyQuill/Kallamo-Companion
    ```
 
 Contract changes are additive within `/api/v1`. Deprecated routes remain for one companion release cycle. Attachments, review actions, full area editors, multi-device sessions, WebSocket transport, and native wrapping remain later phases.

@@ -68,6 +68,16 @@ test('pair once on the serving address and manage just this browser', async ({ p
   await expect(panel.locator('input, select')).toHaveCount(0);
   await expect(panel).not.toContainText(new URL(base).hostname);
   await expect(panel.getByText('connected', { exact: true })).toBeVisible();
+  const diagnosticsToggle = panel.getByRole('switch', { name: 'Reply diagnostics' });
+  await expect(diagnosticsToggle).toHaveAttribute('aria-checked', 'false');
+  await diagnosticsToggle.click();
+  await expect(diagnosticsToggle).toHaveAttribute('aria-checked', 'true');
+  await panel.getByRole('button', { name: 'Close connection settings' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Connection' }).click();
+  await expect(panel.getByRole('switch', { name: 'Reply diagnostics' })).toHaveAttribute('aria-checked', 'true');
+  await panel.getByRole('switch', { name: 'Reply diagnostics' }).click();
+  await expect(panel.getByRole('switch', { name: 'Reply diagnostics' })).toHaveAttribute('aria-checked', 'false');
   await expect(panel.getByText('Android phone')).toBeVisible();
   await expect(panel.getByText('“Quotes”')).toHaveCSS('color', 'rgb(211, 129, 0)');
   await expect(panel.getByText('Other paired devices')).toBeInViewport({ ratio: 1 });
