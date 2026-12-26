@@ -1,7 +1,7 @@
-<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.8"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
+<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.9"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.8"><b>Get the source patch</b></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.9"><b>Get the source patch</b></a>
   &nbsp;·&nbsp;
   <a href="#connect-your-phone">Setup</a>
   &nbsp;·&nbsp;
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.8"><img src="https://img.shields.io/badge/source_patch-beta_8-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 8" /></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.9"><img src="https://img.shields.io/badge/source_patch-beta_9-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 9" /></a>
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
@@ -20,19 +20,16 @@
 
 The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
 
-## What’s new in beta.8
+## What’s new in beta.9
 
-- **All five remaining workspaces unlocked on mobile.** Added mobile-optimized views and desktop bridge adapters for **Writing**, **Worldbuild**, **Memory**, **Files**, and **Configuration**, with capability-gated fallback for older bridges and live SSE synchronization.
-  - **Writing:** Fluid Read Mode (with a Dark Reader / Chapter Paper toggle), explicit Edit Mode with formatting helpers, Chapter & Folder drawer, inline pending AI suggestion accept/reject, tappable Worldbuild entity links, and Notes, Analyses, Directives, and Word Goal sheets.
-  - **Worldbuild:** Searchable Field Guide with type filters, capped-indent Location Tree, Entity Detail sheets with tap-to-reveal spoilers, AI policy switcher, Connections/Inventory/Knowledge tabs, Calendar timeline, Facts CRUD, and a step-through **Review Queue** linked directly from the Roleplay Scene panel.
-  - **Memory:** Always-on token budget bar, mode filters (`Always on`, `Searchable`, `History`), instant enable/disable toggles, Note Editor, Searchable File Chunk Inspector, Archived Summary Recap & Transcript viewer, and a **Recall Test** sheet.
-  - **Files:** Grid/List workspace gallery with full category filters (including Audio), phone file/photo **Upload** with optional Memory indexing, pin/download/delete actions, and mobile previewing over signed HTTP `Range` streaming.
-  - **Configuration:** Grouped mobile summary hub with inline Experience Mode switching and focused drill-downs for Profiles & Workflows, Context & Memory, Roleplay & Narrative State (policies, entity creation rules, pending approvals), Writing Desk, and Workspace Appearance.
-- **Redesigned top-anchored workspace switcher.** Tapping the workspace header now opens a clean vertical dropdown right under the header bar listing `Chat`, `Roleplay`, `Writing`, `Worldbuild`, `Memory`, `Files`, and `Configuration` using Kallamo’s bespoke desktop workspace icons.
+- **Install as a full-screen mobile app (Brave, Chromium, Firefox, Safari).** Upgraded the web app manifest with separate `any` and `maskable` adaptive icons, matched the standalone status bar theme to Kallamo’s dark `#011419` header, added mobile web-app meta tags and service-worker `skipWaiting()`, and built in-app install controls:
+  - **Brave & Chrome/Chromium:** Captures `beforeinstallprompt` and offers a 1-tap **Install** banner on Workspaces plus an **App shortcut** section inside Companion Settings.
+  - **Firefox & Safari:** Detects the browser and displays tailored home-screen install instructions (and clearly explains when plain HTTP is preventing standalone app mode).
+- **Includes everything from beta.8:** Mobile workspaces for **Writing**, **Worldbuild**, **Memory**, **Files**, and **Configuration**, plus the top-anchored workspace switcher with Kallamo’s bespoke desktop icons.
 
 ## Install from official Kallamo source
 
-**Use the [beta.8 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.8.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
+**Use the [beta.9 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.9.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
 
 This is a source build. It uses Kallamo’s normal data profile, so **back up your library first**. Use Git, Node.js 24 and npm 11. Start in an empty parent directory. If you already have Companion, use its current main checkout alongside the fresh Kallamo source and skip the first command.
 
@@ -46,7 +43,7 @@ Stop if verification fails. The verifier checks the [checksum](patches/SHA256SUM
 
 ```sh
 cd kallamo-source
-git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.8.patch
+git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.9.patch
 git diff --cached --stat
 git diff --cached
 ```
@@ -59,7 +56,7 @@ npm --prefix companion ci
 npm start
 ```
 
-Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.8 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.8) includes the standalone patch and checksum file. Never stack patches.
+Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.9 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.9) includes the standalone patch and checksum file. Never stack patches.
 
 ## A turn in The Drowned Bell
 
@@ -102,6 +99,10 @@ Build the patched official Kallamo source first. Then open **Settings → About 
 4. **Pair once.** Click **Pair new device** on your PC. Enter the code on your phone within five minutes and tap **Pair and connect**. Bookmark the page for next time.
 
 Use trusted Wi-Fi or Tailscale. Plain HTTP doesn’t encrypt your traffic. Never forward the bridge port through your router.
+
+### Install as a full-screen mobile app (no address bar)
+
+Brave, Chrome, and Firefox require **HTTPS** to install a web app without the browser address bar. With Tailscale running on your PC, run `tailscale serve --bg 47343` to expose Companion privately over HTTPS at `https://<your-pc>.<tailnet>.ts.net`, open that HTTPS address on your phone, pair once, and tap **Install** (or `⋮` → **Install** in Firefox).
 
 For a first session, open an included roleplay example or import a copy of your library. Set up a model in the desktop app before asking for a reply. Advanced structural tools (Entity Templates, print page setup/PDF pagination, bulk merges, and global API/Library settings) stay in desktop Kallamo.
 
