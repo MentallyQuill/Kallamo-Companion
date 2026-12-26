@@ -65,6 +65,14 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
 
 <table>
   <tr>
+    <td width="50%"><a href="docs/assets/areas.webp"><img src="docs/assets/areas.webp" width="100%" alt="The Drowned Bell workspace menu with Roleplay selected and six other areas available." /></a></td>
+    <td width="50%">
+      <b>Switch areas in the same story</b>
+      <p>Tap the story title to open this menu. Move between Chat and Roleplay, or open Writing to read and edit a chapter.</p>
+      <p>Review proposed changes in Worldbuild, check saved details in Memory, or open a document in Files. Configuration holds the settings for this workspace.</p>
+    </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="docs/assets/workspaces.webp"><img src="docs/assets/workspaces.webp" width="100%" alt="The workspace list shows The Drowned Bell with its location, the Sunken Abbey, and a Continue button." /></a>
       <p><b>Find your story</b><br />Search by title or location. Try “abbey” to find this story, or tap <b>Continue</b> to return to your latest one.</p>
@@ -76,12 +84,12 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/assets/scene.webp"><img src="docs/assets/scene.webp" width="100%" alt="The Scene panel lists three characters and records that the brass key passed to Mira’s reflection on turn 42." /></a>
+      <a href="docs/assets/scene.webp"><img src="docs/assets/scene.webp" width="100%" alt="The Scene panel shows the Sunken Abbey, three characters and inventory changes from turn 42." /></a>
       <p><b>Check the scene</b><br />Switch players, change locations or adjust who’s present. Open a turn to see what changed, right down to who has the key.</p>
     </td>
     <td width="50%" valign="top">
-      <a href="docs/assets/connection.webp"><img src="docs/assets/connection.webp" width="100%" alt="Mira’s phone is connected. The panel shows desktop appearance settings and a Disconnect button." /></a>
-      <p><b>Your connection</b><br />Tap the gear to check your settings or disconnect a shared phone.</p>
+      <a href="docs/assets/connection.webp"><img src="docs/assets/connection.webp" width="100%" alt="Connection settings show the app shortcut, reply details and desktop font choices." /></a>
+      <p><b>Set up your phone</b><br />Tap the gear to find the app shortcut, show reply details or change the reading font.</p>
     </td>
   </tr>
 </table>
@@ -90,7 +98,7 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
 
 Build the patched official Kallamo source first. Then open **Settings → About → Kallamo Companion** in that app to configure and pair your phone.
 
-<img src="docs/assets/pairing.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code and lets you name the device." />
+<img src="docs/assets/pairing.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code from desktop Kallamo." />
 
 1. **On your PC**, open the patched Kallamo app. Go to **Settings → About → Kallamo Companion**.
 2. **Choose your connection.** Enter your PC’s Wi-Fi or Tailscale IP address under **LAN / Tailscale bind address**. Keep port `47343`, click **Save bind**, then turn on **Enable Companion bridge**.
