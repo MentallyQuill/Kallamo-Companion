@@ -8,6 +8,9 @@ import '@fontsource-variable/merriweather/wght-italic.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght-italic.css';
 import './design/tokens.css';
+import { initInstallPromptCapture } from './lib/install-prompt';
+
+initInstallPromptCapture();
 
 createRoot(document.getElementById('root')!).render(<App />);
 

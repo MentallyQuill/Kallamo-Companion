@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight, SlidersHorizontal, KeyRound, LayoutTemplate, MonitorSmartphone, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Download, SlidersHorizontal, KeyRound, LayoutTemplate, MonitorSmartphone, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
 import type { createCompanionClient } from '../../lib/api-client';
 import { useDiagnosticsPreference, writeDiagnosticsPreference } from '../../lib/diagnostics-preference';
+import { installGuide, useInstallPrompt } from '../../lib/install-prompt';
 import { validHexColor } from '../../lib/theme';
 
 type Device = { deviceId: string; name: string; createdAt: string; lastUsedAt?: string; revokedAt?: string };
@@ -53,6 +54,8 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
   onRevoke: () => void;
 }) {
   const diagnosticsEnabled = useDiagnosticsPreference();
+  const installState = useInstallPrompt();
+  const guide = installGuide(installState);
   const [devices, setDevices] = useState<Device[]>([]);
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
@@ -128,6 +131,31 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
         </div>
         {message && <p role="status" className="mt-2 text-xs text-status-success">{message}</p>}
         {error && <p role="alert" className="mt-2 text-xs text-status-danger">{error}</p>}
+      </section>
+      <section aria-label="Install app">
+        <h3 className="eyebrow mb-2">App shortcut</h3>
+        <div className="card-surface px-3 py-2.5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-control bg-accent/10 text-accent" aria-hidden="true">
+              {installState.isStandalone || installState.installed ? <CheckCircle2 size={17} /> : <Download size={17} />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">{guide.title}</div>
+              <p className="mt-1 text-xs leading-relaxed text-text-muted">{guide.detail}</p>
+              {installState.canPrompt && (
+                <button
+                  type="button"
+                  disabled={installState.installing}
+                  onClick={() => void installState.install()}
+                  className="mt-2.5 inline-flex min-h-11 items-center gap-2 rounded-control bg-accent px-4 text-xs font-semibold text-on-accent disabled:opacity-50"
+                >
+                  <Download size={15} aria-hidden="true" />
+                  {installState.installing ? 'Installing…' : 'Install app'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       </section>
       <section aria-label="Reply details setting">
         <h3 className="eyebrow mb-2">Conversation</h3>

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ChevronRight, Drama, MapPin, MessageSquare, MessagesSquare, Pin, Search, Settings, X } from 'lucide-react';
+import { ArrowRight, ChevronRight, Download, Drama, MapPin, MessageSquare, MessagesSquare, Pin, Search, Settings, X } from 'lucide-react';
 import { MediaImage } from '../../components/MediaImage';
 import type { createCompanionClient } from '../../lib/api-client';
+import { useInstallPrompt } from '../../lib/install-prompt';
 import { useVisibleViewport } from '../../lib/use-visible-viewport';
 import { ContourCover } from './ContourCover';
 
@@ -94,6 +95,11 @@ export function WorkspacePicker({ workspaces = [], error, loading = false, onSel
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'Recent' | 'Name'>('Recent');
   const [now, setNow] = useState(Date.now);
+  const installState = useInstallPrompt();
+  const [installDismissed, setInstallDismissed] = useState(() => {
+    try { return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('kallamo.install.dismissed') === '1'; }
+    catch { return false; }
+  });
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60000);
     return () => clearInterval(timer);
@@ -144,6 +150,27 @@ export function WorkspacePicker({ workspaces = [], error, loading = false, onSel
     </header>
     <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="mx-auto max-w-3xl px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {installState.canPrompt && !installDismissed && (
+          <div className="mb-3 flex items-center gap-2.5 rounded-card border border-accent/35 bg-accent/10 px-3 py-2 text-xs">
+            <Download size={16} aria-hidden="true" className="shrink-0 text-accent" />
+            <span className="min-w-0 flex-1 text-text-primary">Install Companion to open full-screen without the browser bar.</span>
+            <button
+              type="button"
+              disabled={installState.installing}
+              onClick={() => void installState.install()}
+              className="min-h-10 shrink-0 rounded-control bg-accent px-3 font-semibold text-on-accent"
+            >Install</button>
+            <button
+              type="button"
+              aria-label="Dismiss install banner"
+              onClick={() => {
+                setInstallDismissed(true);
+                try { sessionStorage.setItem('kallamo.install.dismissed', '1'); } catch { /* ignore */ }
+              }}
+              className="grid size-10 shrink-0 place-items-center text-text-muted"
+            ><X size={16} /></button>
+          </div>
+        )}
         {error && <div role="alert" className="mb-3 rounded-control border border-status-warning/40 bg-status-warning/10 p-3 text-sm text-text-secondary">
           <p>{error.code === 'session_conflict' ? 'A newer session is available. Reload it before selecting another workspace.' : error.message || 'Workspaces could not be loaded.'}</p>
           {onRetry && <button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-control px-3 text-accent">Reload workspaces</button>}

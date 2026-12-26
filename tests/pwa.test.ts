@@ -8,6 +8,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MediaImage, mediaFallbackText } from '../src/components/MediaImage';
 import { SceneSheet } from '../src/features/roleplay/SceneSheet';
+import { detectBrowser, installGuide } from '../src/lib/install-prompt';
 import { precacheServiceWorker } from '../scripts/precache-service-worker.mjs';
 
 describe('Companion PWA foundation', () => {
@@ -17,13 +18,36 @@ describe('Companion PWA foundation', () => {
     expect(css).toContain('--theme-surface-canvas: #011419');
   });
 
-  test('provides an installable app-shell manifest and static-only service worker', () => {
+  test('provides an installable app-shell manifest, mobile meta tags, and static-only service worker', () => {
     const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
     expect(manifest.name).toBe('Kallamo Companion');
     expect(manifest.display).toBe('standalone');
+    expect(manifest.display_override).toContain('standalone');
+    const purposes = manifest.icons.map((icon: any) => `${icon.sizes}:${icon.purpose}`);
+    expect(purposes).toEqual(expect.arrayContaining(['192x192:any', '192x192:maskable', '512x512:any', '512x512:maskable']));
+    const html = readFileSync('index.html', 'utf8');
+    expect(html).toContain('name="mobile-web-app-capable" content="yes"');
+    expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"');
+    expect(html).toContain('rel="apple-touch-icon"');
     const worker = readFileSync('public/sw.js', 'utf8');
     expect(worker).toContain('app shell');
+    expect(worker).toContain('skipWaiting()');
     expect(worker).not.toContain('network-first API placeholder');
+  });
+
+  test('provides browser-aware standalone install guidance for Brave, Chromium, Firefox, and HTTP', () => {
+    expect(detectBrowser('Mozilla/5.0 (Android 14; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0')).toBe('firefox');
+    expect(detectBrowser('Mozilla/5.0 Chrome/130.0.0.0 Mobile Safari/537.36', true)).toBe('brave');
+    expect(detectBrowser('Mozilla/5.0 Chrome/130.0.0.0 Mobile Safari/537.36', false)).toBe('chromium');
+
+    expect(installGuide({ isStandalone: true, isSecureContext: true, browser: 'brave', canPrompt: false, installed: false }).title)
+      .toContain('Installed');
+    expect(installGuide({ isStandalone: false, isSecureContext: false, browser: 'brave', canPrompt: false, installed: false }).detail)
+      .toContain('HTTPS');
+    expect(installGuide({ isStandalone: false, isSecureContext: true, browser: 'firefox', canPrompt: false, installed: false }).detail)
+      .toContain('Firefox');
+    expect(installGuide({ isStandalone: false, isSecureContext: true, browser: 'brave', canPrompt: true, installed: false }).title)
+      .toContain('Install');
   });
 
   test('renders signed media with designed fallbacks', () => {
