@@ -6,7 +6,7 @@ test.use({
 });
 
 test('pair once on the serving address and manage just this browser', async ({ page }) => {
-  const base = process.env.COMPANION_URL || 'http://localhost:5173';
+  const base = process.env.COMPANION_URL || 'http://127.0.0.1:4173';
   const origins = new Set<string>();
   const pairings: object[] = [];
   const sessionAuth: string[] = [];

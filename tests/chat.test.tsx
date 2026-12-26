@@ -304,19 +304,21 @@ describe('Companion chat', () => {
     expect(isGeneratingStream({ state: 'overflow' })).toBe(true);
   });
 
-  test('moveMessages reloads both threads and stores the new revision', async () => {
+  test('moveMessages invalidates hidden history, reloads visible history and stores the new revision', async () => {
     const client = {
       listMessages: vi.fn().mockResolvedValue({ items: [], hasMore: false, messageRevision: 5 }),
       moveMessages: vi.fn().mockResolvedValue({ success: true, revision: 5 }),
     };
     const store = new ChatMessageStore({ client, workspaceId: 'w1', thread: 'roleplay' });
+    store.threadCache.set('chat', {items:[{id:'old'}]});
     const result = await store.moveMessages({ messageIds: ['m1'], toThread: 'chat', expectedRevision: 4 });
     expect(result.revision).toBe(5);
     expect(client.moveMessages).toHaveBeenCalledWith('w1', expect.objectContaining({
       messageIds: ['m1'], toThread: 'chat', expectedRevision: 4,
     }));
     expect(client.listMessages).toHaveBeenCalledWith('w1', { thread: 'roleplay' });
-    expect(client.listMessages).toHaveBeenCalledWith('w1', { thread: 'chat' });
+    expect(client.listMessages).toHaveBeenCalledTimes(1);
+    expect(store.threadCache.has('chat')).toBe(false);
     expect(store.messageRevision).toBe(5);
   });
 
@@ -395,4 +397,32 @@ describe('Companion chat', () => {
     }));
     expect(html).not.toContain('Diagnostics');
   });
+});
+
+test('older reloads cannot overwrite newer content or authorize stale changes', async () => {
+  const first = Promise.withResolvers<any>();
+  const client = { listMessages: vi.fn().mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce({items:[{id:'new'}],messageRevision:9}) };
+  const store = new ChatMessageStore({client,workspaceId:'w1'});
+  const late = store.reloadThread('roleplay');
+  await store.load();
+  first.resolve({items:[{id:'old'}],messageRevision:8});
+  await late;
+  expect(store.messages).toEqual([{id:'new'}]);
+  expect(store.messageRevision).toBe(9);
+});
+
+test('foreground refresh retains loaded history and reconciles a removed message', async () => {
+  const page = {items:[{id:'b'}],hasMore:true,nextCursor:'b',messageRevision:1};
+  const client = { listMessages:vi.fn().mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({items:[{id:'a'}],messageRevision:1})
+    .mockResolvedValueOnce(page).mockResolvedValueOnce({items:[{id:'b'}],messageRevision:2}) };
+  const store = new ChatMessageStore({client,workspaceId:'w1'});
+  await store.load();
+  await store.loadOlder();
+  await store.reloadThread('roleplay');
+  expect(store.messages.map(m=>m.id)).toEqual(['a','b']);
+  expect(store.hasMore).toBe(false);
+  await store.load();
+  expect(store.messages.map(m=>m.id)).toEqual(['b']);
 });

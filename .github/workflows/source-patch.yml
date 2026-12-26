@@ -1,0 +1,71 @@
+name: Source patch
+
+on:
+  push:
+    paths:
+      - 'patches/**'
+      - '.github/workflows/source-patch.yml'
+  pull_request:
+    paths:
+      - 'patches/**'
+      - '.github/workflows/source-patch.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attest
+        required: true
+        default: companion-v2.0.3-beta.2
+
+permissions:
+  contents: read
+  attestations: write
+  id-token: write
+
+jobs:
+  verify-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Companion source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - name: Clone official Kallamo v2.0.3
+        run: |
+          git clone --depth 1 --branch v2.0.3 https://github.com/Kallamo/Kallamo.git kallamo
+          test "$(git -C kallamo rev-parse HEAD)" = "5bf4f66fa11f0a80458a407d224604f9e70e4d8c"
+      - name: Check and apply the source patch
+        run: |
+          git -C kallamo apply --check ../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+          git -C kallamo apply --index ../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+          git -C kallamo diff --cached --check
+      - name: Test patched Kallamo
+        run: |
+          npm --prefix kallamo ci
+          npm --prefix kallamo/companion ci
+          npm --prefix kallamo run test -- tests/companion tests/renderer/companion-session.test.ts
+          npm --prefix kallamo/companion test
+      - name: Build patched Kallamo
+        run: npm --prefix kallamo run build
+
+  attest-release:
+    if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+    needs: verify-patch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - name: Attest the patch and checksum
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be
+        with:
+          subject-path: |
+            patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+            patches/SHA256SUMS.txt

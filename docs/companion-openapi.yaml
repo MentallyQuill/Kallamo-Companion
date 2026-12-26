@@ -1,0 +1,527 @@
+openapi: 3.1.0
+info:
+  title: Kallamo Companion API
+  version: 1.0.0
+  x-api-version: v1
+  description: Versioned local bridge contract for the Kallamo Companion PWA.
+servers:
+  - url: /
+paths:
+  /api/v1/health:
+    get:
+      summary: Bridge liveness and versions
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/capabilities:
+    get:
+      summary: Supported companion capabilities
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/preferences:
+    get:
+      summary: Safe interface preferences for visual parity
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/session:
+    get:
+      summary: Current shared session
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      summary: Activate workspace, area, and thread
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SessionInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/pair:
+    post:
+      summary: Exchange a one-time pairing code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PairInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/devices:
+    get:
+      summary: List paired devices without token material
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/devices/{deviceId}/rotate:
+    post:
+      summary: Rotate a device token
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/devices/{deviceId}:
+    delete:
+      summary: Revoke a device
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces:
+    get:
+      summary: List workspace summaries
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}:
+    get:
+      summary: Workspace detail
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/experience-mode:
+    post:
+      summary: Set Standard or Roleplay experience mode
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExperienceModeInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/targets:
+    get:
+      summary: Active AI profiles and workflows
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/messages:
+    get:
+      summary: Paginated chat or Roleplay messages
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/Thread'
+        - $ref: '#/components/parameters/Before'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      summary: Send, edit, or regenerate a message
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageInput' }
+      responses:
+        '202': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/workspaces/{workspaceId}/messages/{messageId}/delete:
+    post:
+      summary: Permanently delete one message
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageCommandInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/MessageConflict' }
+  /api/v1/workspaces/{workspaceId}/messages/{messageId}/revert:
+    post:
+      summary: Delete every later message in the selected conversation
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageCommandInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/MessageConflict' }
+  /api/v1/workspaces/{workspaceId}/messages/move:
+    post:
+      summary: Move messages between Chat and Roleplay
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MoveMessagesInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/MessageConflict' }
+  /api/v1/workspaces/{workspaceId}/messages/move/plan:
+    post:
+      summary: Preview a conversation move without changing messages
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MovePlanInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/messages/{messageId}:
+    patch:
+      summary: Edit content, toggle context exclusion, or switch an alternative
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MessageId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateMessageInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/MessageConflict' }
+  /api/v1/workspaces/{workspaceId}/messages/{messageId}/diagnostics:
+    get:
+      summary: Read the full saved diagnostics record for one reply
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/MessageId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/archive:
+    post:
+      summary: Archive selected messages from a conversation
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArchiveInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/runs/{runId}/cancel:
+    post:
+      summary: Cancel a generation run
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/runs/{runId}:
+    get:
+      summary: In-flight or terminal run snapshot
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/status:
+    get:
+      summary: Aggregate generation, narrative, and review status
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: thread
+          in: query
+          required: false
+          schema: { type: string, enum: [chat, roleplay] }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/scene:
+    get:
+      summary: Current scene and cast
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      summary: Propose a scene patch
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScenePatchInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/workspaces/{workspaceId}/characters:
+    get:
+      summary: Search characters and creatures
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: q
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/locations:
+    get:
+      summary: Search locations for the scene location selector
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - name: q
+          in: query
+          schema: { type: string }
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/turns:
+    get:
+      summary: Paginated recent turns and changes
+      description: The first page of a multi-page history also returns recent with up to five changed turns and an independent cursor.
+      parameters:
+        - name: changesOnly
+          in: query
+          description: Use 1 with the recent cursor to skip turns without changes.
+          schema: { type: string, enum: ['0', '1'] }
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/changes:
+    get:
+      summary: Pending and historical changes
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/events:
+    get:
+      summary: Server-sent event stream
+      responses:
+        '200':
+          description: SSE event stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+  /api/v1/media/{mediaId}:
+    get:
+      summary: Allowlisted workspace media
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: expires
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: signature
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Media bytes }
+  /api/v1/media/url/{mediaId}:
+    get:
+      summary: Sign a workspace media URL
+      parameters:
+        - name: mediaId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+components:
+  parameters:
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema: { type: string }
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema: { type: string }
+    MessageId:
+      name: messageId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1 }
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: { type: string }
+    Thread:
+      name: thread
+      in: query
+      required: true
+      schema: { type: string, enum: [chat, roleplay] }
+    Before:
+      name: before
+      in: query
+      schema: { type: string }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100 }
+  responses:
+    Ok:
+      description: Successful response
+      content:
+        application/json:
+          schema: { type: object, additionalProperties: true }
+    Conflict:
+      description: Conflict with current resource state
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    MessageConflict:
+      description: The workspace message revision changed; reload and retry
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+  schemas:
+    SessionInput:
+      type: object
+      additionalProperties: true
+      required: [workspaceId, area, thread]
+      properties:
+        workspaceId: { type: string, minLength: 1 }
+        area: { type: string, enum: [chat, roleplay, writing, worldbuild, memory, files, configuration] }
+        thread: { type: string, enum: [chat, roleplay] }
+        expectedRevision: { type: integer, minimum: 0 }
+        idempotencyKey: { type: string }
+    PairInput:
+      type: object
+      additionalProperties: true
+      required: [code]
+      properties:
+        code: { type: string, minLength: 1 }
+        deviceName: { type: string }
+    ExperienceModeInput:
+      type: object
+      additionalProperties: true
+      required: [mode]
+      properties:
+        mode: { type: string, enum: [standard, roleplay] }
+    MessageInput:
+      type: object
+      additionalProperties: true
+      required: [thread, content, targetId]
+      properties:
+        thread: { type: string, enum: [chat, roleplay] }
+        content: { type: string, minLength: 1 }
+        targetId: { type: string, minLength: 1 }
+        historyEdit:
+          type: object
+          additionalProperties: true
+          required: [messageId, content]
+          properties:
+            messageId: { type: string, minLength: 1 }
+            content: { type: string }
+        regenerateMessageId: { type: string }
+        idempotencyKey: { type: string }
+    MessageCommandInput:
+      type: object
+      additionalProperties: true
+      properties:
+        expectedAffectedIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
+        expectedRevision: { type: integer, minimum: 0 }
+        idempotencyKey: { type: string }
+        deleteAttachedFilesFromMemory: { type: boolean }
+    MoveMessagesInput:
+      type: object
+      additionalProperties: true
+      required: [messageIds, toThread]
+      properties:
+        expectedAffectedIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
+        messageIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
+        toThread: { type: string, enum: [chat, roleplay] }
+        rebuildMixed: { type: boolean }
+        profileId: { type: string }
+        expectedRevision: { type: integer, minimum: 0 }
+        idempotencyKey: { type: string }
+    MovePlanInput:
+      type: object
+      additionalProperties: true
+      required: [messageIds, toThread]
+      properties:
+        messageIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
+        toThread: { type: string, enum: [chat, roleplay] }
+    UpdateMessageInput:
+      type: object
+      additionalProperties: true
+      properties:
+        content: { type: string }
+        excluded: { type: boolean }
+        activeIndex: { type: integer, minimum: 0 }
+        messageIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
+        expectedRevision: { type: integer, minimum: 0 }
+        idempotencyKey: { type: string }
+    ArchiveInput:
+      type: object
+      additionalProperties: true
+      required: [thread]
+      properties:
+        thread: { type: string, enum: [chat, roleplay] }
+        messageIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
+        excludedMessageIds: { type: array, items: { type: string, minLength: 1 }, uniqueItems: true }
+        customTitle: { type: string }
+        profileId: { type: string }
+    ScenePatchInput:
+      type: object
+      additionalProperties: true
+      required: [patch]
+      properties:
+        expectedRevision: { type: integer, minimum: 0 }
+        idempotencyKey: { type: string }
+        patch:
+          type: object
+          additionalProperties: true
+          properties:
+            locationId: { type: [string, 'null'] }
+            participantIds: { type: array, items: { type: string }, uniqueItems: true }
+            possibleObserverIds: { type: array, items: { type: string }, uniqueItems: true }
+            nearbyIds: { type: array, items: { type: string }, uniqueItems: true }
+            objectIds: { type: array, items: { type: string }, uniqueItems: true }
+    ErrorEnvelope:
+      type: object
+      additionalProperties: true
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: true
+          required: [code, message, retryable]
+          properties:
+            code: { type: string, minLength: 1 }
+            message: { type: string }
+            retryable: { type: boolean }
+            details: { type: object, additionalProperties: true }
+    EventEnvelope:
+      type: object
+      additionalProperties: true
+      required: [id, epoch, type, workspaceId, revision, timestamp, data]
+      properties:
+        id: { type: string, minLength: 1 }
+        epoch: { type: string, minLength: 1 }
+        type:
+          type: string
+          enum: [session.changed, workspace.changed, preferences.changed, messages.changed, generation.started, generation.progress, generation.token, generation.completed, generation.failed, generation.cancelled, narrative.status, scene.changed, changes.changed, run.error, run.overflow, resync]
+        workspaceId: { type: string, minLength: 1 }
+        runId: { type: string }
+        revision: { type: integer, minimum: 0 }
+        timestamp: { type: string, pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$' }
+        data: { type: object, additionalProperties: true }

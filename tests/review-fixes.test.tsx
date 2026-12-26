@@ -155,8 +155,8 @@ describe('Companion review regressions', () => {
     const store = new SceneStore({ client, workspaceId: 'w1' });
     await store.load();
     expect(store.turns.map(turn => turn.key)).toEqual(['new', 'old']);
-    expect(client.listTurns).toHaveBeenNthCalledWith(2, 'w1', { cursor: 'older', limit: 50 });
-    expect(client.getWorkspaceStatus).toHaveBeenCalledWith('w1', { thread: 'roleplay' });
+    expect(client.listTurns).toHaveBeenNthCalledWith(2, 'w1', { cursor: 'older', limit: 50 }, expect.any(AbortSignal));
+    expect(client.getWorkspaceStatus).toHaveBeenCalledWith('w1', { thread: 'roleplay' }, expect.any(AbortSignal));
   });
 
   test('loads beyond one hundred turn and workspace pages', async () => {
@@ -186,4 +186,15 @@ describe('Companion review regressions', () => {
     const sessionStore = createSessionStore(workspaceClient);
     expect(await sessionStore.listAllWorkspaces()).toHaveLength(101);
   });
+});
+
+test('a desktop selection supersedes an outstanding mobile activation', async () => {
+  const gate = Promise.withResolvers();
+  const store = createSessionStore({activateSession:()=>gate.promise});
+  const selecting = store.activateWorkspace('w1','chat','chat');
+  const current = {workspaceId:'w2',area:'roleplay',thread:'roleplay',revision:9};
+  store.handleSessionEvent({type:'session.changed',data:current});
+  gate.resolve({workspaceId:'w1',area:'chat',thread:'chat',revision:8});
+  expect((await selecting).error.code).toBe('session_conflict');
+  expect(store.session).toEqual(current);
 });

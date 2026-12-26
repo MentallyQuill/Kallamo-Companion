@@ -10,7 +10,7 @@ import { ConnectionScreen } from '../src/features/connection/ConnectionScreen';
 
 describe('Companion connection and workspaces', () => {
   test.each([
-    ['http://10.0.0.126:47343/', '10.0.0.126', '47343', 'http'],
+    ['http://10.0.0.20:47343/', '10.0.0.20', '47343', 'http'],
     ['http://[fd7a::1]:8788/', 'fd7a::1', '8788', 'http'],
     ['https://desktop.example.ts.net/', 'desktop.example.ts.net', '443', 'https'],
     ['http://192.168.1.9/', '192.168.1.9', '80', 'http'],

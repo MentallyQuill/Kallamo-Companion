@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 // @ts-nocheck
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -66,11 +67,21 @@ describe('Companion PWA foundation', () => {
       writeFileSync(join(dist, 'assets', 'index-HASH.js'), 'app');
       writeFileSync(join(dist, 'assets', 'index-HASH.css'), 'css');
       writeFileSync(join(dist, 'sw.js'), readFileSync('public/sw.js', 'utf8'));
+      writeFileSync(join(dist, 'assets', 'inter-greek-wght-normal-HASH.woff2'), 'greek');
       const shell = precacheServiceWorker(dist);
       const worker = readFileSync(join(dist, 'sw.js'), 'utf8');
       expect(shell).toEqual(expect.arrayContaining(['/assets/index-HASH.js', '/assets/index-HASH.css']));
       expect(worker).toContain('/assets/index-HASH.js');
       expect(worker).toContain('/assets/index-HASH.css');
+      expect(shell.some(asset => asset.endsWith('.woff2') || asset.endsWith('.gz'))).toBe(false);
+      for (const [ext, content] of [['js','app'],['css','css']]) {
+        expect(gunzipSync(readFileSync(join(dist,'assets','index-HASH.'+ext+'.gz'))).toString()).toBe(content);
+      }
+      writeFileSync(join(dist, 'index.html'), 'changed');
+      precacheServiceWorker(dist);
+      const updated = readFileSync(join(dist, 'sw.js'), 'utf8');
+      expect(updated.match(/const CACHE = .*/)?.[0]).not.toBe(worker.match(/const CACHE = .*/)?.[0]);
+      expect(updated).not.toContain('.gz');
     } finally {
       rmSync(dist, { recursive: true, force: true });
     }

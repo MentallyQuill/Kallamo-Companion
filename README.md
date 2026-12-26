@@ -1,53 +1,133 @@
-# Kallamo Companion
+<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
 
-Browser-based companion PWA for the Kallamo desktop application. Kallamo remains the owner of workspaces, SQLite, AI profiles, model calls, and Narrative State.
+<p align="center">
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><b>Get the source patch</b></a>
+  &nbsp;·&nbsp;
+  <a href="#connect-your-phone">Setup</a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Kallamo/Kallamo">Kallamo</a>
+  &nbsp;·&nbsp;
+  <a href="https://discord.com/invite/CE4C9JRS9H">Discord</a>
+</p>
 
-## Setup
+<p align="center">
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><img src="https://img.shields.io/badge/source_patch-beta_2-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 2" /></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
+</p>
 
-```bash
-npm install
-npm run contract:sync
-npm run dev
+**Companion lets you chat and roleplay in [Kallamo](https://github.com/Kallamo/Kallamo) from your phone’s browser.** Open a story, take your next turn, and see what changed while your PC runs Kallamo and talks to the AI model you chose.
+
+The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
+
+> **Security-conscious installation:** Clone official Kallamo `v2.0.3`, download and verify the companion source patch, review the staged diff, and build locally. The patch contains only the bridge integration and Companion browser source, not another Kallamo source tree.
+
+## Install from official Kallamo source
+
+Source installation is the primary option for developers and security-conscious users. The [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2) contains the patch and its SHA-256 checksum. GitHub's signed release attestation lets you verify the download before applying it.
+
+The official upstream source is **[Kallamo/Kallamo](https://github.com/Kallamo/Kallamo)**. Clone that repository and apply the patch there.
+
+| Official Kallamo | Companion | Patch | Status |
+| --- | --- | --- | --- |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.2.patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch) | Published prerelease |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.4.patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.4.patch) | Available on main |
+| Next official release | Pending | Awaiting compatibility testing | Not yet published |
+
+```sh
+gh repo clone Kallamo/Kallamo kallamo-source
+cd kallamo-source
+git switch --detach v2.0.3
+gh release download companion-v2.0.3-beta.2 --repo MentallyQuill/Kallamo-Companion --pattern 'Kallamo-Companion-Bridge-2.0.3-beta.2.patch'
+gh release verify-asset companion-v2.0.3-beta.2 Kallamo-Companion-Bridge-2.0.3-beta.2.patch --repo MentallyQuill/Kallamo-Companion
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+git diff --cached
 ```
 
-The Vite server proxies `/api` to `127.0.0.1:47343`. Enable **Settings → About → Kallamo Companion → Enable Companion bridge** in desktop Kallamo, then use **Pair new device** and enter the code in this app.
+Review the diff, then run `npm ci`, `npm --prefix companion ci`, and `npm run build`. The [complete source-installation guide](docs/source-installation.md) includes tests, pairing, rollback, and security notes. The patch uses Kallamo's normal data profile, so back up your library or use a disposable profile for the first test.
 
-## LAN and Tailscale
+## A turn in The Drowned Bell
 
-The bridge binds to loopback by default. Set the desired LAN or Tailscale bind address in Kallamo's Companion settings. Use Tailscale Serve or another HTTPS endpoint for installable PWA behavior.
+Three adventurers wade into a flooded abbey. Four faces look up from the water. Your reflection holds a brass key. Your hand is empty.
 
-Open `http://<kallamo-host-lan-or-tailscale-ip>:47343` on the phone and enter the pairing code. Tap the pencil to change the suggested device name if needed. Companion uses the browser address automatically. A different host, port or protocol has its own pairing, so bookmark the address you use most often.
+*Tap a screenshot to see this sample adventure up close.*
 
-Once paired, tap the settings gear to see connection status, paired devices and appearance settings from desktop Kallamo. **Rotate key** replaces this browser's access key. **Disconnect** revokes access and requires a new code to reconnect. Manage other devices in desktop Kallamo.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/workspaces.webp"><img src="docs/assets/workspaces.webp" width="100%" alt="The workspace list shows The Drowned Bell with its location, the Sunken Abbey, and a Continue button." /></a>
+      <p><b>Find your story</b><br />Search by title or location. Try “abbey” to find this story, or tap <b>Continue</b> to return to your latest one.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/roleplay.webp"><img src="docs/assets/roleplay.webp" width="100%" alt="Bram warns the party to count their reflections. The player types, “I ask the fourth one its name.”" /></a>
+      <p><b>Take your turn</b><br />Send a message, edit what you wrote, or regenerate the latest reply. Your desktop font and dialogue colors carry over.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/assets/scene.webp"><img src="docs/assets/scene.webp" width="100%" alt="The Scene panel lists three characters and records that the brass key passed to Mira’s reflection on turn 42." /></a>
+      <p><b>Check the scene</b><br />See who’s present, change locations, or add a character. Open a turn to see what changed, right down to who has the key.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/assets/connection.webp"><img src="docs/assets/connection.webp" width="100%" alt="Mira’s phone is connected. The panel shows desktop appearance settings and a Disconnect button." /></a>
+      <p><b>Your connection</b><br />Tap the gear to check your settings or disconnect a shared phone.</p>
+    </td>
+  </tr>
+</table>
 
-## Workspaces
+## Connect your phone
 
-**Recent** shows the last updated workspace once at the top. **Name** switches to an alphabetical list. Desktop pins come first in the list. Search matches titles, workspace IDs and current scene locations. A Roleplay workspace opens its story thread, and a Standard workspace opens Chat.
+Build the patched official Kallamo source first. Then open **Settings → About → Kallamo Companion** in that app to configure and pair your phone.
 
-The list uses the current location artwork when available, then the workspace cover, then Kallamo’s title-based contour pattern. Message counts include both threads, matching the desktop dashboard.
+<img src="docs/assets/pairing.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code and lets you name the device." />
 
-## Mobile chat
+1. **On your PC**, open the patched Kallamo app. Go to **Settings → About → Kallamo Companion**.
+2. **Choose your connection.** Enter your PC’s Wi-Fi or Tailscale IP address under **LAN / Tailscale bind address**. Keep port `47343`, click **Save bind**, then turn on **Enable Companion bridge**.
+3. **On your phone**, join the same Wi-Fi or Tailscale network. Open the address in your browser. For example, if your PC’s address is `192.168.1.25`, open `http://192.168.1.25:47343/`.
+4. **Pair once.** Click **Pair new device** on your PC. Enter the code on your phone within five minutes and tap **Pair and connect**. Bookmark the page for next time.
 
-Tap the workspace title to switch areas or change experience mode. **Scene** opens the scene and changes panel. The message history scrolls separately from the composer, which follows the visible viewport as browser controls and the keyboard move.
+Use trusted Wi-Fi or Tailscale. Plain HTTP doesn’t encrypt your traffic. Never forward the bridge port through your router.
 
-The Roleplay sidebar shows the current location, cast and five recent entries with changes. Tap the status row for individual processing stages, or a turn to inspect its changes. **All turns** includes turns without changes. **Add** searches names and aliases. Each character’s **…** menu changes presence or removes them from the scene.
+For a first session, open an included roleplay example or import a copy of your library. Set up a model in the desktop app before asking for a reply. The full Writing Desk, Worldbuild and Memory editors are on desktop.
 
-Desktop appearance settings control chat fonts, size, accent, blur, document or bubble layout, dialogue markers and color, code theme and line numbers. Workspace settings control message opacity. Companion bundles the three desktop font families locally. It refreshes display settings on connection, resynchronization and desktop preference events. The browser does not save a separate theme.
+### If you get stuck
 
-## Verification
+<details>
+<summary><b>Where do I find my PC’s Wi-Fi address?</b></summary>
 
-```bash
-npm test
-npm run typecheck
-npm run build
-npm run contract:check
-npm run test:e2e
-```
+On Windows, open **Settings → Network & internet → Wi-Fi**, open the properties for your connected network and look for **IPv4 address**. The default bridge address, `127.0.0.1`, works only on the PC itself.
 
-The Playwright spec mocks the bridge API and covers pairing, chat, scene inspection, and offline draft preservation. Run it with Chromium installed (`npx playwright install chromium`).
+</details>
 
-The app restores workspace and area routes from browser history. Each tab shares one live event stream between navigation, chat and the scene panel. Reconnects use the latest event ID, and a bridge restart triggers a fresh snapshot. The scene panel loads characters, locations and turn history when opened. The service worker caches the app shell and icons, while `/api/` requests always bypass the cache.
+<details>
+<summary><b>The page won’t open or the code expired</b></summary>
 
-## Expansion
+Check that the PC is awake, the beta is open and the bridge is enabled. Confirm the address and port match what you saved. If Windows asks about firewall access, limit it to your trusted private network.
 
-The API client and event client are transport adapters. A native shell can wrap this PWA without changing workspace or narrative behavior. Writing, Worldbuild, Memory, Files, Configuration, attachments, and review actions remain capability-gated phases.
+Click **Pair new device** for a fresh code. A new code replaces the old one. Changing the address, port or browser requires pairing again.
+
+</details>
+
+<details>
+<summary><b>What can a paired phone access?</b></summary>
+
+A paired browser can read and edit beta workspaces and make requests through your configured model. Provider keys stay on the PC. Your browser saves a device token and may cache workspace summaries.
+
+If you lose a device, open **Paired devices** in the desktop Companion settings and click **Revoke**.
+
+</details>
+
+## Community
+
+Join the [Kallamo Discord](https://discord.com/invite/CE4C9JRS9H) or [report a Companion issue](https://github.com/MentallyQuill/Kallamo-Companion/issues). When reporting a problem, include your phone, browser and beta version. Leave out private stories, addresses and pairing codes.
+
+## For developers
+
+This repository contains the browser app and the reviewed source patch. The [source-installation guide](docs/source-installation.md) is the primary developer path. Official Kallamo source comes from [Kallamo/Kallamo](https://github.com/Kallamo/Kallamo); no separate Kallamo fork is required.
+
+[Build and test Companion](docs/development.md) · [Patch contents and checksums](patches/README.md) · [Bridge API](docs/companion-openapi.yaml) · [Release guide](docs/rollout.md)
+
+## License
+
+Companion is an independent community project licensed under the [GNU AGPLv3](LICENSE). Kallamo and its logo belong to the original project’s creator.

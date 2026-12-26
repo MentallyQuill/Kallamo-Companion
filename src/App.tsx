@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConnectionScreen } from './features/connection/ConnectionScreen';
 import { WorkspacePicker } from './features/workspaces/WorkspacePicker';
 import { WorkspaceShell } from './features/workspace/WorkspaceShell';
@@ -46,6 +46,7 @@ export default function App() {
     token: connection?.token || '',
   }), [connection]);
   const store = useMemo(() => createSessionStore(client), [client]);
+  const session = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const [snapshotClient, setSnapshotClient] = useState<typeof client | null>(null);
   const sceneStore = useMemo(() => selectedWorkspace ? new SceneStore({ client, workspaceId: selectedWorkspace }) : null, [client, selectedWorkspace]);
   const chatEvents = useRef<ChatEventHandlers | null>(null);
@@ -62,27 +63,37 @@ export default function App() {
   sessionStoreRef.current = store;
   clientRef.current = client;
 
-  const refreshSessionAndWorkspaces = useCallback(async () => {
-    let result: any;
-    try {
-      result = await store.connect();
-    } catch (error) {
-      if (sessionStoreRef.current !== store) return null;
-      throw error;
+  const libraryRequest = useRef<AbortController | null>(null);
+  const refreshSessionAndWorkspaces = useCallback(async (includeLibrary = true) => {
+    if (includeLibrary) {
+      libraryRequest.current?.abort();
+      const request = new AbortController();
+      libraryRequest.current = request;
+      setWorkspacesLoading(true);
+      setWorkspaceError(null);
+      const current = () => !request.signal.aborted && sessionStoreRef.current === store;
+      void store.listAllWorkspaces(page => {
+        if (current()) setWorkspaces(page);
+      }, request.signal).then(items => {
+        if (current()) writeWorkspaceCache(client.baseUrl, items);
+      }).catch(error => {
+        if (current() && !handleUnauthorized(error)) setWorkspaceError(error);
+      }).finally(() => { if (current()) setWorkspacesLoading(false); });
     }
-    if (sessionStoreRef.current !== store) return null;
-    setWorkspaces(result.workspaces);
-    try { writeWorkspaceCache(client.baseUrl, result.workspaces); } catch { /* storage is optional */ }
-    setWorkspaceError(null);
-    return result;
-  }, [store]);
+    const result = await store.refreshSession();
+    return sessionStoreRef.current === store ? result : null;
+  }, [store, client]);
+
+  useEffect(() => () => libraryRequest.current?.abort(), [store]);
 
   const loadScene = useCallback(async () => {
     const sceneStore = sceneStoreRef.current;
     if (!sceneStore || clientRef.current !== client) return null;
     const version = ++sceneLoadVersionRef.current;
     try {
-      const next = await sceneStore.load();
+      const next = await sceneStore.load(snapshot => {
+        if (version === sceneLoadVersionRef.current) setSceneState(snapshot);
+      });
       if (!next || version !== sceneLoadVersionRef.current) return null;
       setSceneState(next);
       setSceneError(null);
@@ -123,7 +134,8 @@ export default function App() {
       if (route?.kind !== 'workspace' && route?.kind !== 'dashboard' && result.session?.workspaceId) {
         setSelectedWorkspace(result.session.workspaceId);
         setArea(WORKSPACE_AREAS.includes(result.session.area as WorkspaceArea) ? result.session.area as WorkspaceArea : 'roleplay');
-        window.history.replaceState({}, '', workspacePath(result.session.workspaceId, result.session.area));
+        const path = workspacePath(result.session.workspaceId, result.session.area);
+            if (window.location.pathname !== path) window.history.replaceState({}, '', path);
       }
       setSessionReady(true);
     }).catch(error => {
@@ -131,7 +143,7 @@ export default function App() {
       if (handleUnauthorized(error)) return;
       setWorkspaceError(error);
       setSessionReady(true);
-    }).finally(() => { if (active) setWorkspacesLoading(false); });
+    });
     client.getCapabilities().then(value => {
       if (!active) return;
       setCapabilities(value);
@@ -145,7 +157,8 @@ export default function App() {
 
   useEffect(() => {
     if (!connection || snapshotClient !== client || !sessionReady || !selectedWorkspace) return;
-    if (store.session?.workspaceId === selectedWorkspace && store.session?.area === area) return;
+    if (store.session?.workspaceId === selectedWorkspace && store.session?.area === area &&
+        store.session.thread === threadForArea(area, store.session.thread === 'roleplay' ? 'roleplay' : 'chat')) return;
     let active = true;
     const thread = threadForArea(area, store.session?.thread === 'roleplay' ? 'roleplay' : 'chat');
     const version = ++selectionVersionRef.current;
@@ -202,6 +215,40 @@ export default function App() {
     // Group the expensive snapshots, while delivering chat deltas immediately.
     let sceneTimer: ReturnType<typeof setTimeout> | undefined;
     let workspaceTimer: ReturnType<typeof setTimeout> | undefined;
+    const dirty = new Set<string>();
+    let refreshing = false;
+    let disposed = false;
+    const scheduleSummary = (id: string) => {
+      dirty.add(id);
+      if (workspaceTimer || refreshing || disposed) return;
+      workspaceTimer = setTimeout(async () => {
+        workspaceTimer = undefined;
+        refreshing = true;
+        const ids = [...dirty];
+        dirty.clear();
+        try {
+          const updates = await Promise.all(ids.map(id => client.getWorkspace(id)));
+          if (disposed) return;
+          setWorkspaces(previous => {
+            const rows = new Map(previous.map(item => [item.id, item]));
+            for (const item of updates) {
+              if (!item?.id) continue;
+              // Only persist summary fields, never the full workspace response.
+              const { activeProfiles, activeWorkflows, memoryBlocks, knowledgeFiles, ...summary } = item;
+              rows.set(item.id, { ...rows.get(item.id), ...summary });
+            }
+            return [...rows.values()].sort((a,b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          });
+        } catch (error: any) {
+          if (!disposed && !handleUnauthorized(error) && error.status === 404) {
+            void refreshSessionAndWorkspaces().catch(setWorkspaceError);
+          }
+        } finally {
+          refreshing = false;
+          if (dirty.size) scheduleSummary([...dirty][0]);
+        }
+      }, 80);
+    };
     // Subscribe before taking the initial snapshot so a change cannot slip
     // through the gap. A slow or unavailable stream must not block HTTP reads.
     let started = false;
@@ -220,7 +267,7 @@ export default function App() {
       onStatus: setBridgeStatus,
       onUnauthorized: () => { handleUnauthorized({ status: 401 }); },
       onResync: () => {
-        const sessionRefresh = refreshSessionAndWorkspaces().then(result => {
+        const sessionRefresh = refreshSessionAndWorkspaces(!selectedWorkspaceRef.current).then(result => {
           if (!result) return;
           if (selectionPendingRef.current || parseAppPath(window.location.pathname)?.kind === 'dashboard') {
             setSessionReady(true);
@@ -248,7 +295,7 @@ export default function App() {
       onEvent: event => {
         if (event.type === 'preferences.changed') {
           if (event.workspaceId && event.workspaceId !== '__bridge__') {
-            refreshSessionAndWorkspaces().catch(error => handleUnauthorized(error));
+            scheduleSummary(event.workspaceId);
           } else refreshPreferences().catch(() => {});
           return;
         }
@@ -287,11 +334,8 @@ export default function App() {
             if (event.workspaceId === selectedWorkspaceRef.current) loadScene().catch(() => {});
           }, 80);
         }
-        if (!workspaceTimer && ['workspace.changed', 'messages.changed', 'generation.completed', 'scene.changed'].includes(event.type)) {
-          workspaceTimer = setTimeout(() => {
-            workspaceTimer = undefined;
-            refreshSessionAndWorkspaces().catch(error => { if (!handleUnauthorized(error)) setWorkspaceError(error); });
-          }, 80);
+        if (['workspace.changed', 'messages.changed', 'generation.completed', 'scene.changed'].includes(event.type)) {
+          scheduleSummary(event.workspaceId);
         }
       },
     });
@@ -299,6 +343,7 @@ export default function App() {
     return () => {
       clearTimeout(fallback);
       clearTimeout(sceneTimer);
+      disposed = true;
       clearTimeout(workspaceTimer);
       events.close();
     };
@@ -306,6 +351,9 @@ export default function App() {
 
   useEffect(() => {
     const restore = () => {
+      selectionVersionRef.current++;
+      pendingSelectionRef.current = null;
+      selectionPendingRef.current = false;
       const route = parseAppPath(window.location.pathname);
       if (route?.kind === 'workspace') {
         setWorkspaceError(null);
@@ -512,7 +560,9 @@ export default function App() {
   if (!connection) return <ConnectionScreen client={client} onConnected={connected} />;
   if (selectedWorkspace) {
     const workspace = workspaces.find(item => item.id === selectedWorkspace);
-    const chatThread = store.session?.thread === 'roleplay' ? 'roleplay' : 'chat';
+    const chatThread = threadForArea(area, session?.thread === 'roleplay' ? 'roleplay' : 'chat');
+    const awaitingActivation = (area === 'chat' || area === 'roleplay') &&
+      (session?.workspaceId !== selectedWorkspace || session.area !== area || session.thread !== chatThread);
     return <>
       <WorkspaceShell
         workspaceId={selectedWorkspace}
@@ -530,7 +580,7 @@ export default function App() {
         connectionStatus={bridgeStatus}
         sceneEnabled={capabilities?.areas?.roleplay !== 'shell' && capabilities?.areas?.roleplay !== 'unsupported'}
       >
-        {!sessionReady || snapshotClient !== client ? <p role="status" className="p-4 text-sm text-text-muted">Loading workspace…</p>
+        {!sessionReady || snapshotClient !== client || awaitingActivation ? <p role="status" className="p-4 text-sm text-text-muted">Loading workspace…</p>
           : area === 'chat' || area === 'roleplay'
           ? <ChatScreen eventHandlers={chatEvents} key={`${selectedWorkspace}:${chatThread}`} client={client} workspaceId={selectedWorkspace} thread={chatThread} offline={bridgeStatus !== 'connected'}
               userBubbleOpacity={workspace?.userBubbleOpacity} aiBubbleOpacity={workspace?.aiBubbleOpacity} />
@@ -542,6 +592,20 @@ export default function App() {
           characters={sceneState.characters}
           locations={sceneState.locations || []}
           turns={sceneState.turns}
+          timeline={{
+            recent: sceneState.recent, moreAll: sceneState.moreAll, moreChanged: sceneState.moreChanged,
+            onMore: async all => {
+              try {
+                const next = await sceneStore.moreTurns(all);
+                if (next && sceneStoreRef.current === sceneStore) {
+                  setSceneState((prev: any) => ({ ...prev, ...next }));
+                  setSceneError(null);
+                }
+              } catch (error) {
+                if (sceneStoreRef.current === sceneStore && (error as Error).name !== 'AbortError') setSceneError(error);
+              }
+            },
+          }}
           status={sceneState.status}
           error={sceneError}
           onRefresh={() => { loadScene().catch(() => {}); }}

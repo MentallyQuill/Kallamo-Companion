@@ -1,3 +1,5 @@
+import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,11 +24,23 @@ export function precacheServiceWorker(distDir = 'dist') {
   const html = readFileSync(htmlPath, 'utf8');
   const shell = new Set(['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']);
   for (const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) shell.add(match[1]);
-  for (const asset of assetFiles(join(distDir, 'assets'))) shell.add(asset);
+  for (const asset of assetFiles(join(distDir, 'assets'))) {
+    if (/\.(js|css)$/.test(asset)) {
+      const file = join(distDir, asset);
+      writeFileSync(file + '.gz', gzipSync(readFileSync(file), { level: 9 }));
+      shell.add(asset);
+    } else if (/-latin-wght-normal-.*\.woff2$/.test(asset)) shell.add(asset);
+  }
   const worker = readFileSync(workerPath, 'utf8');
   const shellPattern = /const SHELL = \[[^\]]*\];/;
   if (!shellPattern.test(worker)) throw new Error('Cannot precache Companion assets: SHELL declaration is missing from sw.js.');
-  writeFileSync(workerPath, worker.replace(shellPattern, `const SHELL = ${JSON.stringify([...shell].sort())};`));
+  const template = worker.replace(shellPattern, 'const SHELL = ' + JSON.stringify([...shell].sort()) + ';')
+    .replace(/const CACHE = [^;]+;/, "const CACHE = 'kallamo-companion-shell-BUILD_ID';");
+  const hash = createHash('sha256').update(template).update(html);
+  for (const path of [...shell].sort()) {
+    if (path !== '/' && existsSync(join(distDir, path))) hash.update(readFileSync(join(distDir, path)));
+  }
+  writeFileSync(workerPath, template.replace('BUILD_ID', hash.digest('hex').slice(0, 16)));
   return [...shell].sort();
 }
 

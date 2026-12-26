@@ -50,11 +50,20 @@ function Change({ change, names }: { change: any; names: Map<string, string> }) 
   </li>;
 }
 
-export function TurnTimeline({ turns, names = new Map() }: { turns: any[]; names?: Map<string, string> }) {
+export type TimelinePaging = {
+  recent?: any[];
+  moreAll?: boolean;
+  moreChanged?: boolean;
+  onMore?: (all: boolean) => Promise<void>;
+};
+
+export function TurnTimeline({ turns, names = new Map(), recent, moreAll, moreChanged, onMore }: TimelinePaging & { turns: any[]; names?: Map<string, string> }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [limit, setLimit] = useState(recentLimit);
-  const changed = turns.filter(turn => turn.changes?.length);
+  const [loading, setLoading] = useState(false);
+  const hasMore = all ? moreAll : moreChanged;
+  const changed = recent ?? turns.filter(turn => turn.changes?.length);
   const entries = all ? turns : changed;
   const visible = entries.slice(0, limit);
   return <section aria-label="Turn history" className="border-t border-border-subtle pt-1">
@@ -101,6 +110,12 @@ export function TurnTimeline({ turns, names = new Map() }: { turns: any[]; names
         </li>;
       })}
     </ol>
+    {hasMore && limit >= entries.length && <button type="button" disabled={loading}
+      className="ml-7 min-h-11 text-xs text-text-secondary" onClick={async () => {
+        setLoading(true);
+        try { await onMore?.(all); setLimit(value => value + 50); }
+        finally { setLoading(false); }
+      }}>{loading ? 'Loading…' : all ? 'Load older turns' : 'Load older changes'}</button>}
     {entries.length > recentLimit && <button type="button" className="ml-7 inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-text-muted"
       onClick={() => setLimit(limit >= entries.length ? recentLimit : entries.length)}>
       <ChevronDown size={14} className={limit >= entries.length ? 'rotate-180' : ''} />

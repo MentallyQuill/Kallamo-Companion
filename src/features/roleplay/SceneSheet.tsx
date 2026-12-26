@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { CheckCircle2, ChevronDown, CircleAlert, Clapperboard, LoaderCircle, MapPin, X } from 'lucide-react';
 import { CastEditor } from './CastEditor';
-import { TurnTimeline } from './TurnTimeline';
+import { TurnTimeline, type TimelinePaging } from './TurnTimeline';
 import { MediaImage } from '../../components/MediaImage';
 
-export function SceneSheet({ scene, characters, locations = [], turns, status, error, onRefresh, onAdd, onRemove, onPresence, onPatch, onClose, client, workspaceId }: {
+export function SceneSheet({ scene, characters, locations = [], timeline, turns, status, error, onRefresh, onAdd, onRemove, onPresence, onPatch, onClose, client, workspaceId }: {
   scene: any;
   characters: any[];
   locations?: any[];
+  timeline?: TimelinePaging;
   turns: any[];
   status: any;
   error?: any;
@@ -82,7 +83,7 @@ export function SceneSheet({ scene, characters, locations = [], turns, status, e
           </select>
         </label>
         <CastEditor characters={characters} scene={scene} onAdd={onAdd} onRemove={onRemove} onPresence={onPresence} client={client} workspaceId={workspaceId} />
-        <TurnTimeline turns={turns} names={names} />
+        <TurnTimeline {...timeline} turns={turns} names={names} />
       </div>
     </div>
   </section>;

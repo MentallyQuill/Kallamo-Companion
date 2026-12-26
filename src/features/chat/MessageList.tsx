@@ -39,7 +39,6 @@ function MessagePresentation({ message, client, workspaceId, onArchive }: { mess
   return <>
     {parsed.thinking && <details className="mb-2 text-left"><summary className="cursor-pointer text-xs font-medium text-text-muted">Reasoning</summary><pre className="mt-2 whitespace-pre-wrap rounded-control bg-surface-input p-3 font-mono text-xs italic text-text-muted">{parsed.thinking}</pre></details>}
     <MessageMarkdown content={parsed.response} />
-    <MessageDiagnostics message={message} workspaceId={workspaceId} client={client} />
     <Attachments files={message.attachments} client={client} />
     {cut && onArchive && <button type="button" onClick={() => onArchive(message)} className="mt-2 inline-flex items-center gap-1 rounded-control bg-status-warning/10 px-2 py-1 text-xs text-status-warning">Context trimmed{cut.messages ? ` · ${cut.messages} older message(s)` : ''}{cut.passages ? ` · ${cut.passages} passage(s)` : ''}</button>}
   </>;
@@ -60,34 +59,45 @@ export const MessageList = memo(function MessageList({ messages, onEdit, onRegen
   workspaceId?: string;
   onArchive?: (message: any) => void;
 }) {
+  const [menuId, setMenuId] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [editingAiId, setEditingAiId] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState('');
   const latestMessage = messages?.at(-1);
   const latestAiId = latestMessage?.role !== 'user' ? latestMessage?.id : null;
-  const startAiEdit = (message: any) => { setEditingAiId(message.id); setEditValue(message.content || ''); };
+  const startAiEdit = (message: any) => { setEditError(''); setEditingAiId(message.id); setEditValue(message.content || ''); };
   const saveAiEdit = async (message: any) => {
-    await onSaveEdit?.(message, editValue);
-    setEditingAiId(null);
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSaveEdit?.(message, editValue);
+      setEditingAiId(null);
+    } catch (error: any) {
+      setEditError(error.message || 'Save failed');
+    } finally { setSaving(false); }
   };
   return <div className="message-list flex flex-col gap-5">
-    {(messages || []).map(message => <article key={message.id} data-message-id={message.id} data-role={message.role} className={message.role === 'user' ? 'self-end text-right' : 'self-start'}>
+    {(messages || []).map((message, index) => <article key={message.id} data-message-id={message.id} data-role={message.role} className={message.role === 'user' ? 'self-end text-right' : 'self-start'}>
       <div className="message-author mb-1.5 inline-flex max-w-full items-center gap-2 px-1 text-xs font-medium text-text-muted">
         {message.role !== 'user' && <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: message.aiColor || 'var(--app-accent)' }} />}
         <span className="truncate">{message.role === 'user' ? 'You' : message.aiName || 'Kallamo'}</span>
+        <MessageDiagnostics message={message} workspaceId={workspaceId || ''} client={client} />
       </div>
       {message.role !== 'user' && editingAiId === message.id ? <div className="w-full">
-        <textarea aria-label={`Edit AI message ${message.id}`} value={editValue} onChange={event => setEditValue(event.target.value)} className="min-h-32 w-full rounded-control border border-border-subtle bg-surface-input p-3 text-left text-sm" />
-        <div className="mt-2 flex gap-2"><button type="button" onClick={() => saveAiEdit(message)} className="chat-action">Save edit</button><button type="button" onClick={() => setEditingAiId(null)} className="chat-action">Cancel</button></div>
+        {editError && <p role="alert">{editError}</p>}
+        <textarea disabled={saving} aria-label={`Edit AI message ${message.id}`} value={editValue} onChange={event => setEditValue(event.target.value)} className="min-h-32 w-full rounded-control border border-border-subtle bg-surface-input p-3 text-left text-sm" />
+        <div className="mt-2 flex gap-2"><button disabled={saving} type="button" onClick={() => saveAiEdit(message)} className="chat-action">Save edit</button><button disabled={saving} type="button" onClick={() => setEditingAiId(null)} className="chat-action">Cancel</button></div>
       </div> : <MessagePresentation message={message} client={client} workspaceId={workspaceId || ''} onArchive={onArchive} />}
-      {message.excluded && <p className="mt-1 text-xs text-text-muted">Hidden from the active context</p>}
+      {message.excluded && <p className="mt-1 text-xs text-text-muted">Hidden from the active context <button className="chat-action" onClick={() => onToggleExcluded?.(message)}>Restore to context</button></p>}
       <div className="message-actions flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
         <button type="button" aria-label={`Copy message ${message.id}`} onClick={() => copyText(responseContent(message)).then(() => setCopied(message.id)).catch(() => {})} className="chat-action">{copied === message.id ? <><Check size={14} />Copied</> : <><Copy size={14} />Copy</>}</button>
         {message.role === 'user' && onEdit && <button type="button" aria-label={`Edit message ${message.id}`} onClick={() => onEdit(message)} className="chat-action"><Pencil size={14} />Edit</button>}
-        {message.role !== 'user' && onSaveEdit && <button type="button" aria-label={`Edit AI message ${message.id}`} onClick={() => startAiEdit(message)} className="chat-action"><Pencil size={14} />Edit</button>}
+        {message.role !== 'user' && onSaveEdit && <button disabled={saving} type="button" aria-label={`Edit AI message ${message.id}`} onClick={() => startAiEdit(message)} className="chat-action"><Pencil size={14} />Edit</button>}
         {message.role !== 'user' && message.id === latestAiId && onRegenerate && <button type="button" aria-label={`Regenerate message ${message.id}`} onClick={() => onRegenerate(message)} className="chat-action"><RotateCcw size={14} />Regenerate</button>}
         {message.role !== 'user' && <AlternativeSwitcher alternatives={message.alternatives} onSwitch={index => onSwitchAlternative?.(message, index)} />}
-        <MessageMenu message={message} moveTo={moveTo} onToggleExcluded={onToggleExcluded} onMove={onMove} onRevert={onRevert} onDelete={onDelete} />
+        <MessageMenu expanded={menuId === message.id} onExpand={open => setMenuId(open ? message.id : null)} count={messages.length - index} message={message} moveTo={moveTo} onToggleExcluded={onToggleExcluded} onMove={onMove} onRevert={onRevert} onDelete={onDelete} />
       </div>
     </article>)}
   </div>;

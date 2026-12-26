@@ -121,18 +121,38 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
       timestamp: new Date().toISOString(), revision: 0, data: { epoch: lastEpoch },
     });
   };
+  let deadline = 0;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  const checkStream = () => {
+    if (stopped || !controller || controller.signal.aborted) return;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) controller.abort();
+    else watchdog = setTimeout(checkStream, remaining);
+  };
+  const resume = () => {
+    if (stopped) return;
+    if (wakeRetry) wakeRetry();
+    else if (Date.now() >= deadline) controller?.abort();
+    else if (connected) resync();
+  };
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pageshow', resume);
+    window.addEventListener('online', resume);
+  }
   const visibility = () => {
     if (document.visibilityState === 'visible') {
-      if (connected) resync();
-      else wakeRetry?.();
+      resume();
     } else flush();
   };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', visibility);
 
   async function connect() {
     let retryDelay = 1000;
+    let opened = false;
     while (!stopped) {
       controller = new AbortController();
+      deadline = Date.now() + 15000;
+      checkStream();
       try {
         const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/v1/events`, {
           headers: {
@@ -151,8 +171,13 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
         }
         if (!response.ok || !response.body) throw new Error(`SSE connection failed: ${response.status}`);
         connected = true;
+        deadline = Date.now() + 40000;
         let initialSnapshot = onOpen?.() ?? false;
-        onStatus('connected');
+        if (opened || (onOpen && !initialSnapshot)) {
+          resync();
+          initialSnapshot = true;
+        } else onStatus('connected');
+        opened = true;
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
@@ -176,18 +201,23 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
             consume(decoder.decode(), true);
             break;
           }
+          deadline = Date.now() + 40000;
           retryDelay = 1000;
           consume(decoder.decode(value, { stream: true }));
         }
       } catch (error) {
         if (!stopped) onStatus('offline');
+      } finally {
+        clearTimeout(watchdog);
+        controller.abort();
       }
       connected = false;
+      if (resyncTimer) clearTimeout(resyncTimer);
       resyncVersion++;
       if (!stopped) {
         onStatus('reconnecting');
         await new Promise<void>(resolve => {
-          const timer = setTimeout(resolve, retryDelay);
+          const timer = setTimeout(resolve, retryDelay * (0.8 + Math.random() * 0.2));
           wakeRetry = () => { clearTimeout(timer); resolve(); };
         });
         wakeRetry = undefined;
@@ -198,6 +228,11 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
 
   function close() {
     stopped = true;
+    clearTimeout(watchdog);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('pageshow', resume);
+      window.removeEventListener('online', resume);
+    }
     connected = false;
     controller?.abort();
     wakeRetry?.();

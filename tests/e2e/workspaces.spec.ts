@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ viewport: { width: 408, height: 733 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
 
 async function openLibrary(page: Page) {
-  const base = process.env.COMPANION_URL || 'http://localhost:5173';
+  const base = process.env.COMPANION_URL || 'http://127.0.0.1:4173';
   const titles = ['The Distance to Scotland', 'Dune Part Three — The Guild Arrival', 'In the Margin',
     'Mind The Step', 'The Matter of Lavender Brown', 'Hogwarts Year 6', 'In the Margin — Revisions',
     'A Certain Kind of Weather', 'Notes on a Winter Garden', 'A very long title '.repeat(10)];

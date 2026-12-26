@@ -1,0 +1,3 @@
+# Keep release assets byte-identical on Windows, macOS, and Linux.
+*.patch text eol=lf whitespace=-trailing-space
+patches/SHA256SUMS.txt text eol=lf

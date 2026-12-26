@@ -30,16 +30,24 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
   const root = baseUrl.replace(/\/$/, '');
   let currentToken = token;
 
-  async function request(path: string, { method = 'GET', body, headers = {} }: {
+  async function request(path: string, { method = 'GET', body, headers = {}, signal, timeoutMs }: {
     method?: string;
+    signal?: AbortSignal;
+    timeoutMs?: number;
     body?: unknown;
     headers?: Record<string, string>;
   } = {}) {
+    const controller = new AbortController();
+    const cancel = () => controller.abort(signal?.reason);
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener('abort', cancel, { once: true });
+    const timer = setTimeout(() => controller.abort(), timeoutMs ?? (method === 'GET' ? 15000 : 60000));
     let response: Response;
     let text: string;
     try {
       response = await fetch(`${root}/api/v1${path}`, {
         method,
+        signal: controller.signal,
         headers: {
           ...(currentToken ? { Authorization: `Bearer ${currentToken}` } : {}),
           ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -49,7 +57,11 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
       });
       text = await response.text();
     } catch (cause) {
+      if (signal?.aborted) throw signal.reason ?? cause;
       throw new CompanionApiError(0, 'bridge_unavailable', cause instanceof Error ? cause.message : 'Could not reach Kallamo.', true);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
     }
     let payload: any = null;
     if (text) {
@@ -83,11 +95,11 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     getPreferences: () => request('/preferences'),
     pair: (body: unknown) => post('/pair', body),
     activateSession: (body: unknown) => post('/session', body),
-    listWorkspaces: (query: Query = {}) => request(`/workspaces${queryString(query)}`),
+    listWorkspaces: (query: Query = {}, signal?: AbortSignal) => request(`/workspaces${queryString(query)}`, { signal }),
     getWorkspace: (workspaceId: string) => request(`/workspaces/${workspaceId}`),
     setExperienceMode: (workspaceId: string, mode: 'standard' | 'roleplay') => post(`/workspaces/${workspaceId}/experience-mode`, { mode }),
-    getTargets: (workspaceId: string) => request(`/workspaces/${workspaceId}/targets`),
-    listMessages: (workspaceId: string, query: Query = {}) => request(`/workspaces/${workspaceId}/messages${queryString(query)}`),
+    getTargets: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/targets`, { signal }),
+    listMessages: (workspaceId: string, query: Query = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/messages${queryString(query)}`, { signal }),
     sendMessage: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/messages`, body),
     deleteMessage: (workspaceId: string, messageId: string, body: unknown = {}) => post(`/workspaces/${workspaceId}/messages/${encodeURIComponent(messageId)}/delete`, body),
     revertMessage: (workspaceId: string, messageId: string, body: unknown = {}) => post(`/workspaces/${workspaceId}/messages/${encodeURIComponent(messageId)}/revert`, body),
@@ -100,14 +112,14 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     getMessageDiagnostics: (workspaceId: string, messageId: string) => request(`/workspaces/${workspaceId}/messages/${encodeURIComponent(messageId)}/diagnostics`),
     archiveMessages: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/archive`, body),
     cancelRun: (runId: string) => post(`/runs/${runId}/cancel`),
-    getRun: (runId: string) => request(`/runs/${runId}`),
-    getWorkspaceStatus: (workspaceId: string, query: Query = {}) => request(`/workspaces/${workspaceId}/status${queryString(query)}`),
+    getRun: (runId: string, signal?: AbortSignal) => request(`/runs/${runId}`, { signal }),
+    getWorkspaceStatus: (workspaceId: string, query: Query = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/status${queryString(query)}`, { signal }),
     getMediaUrl: (mediaId: string) => request(`/media/url/${encodeURIComponent(mediaId)}`),
-    getScene: (workspaceId: string) => request(`/workspaces/${workspaceId}/scene`),
+    getScene: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/scene`, { signal }),
     patchScene: (workspaceId: string, body: unknown) => patch(`/workspaces/${workspaceId}/scene`, body),
-    listCharacters: (workspaceId: string, query: Query | string = {}) => request(`/workspaces/${workspaceId}/characters${queryString(typeof query === 'string' ? { q: query } : query)}`),
-    listLocations: (workspaceId: string, query: Query | string = {}) => request(`/workspaces/${workspaceId}/locations${queryString(typeof query === 'string' ? { q: query } : query)}`),
-    listTurns: (workspaceId: string, query: Query = {}) => request(`/workspaces/${workspaceId}/turns${queryString(query)}`),
+    listCharacters: (workspaceId: string, query: Query | string = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/characters${queryString(typeof query === 'string' ? { q: query } : query)}`, { signal }),
+    listLocations: (workspaceId: string, query: Query | string = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/locations${queryString(typeof query === 'string' ? { q: query } : query)}`, { signal }),
+    listTurns: (workspaceId: string, query: Query = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/turns${queryString(query)}`, { signal }),
     listChanges: (workspaceId: string, query: Query = {}) => request(`/workspaces/${workspaceId}/changes${queryString(query)}`),
     listDevices: () => request('/devices'),
     rotateDevice: (deviceId: string) => post(`/devices/${deviceId}/rotate`),
