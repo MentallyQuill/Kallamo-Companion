@@ -1,4 +1,4 @@
-<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10"><img src="docs/assets/companion-bridge.webp" width="100%" alt="Kallamo Companion. A Bridge For Taking Your Stories Mobile · LAN or Tailscale. A traveler looks across the lake toward the Sunken Abbey." /></a>
+<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10"><img src="docs/assets/companion-stillwater.webp" width="100%" alt="Kallamo Companion. A Bridge For Taking Your Stories Mobile · LAN or Tailscale. A traveler stands between two lanterns at the start of a stone bridge leading to a moonlit abbey." /></a>
 
 <p align="center">
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10"><b>Get the source patch</b></a>
