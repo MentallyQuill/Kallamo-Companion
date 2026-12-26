@@ -1,7 +1,7 @@
-<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
+<a href="#install-from-official-kallamo-source"><img src="docs/assets/companion-banner.webp" width="100%" alt="Companion, a community project for Kallamo. A traveler lifts a lantern across the water from the Sunken Abbey." /></a>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><b>Get the source patch</b></a>
+  <a href="#install-from-official-kallamo-source"><b>Get the source patch</b></a>
   &nbsp;·&nbsp;
   <a href="#connect-your-phone">Setup</a>
   &nbsp;·&nbsp;
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2"><img src="https://img.shields.io/badge/source_patch-beta_2-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 2" /></a>
+  <a href="#install-from-official-kallamo-source"><img src="https://img.shields.io/badge/source_patch-beta_5-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 5" /></a>
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
@@ -20,32 +20,42 @@
 
 The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
 
-> **Security-conscious installation:** Clone official Kallamo `v2.0.3`, download and verify the companion source patch, review the staged diff, and build locally. The patch contains only the bridge integration and Companion browser source, not another Kallamo source tree.
+## What’s new in beta.5
+
+- **Edit either side of a conversation.** Tap Edit to open a full-screen editor. Cancel and Save stay below the text. Your unsent reply stays put, and a failed save leaves the edit available to copy or retry.
+- **Switch characters from Scene.** Open a character’s ellipsis and choose **Play as**. On the active character, choose **Change player** to search by name or alias, or **Remove player control** to keep them in the scene as a participant.
+- **Manage presence in place.** A single status line shows each character’s role. The menu lists only available transitions. **Remove from scene** takes the character out of the current cast.
 
 ## Install from official Kallamo source
 
-Source installation is the primary option for developers and security-conscious users. The [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2) contains the patch and its SHA-256 checksum. GitHub's signed release attestation lets you verify the download before applying it.
+**Use the [beta.5 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
 
-The official upstream source is **[Kallamo/Kallamo](https://github.com/Kallamo/Kallamo)**. Clone that repository and apply the patch there.
-
-| Official Kallamo | Companion | Patch | Status |
-| --- | --- | --- | --- |
-| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.2.patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch) | Published prerelease |
-| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.4.patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.4.patch) | Available on main |
-| Next official release | Pending | Awaiting compatibility testing | Not yet published |
+This is a source build. It uses Kallamo’s normal data profile, so **back up your library first**. Use Git, Node.js 24 and npm 11. Start in an empty parent directory. If you already have Companion, use its current main checkout alongside the fresh Kallamo source and skip the first command.
 
 ```sh
-gh repo clone Kallamo/Kallamo kallamo-source
+git clone --branch main https://github.com/MentallyQuill/Kallamo-Companion.git
+git clone --branch v2.0.3 https://github.com/Kallamo/Kallamo.git kallamo-source
+node Kallamo-Companion/scripts/verify-patch.mjs kallamo-source
+```
+
+Stop if verification fails. The verifier checks the [checksum](patches/SHA256SUMS.txt), official commit, clean working tree and patch applicability. Apply **only this patch** and review the staged changes.
+
+```sh
 cd kallamo-source
-git switch --detach v2.0.3
-gh release download companion-v2.0.3-beta.2 --repo MentallyQuill/Kallamo-Companion --pattern 'Kallamo-Companion-Bridge-2.0.3-beta.2.patch'
-gh release verify-asset companion-v2.0.3-beta.2 Kallamo-Companion-Bridge-2.0.3-beta.2.patch --repo MentallyQuill/Kallamo-Companion
-git apply --check Kallamo-Companion-Bridge-2.0.3-beta.2.patch
-git apply --index Kallamo-Companion-Bridge-2.0.3-beta.2.patch
+git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch
+git diff --cached --stat
 git diff --cached
 ```
 
-Review the diff, then run `npm ci`, `npm --prefix companion ci`, and `npm run build`. The [complete source-installation guide](docs/source-installation.md) includes tests, pairing, rollback, and security notes. The patch uses Kallamo's normal data profile, so back up your library or use a disposable profile for the first test.
+After review, install dependencies and launch the desktop app. The first build needs internet access for dependencies. `npm start` builds both apps before opening Kallamo.
+
+```sh
+npm ci
+npm --prefix companion ci
+npm start
+```
+
+Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.2 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2) is older and lacks these changes. Never stack patches.
 
 ## A turn in The Drowned Bell
 
@@ -61,13 +71,13 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
     </td>
     <td width="50%" valign="top">
       <a href="docs/assets/roleplay.webp"><img src="docs/assets/roleplay.webp" width="100%" alt="Bram warns the party to count their reflections. The player types, “I ask the fourth one its name.”" /></a>
-      <p><b>Take your turn</b><br />Send a message, edit what you wrote, or regenerate the latest reply. Your desktop font and dialogue colors carry over.</p>
+      <p><b>Take your turn</b><br />Send a message, edit either message, or regenerate the latest reply. Your desktop font and dialogue colors carry over.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <a href="docs/assets/scene.webp"><img src="docs/assets/scene.webp" width="100%" alt="The Scene panel lists three characters and records that the brass key passed to Mira’s reflection on turn 42." /></a>
-      <p><b>Check the scene</b><br />See who’s present, change locations, or add a character. Open a turn to see what changed, right down to who has the key.</p>
+      <p><b>Check the scene</b><br />Switch players, change locations or adjust who’s present. Open a turn to see what changed, right down to who has the key.</p>
     </td>
     <td width="50%" valign="top">
       <a href="docs/assets/connection.webp"><img src="docs/assets/connection.webp" width="100%" alt="Mira’s phone is connected. The panel shows desktop appearance settings and a Disconnect button." /></a>

@@ -2,7 +2,7 @@
 
 [Back to Companion](../README.md) · [Patch contents](../patches/README.md) · [Bridge API](companion-openapi.yaml)
 
-The recommended installation for developers and security-conscious users is a source patch against official Kallamo.
+Use **beta.5** from this repository for the latest editor and Scene controls. The [quick start](../README.md#install-from-official-kallamo-source) verifies a Companion checkout. The instructions below also work with just the patch file and official source.
 
 ## Repository roles
 
@@ -13,6 +13,7 @@ The recommended installation for developers and security-conscious users is a so
 
 | Official Kallamo | Companion | Source patch | Status |
 | --- | --- | --- | --- |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.5.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) | Included on main, unpublished |
 | 2.0.3 (`5bf4f66fa11f0a80458a407d224604f9e70e4d8c`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.2.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch) | Tested |
 | Next official release | Pending | Awaiting compatibility testing | Not yet published |
 
@@ -20,10 +21,10 @@ The patch contains the bridge integration and the Companion browser source. It d
 
 ## 1. Clone and verify
 
-Use Node 24, npm 11, Git, and the [GitHub CLI](https://cli.github.com/). Clone the official `Kallamo/Kallamo` repository into a disposable directory and detach the exact supported tag:
+Use Node 24, npm 11 and Git. Only the older release download instructions require [GitHub CLI](https://cli.github.com/). Clone the official `Kallamo/Kallamo` repository into a disposable directory and detach the exact supported tag:
 
 ```sh
-gh repo clone Kallamo/Kallamo kallamo-source
+git clone https://github.com/Kallamo/Kallamo.git kallamo-source
 cd kallamo-source
 git switch --detach v2.0.3
 git rev-parse HEAD
@@ -31,7 +32,25 @@ git rev-parse HEAD
 
 The last command must print `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. Do not apply this patch to another commit without rerunning compatibility tests.
 
-Download the source patch and checksum from this repository's [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2):
+Choose one of the following paths. Start each from a clean official checkout and never apply one version over another.
+
+### Use the included beta.5 patch
+
+Copy [the beta.5 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
+
+```sh
+node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.5.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'4077f4fb6bd7b4735fbc4bb15137ebb59c30758d14c649ca3f2a729a7b21a6fc'); console.log(hash)"
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.5.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.5.patch
+git diff --cached --stat
+git diff --cached
+```
+
+Review the changes, then continue at [Test and build](#2-test-and-build). The patch includes the browser app under `companion/` and the desktop bridge in the official source tree. No other integration branch, submodule or release download is required. Beta.5 is unpublished and has no release attestation.
+
+### Alternative for the older beta.2 release
+
+Skip this section if you applied beta.5. To reproduce the older release, download its source patch and checksum from this repository's [source-patch release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.2):
 
 ```sh
 gh release download companion-v2.0.3-beta.2 \
@@ -52,7 +71,7 @@ gh release verify-asset companion-v2.0.3-beta.2 \
 
 You can also compare the file with `SHA256SUMS.txt`. On PowerShell, use `Get-FileHash .\Kallamo-Companion-Bridge-2.0.3-beta.2.patch -Algorithm SHA256`; on macOS or Linux, use `sha256sum -c SHA256SUMS.txt`.
 
-## 2. Review and apply
+### Review and apply beta.2 only
 
 Check that the patch applies cleanly, stage it, and inspect the complete diff before building:
 
@@ -65,17 +84,19 @@ git diff --cached
 
 If the check fails, stop and use a clean checkout of the exact official tag. Do not force the patch onto a modified tree.
 
-## 3. Test and build
+## 2. Test and build
 
 From the patched Kallamo checkout, run:
 
 ```sh
 npm ci
 npm --prefix companion ci
-npm test -- tests/companion tests/renderer/companion-session.test.ts
+npm test -- tests/companion tests/renderer/companion-session.test.ts tests/narrative/roleplay-system.test.ts
 npm --prefix companion test
 npm run build
 ```
+
+For optional browser tests, run `npm --prefix companion exec -- playwright install chromium` and `npm --prefix companion run test:e2e`.
 
 The build checks the OpenAPI contract, compiles the browser client, copies it into `dist/companion/`, and verifies the packaged service-worker assets. Start the visible desktop app with `npm start`, then enable **Settings → About → Kallamo Companion → Enable Companion bridge** and pair a browser as described in the [setup guide](../README.md#connect-your-phone).
 
@@ -94,7 +115,7 @@ These commands discard local changes in that checkout. They do not change your o
 
 ## Security notes
 
-- Review the staged diff and verify the release asset before running any build scripts.
+- Review the staged diff and verify the selected patch before running any build scripts.
 - Use a trusted private network or Tailscale. Plain HTTP does not encrypt bridge traffic.
 - Provider credentials stay on the desktop. A paired browser can read and edit workspace data and make requests through your configured model services.
 - Revoke lost devices in Companion settings. Disabling the bridge stops new requests without cancelling active generation.
