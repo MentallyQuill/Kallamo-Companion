@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" style="background-color:#011419">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
@@ -8,13 +8,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Kallamo" />
-    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-maskable-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-maskable-192.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Kallamo Companion</title>
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin:0;background-color:#011419;color:#f8fafc">
+    <div id="root">
+      <div aria-hidden="true" style="position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(68% 42% at 50% 34%,rgba(251,203,45,.08),transparent 72%),radial-gradient(85% 58% at 50% 62%,rgba(25,172,155,.1),transparent 76%),#011419">
+        <img src="/icons/icon-192.png" alt="" width="76" height="76" style="opacity:.95" />
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

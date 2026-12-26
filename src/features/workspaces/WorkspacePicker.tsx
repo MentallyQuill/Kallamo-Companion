@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ChevronRight, Download, Drama, MapPin, MessageSquare, MessagesSquare, Pin, Search, Settings, X } from 'lucide-react';
+import { KallamoLogo } from '../../components/KallamoLogo';
 import { MediaImage } from '../../components/MediaImage';
 import type { createCompanionClient } from '../../lib/api-client';
 import { useInstallPrompt } from '../../lib/install-prompt';
@@ -123,7 +124,7 @@ export function WorkspacePicker({ workspaces = [], error, loading = false, onSel
     <header className="ws-head shrink-0 border-b border-border-subtle">
       <div className="mx-auto max-w-3xl px-3 pb-2.5">
         <div className="flex min-h-13 items-center gap-2.5">
-          <img src="/icons/icon-192.png" alt="Kallamo" className="size-7 rounded-control" />
+          <KallamoLogo size={20} animated={false} aria-hidden="true" className="shrink-0" />
           <h1 className="text-lg leading-tight font-bold tracking-tight">Workspaces</h1>
           <span aria-live="polite" className="text-xs text-text-muted tabular-nums">{needle ? count + ' / ' + workspaces.length : count}</span>
           {onSettings && <button type="button" aria-label="Connection settings" title="Connection settings" onClick={onSettings}
@@ -175,7 +176,10 @@ export function WorkspacePicker({ workspaces = [], error, loading = false, onSel
           <p>{error.code === 'session_conflict' ? 'A newer session is available. Reload it before selecting another workspace.' : error.message || 'Workspaces could not be loaded.'}</p>
           {onRetry && <button type="button" onClick={onRetry} className="mt-2 min-h-11 rounded-control px-3 text-accent">Reload workspaces</button>}
         </div>}
-        {loading && !count && <p role="status" className="text-sm text-text-muted">Loading workspaces…</p>}
+        {loading && !count && <div className="flex flex-col items-center py-14 text-center">
+          <KallamoLogo size={40} aria-hidden="true" />
+          <p role="status" className="mt-4 text-xs font-medium tracking-wide text-text-muted">Loading workspaces…</p>
+        </div>}
         {featured && <button type="button" onClick={() => onSelect(featured.id)}
           className="group relative mb-1.5 flex min-h-32 w-full flex-col items-start justify-between gap-3 overflow-hidden rounded-card border border-tint/10 p-3.5 text-left hover:border-accent/50 focus-visible:ring-2 focus-visible:ring-accent/50">
           <Artwork workspace={featured} client={client} banner />

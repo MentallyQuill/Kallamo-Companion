@@ -1,7 +1,7 @@
 // Kallamo Companion app shell: API requests always bypass this cache.
 // The production build replaces SHELL with the essential shell and default font.
-const CACHE = 'kallamo-companion-shell-v4';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const CACHE = 'kallamo-companion-shell-v5';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-192.png', '/icons/icon-maskable-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -17,7 +17,21 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match('/index.html')));
+    event.respondWith((async () => {
+      const cached = await caches.match('/index.html');
+      const network = fetch(event.request).catch(() => null);
+      if (!cached) {
+        const fresh = await network;
+        return fresh || Response.error();
+      }
+      // Race network briefly so installed PWA launches hand off quickly from Android's
+      // OS splash screen to Kallamo's own animated LaunchSplash over slow mobile/Tailscale links.
+      const fast = await Promise.race([
+        network,
+        new Promise(resolve => setTimeout(() => resolve(null), 150)),
+      ]);
+      return fast || cached;
+    })());
     return;
   }
   if (!SHELL.includes(url.pathname) && !url.pathname.startsWith('/assets/')) return;

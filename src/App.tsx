@@ -14,6 +14,7 @@ const MemoryScreen = lazy(() => import('./features/memory/MemoryScreen').then(m 
 const FilesScreen = lazy(() => import('./features/files/FilesScreen').then(m => ({ default: m.FilesScreen })));
 const ConfigurationScreen = lazy(() => import('./features/configuration/ConfigurationScreen').then(m => ({ default: m.ConfigurationScreen })));
 import { Dialog } from './components/Dialog';
+import { LaunchSplash } from './components/LaunchSplash';
 import {
   parseAppPath, threadForArea, workspacePath,
   WORKSPACE_AREAS, type WorkspaceArea,
@@ -25,6 +26,17 @@ import { useAppearance } from './lib/use-appearance';
 import { AppearanceSheet } from './features/settings/AppearanceSheet';
 import { connectionBaseUrl, forgetConnection, pageEndpoint, rememberConnection, savedConnection } from './lib/connection';
 import { readWorkspaceCache, writeWorkspaceCache } from './lib/workspace-cache';
+
+function shouldShowColdSplash() {
+  if (typeof window === 'undefined') return false;
+  const standalone = Boolean(
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    window.matchMedia?.('(display-mode: minimal-ui)')?.matches ||
+    (window.navigator as { standalone?: boolean } | undefined)?.standalone,
+  );
+  if (!standalone) return false;
+  return !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+}
 
 export default function App() {
   const initialRouteRef = useRef(parseAppPath(typeof window !== 'undefined' ? window.location.pathname : '/'));
@@ -54,6 +66,26 @@ export default function App() {
   const [recallOpen, setRecallOpen] = useState(false);
   const [filesUploadOpen, setFilesUploadOpen] = useState(false);
   const [areaRefresh, setAreaRefresh] = useState({ writing: 0, worldbuild: 0, memory: 0, files: 0, configuration: 0 });
+  const [coldSplash, setColdSplash] = useState<'show' | 'fade' | 'done'>(() => shouldShowColdSplash() ? 'show' : 'done');
+  const [coldSplashMinElapsed, setColdSplashMinElapsed] = useState(false);
+
+  useEffect(() => {
+    if (coldSplash !== 'show') return;
+    const minTimer = window.setTimeout(() => setColdSplashMinElapsed(true), 850);
+    const maxTimer = window.setTimeout(() => setColdSplash('fade'), 1400);
+    return () => { window.clearTimeout(minTimer); window.clearTimeout(maxTimer); };
+  }, [coldSplash]);
+
+  useEffect(() => {
+    if (coldSplash !== 'show' || !coldSplashMinElapsed) return;
+    if (!connection || sessionReady || workspaces.length > 0) setColdSplash('fade');
+  }, [coldSplash, coldSplashMinElapsed, connection, sessionReady, workspaces.length]);
+
+  useEffect(() => {
+    if (coldSplash !== 'fade') return;
+    const doneTimer = window.setTimeout(() => setColdSplash('done'), 320);
+    return () => window.clearTimeout(doneTimer);
+  }, [coldSplash]);
 
   const client = useMemo(() => createCompanionClient({
     baseUrl: connectionBaseUrl(pageEndpoint()),
@@ -608,7 +640,11 @@ export default function App() {
       onRevoke={() => handleUnauthorized({ status: 401 })} onRotate={token => connected({ ...connection, token })} />
   </Dialog> : null;
 
-  if (!connection) return <ConnectionScreen client={client} onConnected={connected} />;
+  const splashOverlay = coldSplash !== 'done'
+    ? <LaunchSplash overlay fading={coldSplash === 'fade'} status={connection ? 'Opening Kallamo…' : ''} />
+    : null;
+
+  if (!connection) return <><ConnectionScreen client={client} onConnected={connected} />{splashOverlay}</>;
   if (selectedWorkspace) {
     const workspace = workspaces.find(item => item.id === selectedWorkspace);
     const chatThread = threadForArea(area, session?.thread === 'roleplay' ? 'roleplay' : 'chat');
@@ -643,7 +679,7 @@ export default function App() {
         sceneEnabled={capabilities?.areas?.roleplay !== 'shell' && capabilities?.areas?.roleplay !== 'unsupported'}
         headerAction={headerAction}
       >
-        {!sessionReady || snapshotClient !== client || awaitingActivation ? <p role="status" className="p-4 text-sm text-text-muted">Loading workspace…</p>
+        {!sessionReady || snapshotClient !== client || awaitingActivation ? <LaunchSplash status="Loading workspace…" />
           : area === 'chat' || area === 'roleplay'
           ? <ChatScreen previewing={!!appearance.draft} eventHandlers={chatEvents} key={`${selectedWorkspace}:${chatThread}`} client={client} workspaceId={selectedWorkspace} thread={chatThread} offline={bridgeStatus !== 'connected'}
               userBubbleOpacity={workspace?.userBubbleOpacity} aiBubbleOpacity={workspace?.aiBubbleOpacity} />
@@ -702,6 +738,7 @@ export default function App() {
         />
       </Dialog>}
       {settingsDialog}
+      {splashOverlay}
     </>;
   }
   return <>
@@ -715,5 +752,6 @@ export default function App() {
       client={client}
     />
     {settingsDialog}
+    {splashOverlay}
   </>;
 }

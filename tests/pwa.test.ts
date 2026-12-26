@@ -7,6 +7,8 @@ import { describe, expect, test } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MediaImage, mediaFallbackText } from '../src/components/MediaImage';
+import { KallamoBrandLockup, KallamoLogo, KallamoLogotype } from '../src/components/KallamoLogo';
+import { LaunchSplash } from '../src/components/LaunchSplash';
 import { SceneSheet } from '../src/features/roleplay/SceneSheet';
 import { detectBrowser, installGuide } from '../src/lib/install-prompt';
 import { precacheServiceWorker } from '../scripts/precache-service-worker.mjs';
@@ -74,12 +76,35 @@ describe('Companion PWA foundation', () => {
     expect(worker).toContain("caches.match('/index.html')");
   });
 
-  test('ships correctly sized install icons', () => {
-    for (const [file, size] of [['icon-192.png', 192], ['icon-512.png', 512]] as const) {
+  test('ships correctly sized floating and maskable install icons', () => {
+    for (const [file, size] of [
+      ['icon-192.png', 192],
+      ['icon-512.png', 512],
+      ['icon-maskable-192.png', 192],
+      ['icon-maskable-512.png', 512],
+    ] as const) {
       const icon = readFileSync(`public/icons/${file}`);
       expect(icon.readUInt32BE(16)).toBe(size);
       expect(icon.readUInt32BE(20)).toBe(size);
     }
+  });
+
+  test('renders official Kallamo logo, calligraphic wordmark, and accessible launch splash', () => {
+    const logoHtml = renderToStaticMarkup(React.createElement(KallamoLogo, { size: 48 }));
+    expect(logoHtml).toContain('logo-flute-1');
+    expect(logoHtml).toContain('logo-flute-5');
+    expect(logoHtml).toContain('linearGradient');
+
+    const typeHtml = renderToStaticMarkup(React.createElement(KallamoLogotype, { height: 34 }));
+    expect(typeHtml).toContain('viewBox="0 0 823 280"');
+
+    const lockupHtml = renderToStaticMarkup(React.createElement(KallamoBrandLockup));
+    expect(lockupHtml).toContain('Companion');
+
+    const splashHtml = renderToStaticMarkup(React.createElement(LaunchSplash, { status: 'Loading workspace…' }));
+    expect(splashHtml).toContain('role="status"');
+    expect(splashHtml).toContain('Loading workspace');
+    expect(splashHtml).toContain('Companion');
   });
 
   test('precaches hashed JavaScript and CSS during the production build', () => {
