@@ -1,4 +1,5 @@
-import { useLayoutEffect, useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useSyncExternalStore, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, ShieldAlert, Sparkles, Upload } from 'lucide-react';
 import { ConnectionScreen } from './features/connection/ConnectionScreen';
 import { WorkspacePicker } from './features/workspaces/WorkspacePicker';
 import { WorkspaceShell } from './features/workspace/WorkspaceShell';
@@ -6,6 +7,12 @@ import { ChatScreen, type ChatEventHandlers } from './features/chat/ChatScreen';
 import { SceneSheet } from './features/roleplay/SceneSheet';
 import { SceneStore } from './features/roleplay/scene-store';
 import { CompanionSettings } from './features/settings/CompanionSettings';
+
+const WritingScreen = lazy(() => import('./features/writing/WritingScreen').then(m => ({ default: m.WritingScreen })));
+const WorldbuildScreen = lazy(() => import('./features/worldbuild/WorldbuildScreen').then(m => ({ default: m.WorldbuildScreen })));
+const MemoryScreen = lazy(() => import('./features/memory/MemoryScreen').then(m => ({ default: m.MemoryScreen })));
+const FilesScreen = lazy(() => import('./features/files/FilesScreen').then(m => ({ default: m.FilesScreen })));
+const ConfigurationScreen = lazy(() => import('./features/configuration/ConfigurationScreen').then(m => ({ default: m.ConfigurationScreen })));
 import { Dialog } from './components/Dialog';
 import {
   parseAppPath, threadForArea, workspacePath,
@@ -41,6 +48,12 @@ export default function App() {
   const [capabilities, setCapabilities] = useState<any>(null);
   const [preferences, setPreferences] = useState<any>(null);
   const [bridgeStatus, setBridgeStatus] = useState<'connected' | 'reconnecting' | 'offline'>('reconnecting');
+  const [chaptersOpen, setChaptersOpen] = useState(false);
+  const [worldbuildReviewOpen, setWorldbuildReviewOpen] = useState(false);
+  const [worldbuildEntityId, setWorldbuildEntityId] = useState<string | null>(null);
+  const [recallOpen, setRecallOpen] = useState(false);
+  const [filesUploadOpen, setFilesUploadOpen] = useState(false);
+  const [areaRefresh, setAreaRefresh] = useState({ writing: 0, worldbuild: 0, memory: 0, files: 0, configuration: 0 });
 
   const client = useMemo(() => createCompanionClient({
     baseUrl: connectionBaseUrl(pageEndpoint()),
@@ -189,6 +202,11 @@ export default function App() {
   useLayoutEffect(() => {
     setOpenStore(null);
     setSceneError(null);
+    setChaptersOpen(false);
+    setWorldbuildReviewOpen(false);
+    setWorldbuildEntityId(null);
+    setRecallOpen(false);
+    setFilesUploadOpen(false);
   }, [sceneStore]);
 
   useEffect(() => {
@@ -300,6 +318,10 @@ export default function App() {
         const sceneRefresh = loadScene().catch(() => {});
         const preferenceRefresh = refreshPreferences().catch(() => {});
         const chatRefresh = chatEvents.current?.onResync();
+        setAreaRefresh(prev => ({
+          writing: prev.writing + 1, worldbuild: prev.worldbuild + 1,
+          memory: prev.memory + 1, files: prev.files + 1, configuration: prev.configuration + 1,
+        }));
         return Promise.all([sessionRefresh, sceneRefresh, preferenceRefresh, chatRefresh]);
       },
       onEvent: event => {
@@ -347,6 +369,11 @@ export default function App() {
         if (['workspace.changed', 'messages.changed', 'generation.completed', 'scene.changed'].includes(event.type)) {
           scheduleSummary(event.workspaceId);
         }
+        if (event.type === 'writing.changed') setAreaRefresh(prev => ({ ...prev, writing: prev.writing + 1 }));
+        if (event.type === 'worldbuild.changed' || event.type === 'changes.changed') setAreaRefresh(prev => ({ ...prev, worldbuild: prev.worldbuild + 1 }));
+        if (event.type === 'memory.changed') setAreaRefresh(prev => ({ ...prev, memory: prev.memory + 1 }));
+        if (event.type === 'files.changed') setAreaRefresh(prev => ({ ...prev, files: prev.files + 1 }));
+        if (event.type === 'configuration.changed' || event.type === 'workspace.changed') setAreaRefresh(prev => ({ ...prev, configuration: prev.configuration + 1 }));
       },
     });
     events.connect();
@@ -473,6 +500,13 @@ export default function App() {
         return;
       }
       setArea(result.area || next);
+      setChaptersOpen(false);
+      setRecallOpen(false);
+      setFilesUploadOpen(false);
+      if ((result.area || next) !== 'worldbuild') {
+        setWorldbuildReviewOpen(false);
+        setWorldbuildEntityId(null);
+      }
       setWorkspaceError(null);
       window.history.pushState({}, '', workspacePath(selectedWorkspace, result.area || next));
     } finally {
@@ -580,6 +614,16 @@ export default function App() {
     const chatThread = threadForArea(area, session?.thread === 'roleplay' ? 'roleplay' : 'chat');
     const awaitingActivation = (area === 'chat' || area === 'roleplay') &&
       (session?.workspaceId !== selectedWorkspace || session.area !== area || session.thread !== chatThread);
+    const areaFull = (name: WorkspaceArea) => capabilities?.areas?.[name] === 'full';
+    const headerAction = area === 'writing' && areaFull('writing')
+      ? <button type="button" aria-label="Chapters" onClick={() => setChaptersOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-text-secondary"><BookOpen size={18} />Chapters</button>
+      : area === 'worldbuild' && areaFull('worldbuild')
+      ? <button type="button" aria-label="Review queue" onClick={() => setWorldbuildReviewOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-text-secondary"><ShieldAlert size={18} />Review</button>
+      : area === 'memory' && areaFull('memory')
+      ? <button type="button" aria-label="Recall test" onClick={() => setRecallOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-text-secondary"><Sparkles size={18} />Recall</button>
+      : area === 'files' && areaFull('files')
+      ? <button type="button" aria-label="Upload file" onClick={() => setFilesUploadOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-text-secondary"><Upload size={18} />Upload</button>
+      : undefined;
     return <>
       <WorkspaceShell
         previewing={!!appearance.draft}
@@ -597,11 +641,28 @@ export default function App() {
         onRetry={retrySession}
         connectionStatus={bridgeStatus}
         sceneEnabled={capabilities?.areas?.roleplay !== 'shell' && capabilities?.areas?.roleplay !== 'unsupported'}
+        headerAction={headerAction}
       >
         {!sessionReady || snapshotClient !== client || awaitingActivation ? <p role="status" className="p-4 text-sm text-text-muted">Loading workspace…</p>
           : area === 'chat' || area === 'roleplay'
           ? <ChatScreen previewing={!!appearance.draft} eventHandlers={chatEvents} key={`${selectedWorkspace}:${chatThread}`} client={client} workspaceId={selectedWorkspace} thread={chatThread} offline={bridgeStatus !== 'connected'}
               userBubbleOpacity={workspace?.userBubbleOpacity} aiBubbleOpacity={workspace?.aiBubbleOpacity} />
+          : area === 'writing' && areaFull('writing')
+          ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Writing…</p>}><WritingScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} chaptersOpen={chaptersOpen} onChaptersClose={() => setChaptersOpen(false)} onOpenChapters={() => setChaptersOpen(true)}
+              onOpenEntity={entityId => { setWorldbuildEntityId(entityId); void changeArea('worldbuild'); }} refreshKey={areaRefresh.writing} /></Suspense>
+          : area === 'worldbuild' && areaFull('worldbuild')
+          ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Worldbuild…</p>}><WorldbuildScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} initialEntityId={worldbuildEntityId} initialReviewOpen={worldbuildReviewOpen}
+              onReviewClosed={() => setWorldbuildReviewOpen(false)} refreshKey={areaRefresh.worldbuild} /></Suspense>
+          : area === 'memory' && areaFull('memory')
+          ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Memory…</p>}><MemoryScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} experienceMode={workspace?.experienceMode || 'standard'} recallOpen={recallOpen} onRecallClose={() => setRecallOpen(false)} refreshKey={areaRefresh.memory} /></Suspense>
+          : area === 'files' && areaFull('files')
+          ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Files…</p>}><FilesScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} uploadOpen={filesUploadOpen} onUploadClose={() => setFilesUploadOpen(false)} refreshKey={areaRefresh.files} /></Suspense>
+          : area === 'configuration' && areaFull('configuration')
+          ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Configuration…</p>}><ConfigurationScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} experienceMode={workspace?.experienceMode || 'standard'} onExperienceModeChange={changeExperienceMode}
+              onOpenScene={capabilities?.areas?.roleplay === 'full' ? openScene : undefined}
+              onOpenWorldbuild={areaFull('worldbuild') ? () => void changeArea('worldbuild') : undefined}
+              onOpenMemory={areaFull('memory') ? () => void changeArea('memory') : undefined}
+              onOpenAppearance={() => appearance.open()} refreshKey={areaRefresh.configuration} /></Suspense>
           : <section className="m-6 min-h-0 flex-1 overflow-y-auto rounded-card border border-border-default bg-surface-panel p-6 text-text-secondary">This area is available in desktop Kallamo. The Companion MVP provides navigation and read-only status.</section>}
         {appearance.draft && !awaitingActivation && sessionReady && snapshotClient === client &&
           <AppearanceSheet {...appearance} draft={appearance.draft} />}
@@ -635,6 +696,7 @@ export default function App() {
           onPresence={(id, presence) => updateScene(() => sceneStore.setPresence(id, presence))}
           onPatch={patch => updateScene(() => sceneStore.patch(patch))}
           onClose={() => setOpenStore(null)}
+          onOpenReview={capabilities?.areas?.worldbuild === 'full' ? () => { setOpenStore(null); setWorldbuildReviewOpen(true); void changeArea('worldbuild'); } : undefined}
           client={client}
           workspaceId={selectedWorkspace}
         />

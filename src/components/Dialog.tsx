@@ -3,12 +3,13 @@ import { useVisibleViewport } from '../lib/use-visible-viewport';
 
 const FOCUSABLE = 'button:not([disabled]), summary, [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Dialog({ label, onClose, children, className = '', sidebar = false }: {
+export function Dialog({ label, onClose, children, className = '', sidebar = false, placement = 'sheet' }: {
   label: string;
   onClose: () => void;
   children: ReactNode;
   className?: string;
   sidebar?: boolean;
+  placement?: 'sheet' | 'dropdown' | 'center';
 }) {
   const overlay = useVisibleViewport<HTMLDivElement>();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -61,12 +62,25 @@ export function Dialog({ label, onClose, children, className = '', sidebar = fal
     };
   }, []);
 
+  const overlayAlign = sidebar
+    ? 'justify-end'
+    : placement === 'dropdown'
+    ? 'items-start justify-center px-3 pt-[calc(env(safe-area-inset-top)+3.625rem)] pb-4'
+    : placement === 'center'
+    ? 'items-center justify-center p-4'
+    : 'items-end justify-center sm:items-center sm:p-6';
+  const panelShape = sidebar
+    ? 'surface-rail h-full w-full max-w-[26rem] overflow-hidden border-l border-border-subtle shadow-overlay'
+    : placement === 'dropdown'
+    ? 'max-h-[calc(100%-0.5rem)] w-full max-w-sm overflow-y-auto rounded-[1.125rem] bg-surface-panel shadow-overlay animate-[rise-in_0.2s_var(--ease-emphasized)_both]'
+    : placement === 'center'
+    ? 'max-h-full w-full max-w-md overflow-y-auto rounded-[1.125rem] bg-surface-panel shadow-overlay'
+    : 'max-h-full w-full max-w-2xl overflow-y-auto rounded-t-[1.125rem] bg-surface-panel pb-[max(1rem,env(safe-area-inset-bottom))] sm:rounded-[1.125rem]';
+
   return <div ref={overlay} onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-    className={`fixed inset-x-0 top-0 z-50 flex h-dvh bg-surface-overlay/70 ${sidebar ? 'justify-end' : 'items-end justify-center sm:items-center sm:p-6'}`}>
+    className={`fixed inset-x-0 top-0 z-50 flex h-dvh bg-surface-overlay/70 ${overlayAlign}`}>
     <div ref={panelRef} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}
-      className={`min-w-0 outline-none ${sidebar
-        ? 'surface-rail h-full w-full max-w-[26rem] overflow-hidden border-l border-border-subtle shadow-overlay'
-        : 'max-h-full w-full max-w-2xl overflow-y-auto rounded-t-[1.125rem] bg-surface-panel pb-[max(1rem,env(safe-area-inset-bottom))] sm:rounded-[1.125rem]'} ${className}`}>
+      className={`min-w-0 outline-none ${panelShape} ${className}`}>
       {children}
     </div>
   </div>;

@@ -4,7 +4,7 @@ import { CastEditor } from './CastEditor';
 import { TurnTimeline, type TimelinePaging } from './TurnTimeline';
 import { MediaImage } from '../../components/MediaImage';
 
-export function SceneSheet({ busy, scene, characters, locations = [], timeline, turns, status, error, onRefresh, onAdd, onRemove, onPresence, onPatch, onClose, client, workspaceId }: {
+export function SceneSheet({ busy, scene, characters, locations = [], timeline, turns, status, error, onRefresh, onAdd, onRemove, onPresence, onPatch, onClose, onOpenReview, client, workspaceId }: {
   busy?: boolean;
   scene: any;
   characters: any[];
@@ -19,6 +19,7 @@ export function SceneSheet({ busy, scene, characters, locations = [], timeline, 
   onPresence: (id: string, presence: 'participating' | 'nearby' | 'observer') => void;
   onPatch: (patch: Record<string, unknown>) => void;
   onClose?: () => void;
+  onOpenReview?: () => void;
   client?: any;
   workspaceId?: string;
 }) {
@@ -58,7 +59,9 @@ export function SceneSheet({ busy, scene, characters, locations = [], timeline, 
         {statusOpen && <div className="px-4 pb-3 text-text-secondary">
           {passes.map(([label, value]) => <div key={label} className="flex justify-between gap-2 py-0.5"><span>{label}</span>
             <span className={`capitalize ${['failed', 'stalled'].includes(value) ? 'text-status-warning' : ''}`}>{String(value).replaceAll('_', ' ')}</span></div>)}
-          {(attention || pending > 0) && <p className="mt-1 text-text-muted">Review in desktop Kallamo.</p>}
+          {(attention || pending > 0) && (onOpenReview
+            ? <button type="button" onClick={onOpenReview} className="mt-1.5 block min-h-10 font-semibold text-accent">Open Worldbuild review</button>
+            : <p className="mt-1 text-text-muted">Review in desktop Kallamo.</p>)}
           {onRefresh && <button className="min-h-10 font-semibold text-accent" onClick={onRefresh}>Refresh status</button>}
         </div>}
       </div>

@@ -124,5 +124,62 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     listDevices: () => request('/devices'),
     rotateDevice: (deviceId: string) => post(`/devices/${deviceId}/rotate`),
     revokeDevice: (deviceId: string) => del(`/devices/${deviceId}`),
+
+    // Writing workspace
+    getWriting: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/writing`, { signal }),
+    getWritingDocument: (workspaceId: string, documentId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}`, { signal }),
+    createWritingDocument: (workspaceId: string, body: unknown = {}) => post(`/workspaces/${workspaceId}/writing/documents`, body),
+    updateWritingDocument: (workspaceId: string, documentId: string, body: unknown) => patch(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}`, body),
+    deleteWritingDocument: (workspaceId: string, documentId: string) => del(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}`),
+    createWritingFolder: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/writing/folders`, body),
+    updateWritingFolder: (workspaceId: string, folderId: string, body: unknown) => patch(`/workspaces/${workspaceId}/writing/folders/${encodeURIComponent(folderId)}`, body),
+    deleteWritingFolder: (workspaceId: string, folderId: string) => del(`/workspaces/${workspaceId}/writing/folders/${encodeURIComponent(folderId)}`),
+    listWritingDirectives: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/writing/directives`, { signal }),
+    createWritingDirective: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/writing/directives`, body),
+    updateWritingDirective: (workspaceId: string, directiveId: string, body: unknown) => patch(`/workspaces/${workspaceId}/writing/directives/${encodeURIComponent(directiveId)}`, body),
+    deleteWritingDirective: (workspaceId: string, directiveId: string) => del(`/workspaces/${workspaceId}/writing/directives/${encodeURIComponent(directiveId)}`),
+    createWritingNote: (workspaceId: string, documentId: string, body: unknown) => post(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/notes`, body),
+    updateWritingNote: (workspaceId: string, documentId: string, noteId: string, body: unknown) => patch(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/notes/${encodeURIComponent(noteId)}`, body),
+    deleteWritingNote: (workspaceId: string, documentId: string, noteId: string) => del(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/notes/${encodeURIComponent(noteId)}`),
+    resolveWritingSuggestion: (workspaceId: string, documentId: string, suggestionId: string, body: unknown) => post(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/suggestions/${encodeURIComponent(suggestionId)}/resolve`, body),
+
+    // Worldbuild workspace
+    getWorldbuild: (workspaceId: string, query: Query = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/worldbuild${queryString(query)}`, { signal }),
+    getWorldbuildEntity: (workspaceId: string, entityId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/worldbuild/entities/${encodeURIComponent(entityId)}`, { signal }),
+    createWorldbuildEntity: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/worldbuild/entities`, body),
+    updateWorldbuildEntity: (workspaceId: string, entityId: string, body: unknown) => patch(`/workspaces/${workspaceId}/worldbuild/entities/${encodeURIComponent(entityId)}`, body),
+    deleteWorldbuildEntity: (workspaceId: string, entityId: string) => del(`/workspaces/${workspaceId}/worldbuild/entities/${encodeURIComponent(entityId)}`),
+    reviewWorldbuildEntity: (workspaceId: string, entityId: string, body: unknown) => post(`/workspaces/${workspaceId}/worldbuild/entities/${encodeURIComponent(entityId)}/review`, body),
+    listWorldbuildFacts: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/worldbuild/facts`, { signal }),
+    createWorldbuildFact: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/worldbuild/facts`, body),
+    updateWorldbuildFact: (workspaceId: string, factId: string, body: unknown) => patch(`/workspaces/${workspaceId}/worldbuild/facts/${encodeURIComponent(factId)}`, body),
+    deleteWorldbuildFact: (workspaceId: string, factId: string) => del(`/workspaces/${workspaceId}/worldbuild/facts/${encodeURIComponent(factId)}`),
+    getWorldbuildCalendar: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/worldbuild/calendar`, { signal }),
+
+    // Memory workspace
+    getMemory: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/memory`, { signal }),
+    createMemoryNote: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/memory/notes`, body),
+    updateMemoryNote: (workspaceId: string, noteId: string, body: unknown) => patch(`/workspaces/${workspaceId}/memory/notes/${encodeURIComponent(noteId)}`, body),
+    deleteMemoryNote: (workspaceId: string, noteId: string) => del(`/workspaces/${workspaceId}/memory/notes/${encodeURIComponent(noteId)}`),
+    updateMemoryFile: (workspaceId: string, fileName: string, body: unknown) => patch(`/workspaces/${workspaceId}/memory/files/${encodeURIComponent(fileName)}`, body),
+    listMemoryFileChunks: (workspaceId: string, fileName: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/memory/files/${encodeURIComponent(fileName)}/chunks`, { signal }),
+    updateMemoryChunk: (workspaceId: string, chunkId: string, body: unknown) => patch(`/workspaces/${workspaceId}/memory/chunks/${encodeURIComponent(chunkId)}`, body),
+    deleteMemoryChunk: (workspaceId: string, chunkId: string) => del(`/workspaces/${workspaceId}/memory/chunks/${encodeURIComponent(chunkId)}`),
+    getMemorySummary: (workspaceId: string, summaryId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/memory/summaries/${encodeURIComponent(summaryId)}`, { signal }),
+    updateMemorySummary: (workspaceId: string, summaryId: string, body: unknown) => patch(`/workspaces/${workspaceId}/memory/summaries/${encodeURIComponent(summaryId)}`, body),
+    deleteMemorySummary: (workspaceId: string, summaryId: string) => del(`/workspaces/${workspaceId}/memory/summaries/${encodeURIComponent(summaryId)}`),
+    searchMemory: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/memory/search`, body),
+
+    // Files workspace
+    listFiles: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/files`, { signal }),
+    uploadFile: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/files`, body),
+    previewFile: (workspaceId: string, fileName: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/files/${encodeURIComponent(fileName)}/preview`, { signal }),
+    updateFile: (workspaceId: string, fileName: string, body: unknown) => patch(`/workspaces/${workspaceId}/files/${encodeURIComponent(fileName)}`, body),
+    deleteFile: (workspaceId: string, fileName: string) => del(`/workspaces/${workspaceId}/files/${encodeURIComponent(fileName)}`),
+
+    // Configuration workspace
+    getConfiguration: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/configuration`, { signal }),
+    patchConfiguration: (workspaceId: string, body: unknown) => patch(`/workspaces/${workspaceId}/configuration`, body),
+    resolveApproval: (workspaceId: string, approvalId: string, body: unknown) => post(`/workspaces/${workspaceId}/configuration/approvals/${encodeURIComponent(approvalId)}`, body),
   };
 }

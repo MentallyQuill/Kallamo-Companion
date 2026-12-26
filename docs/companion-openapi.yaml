@@ -338,6 +338,320 @@ paths:
           schema: { type: string }
       responses:
         '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing:
+    get:
+      summary: List Writing Desk folders, documents, and directives summary
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/documents:
+    post:
+      summary: Create a Writing Desk chapter document
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/documents/{documentId}:
+    get:
+      summary: Read a Writing Desk chapter document with notes, analyses, and pending suggestion
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      summary: Update a Writing Desk chapter document
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      summary: Delete a Writing Desk chapter document
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/folders:
+    post:
+      summary: Create a Writing Desk folder
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/folders/{folderId}:
+    patch:
+      summary: Rename or move a Writing Desk folder
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a Writing Desk folder and nested chapters
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/directives:
+    get:
+      summary: List Writing Desk pinned directives
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      summary: Create a Writing Desk pinned directive
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/directives/{directiveId}:
+    patch:
+      summary: Update or toggle a Writing Desk directive
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a Writing Desk directive
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/documents/{documentId}/notes:
+    post:
+      summary: Create a chapter note
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/documents/{documentId}/notes/{noteId}:
+    patch:
+      summary: Edit or resolve/reopen a chapter note
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a chapter note
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/documents/{documentId}/suggestions/{suggestionId}/resolve:
+    post:
+      summary: Accept or reject a pending Writing Desk AI suggestion
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild:
+    get:
+      summary: List Worldbuild entities, counts, review queue summary, and recent changes
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/entities:
+    post:
+      summary: Create a Worldbuild entity
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/entities/{entityId}:
+    get:
+      summary: Read full Worldbuild entity detail
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      summary: Update a Worldbuild entity
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      summary: Delete a Worldbuild entity
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/entities/{entityId}/review:
+    post:
+      summary: Resolve proposed Worldbuild entity or staged AI updates
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/facts:
+    get:
+      summary: List Worldbuild facts
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      summary: Create a Worldbuild fact
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/facts/{factId}:
+    patch:
+      summary: Update a Worldbuild fact
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a Worldbuild fact
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/calendar:
+    get:
+      summary: Read Worldbuild calendar structure, story clock, and chronological entries
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory:
+    get:
+      summary: Read workspace memory blocks, files, history summaries, and token budget
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/notes:
+    post:
+      summary: Create a workspace memory note
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/notes/{noteId}:
+    patch:
+      summary: Edit, toggle, or switch mode on a memory note
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a memory note
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/files/{fileName}:
+    patch:
+      summary: Toggle or change strategy/profiles on a memory file
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/files/{fileName}/chunks:
+    get:
+      summary: List searchable chunks for a memory file
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/chunks/{chunkId}:
+    patch:
+      summary: Edit or toggle a memory chunk
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a memory chunk
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/summaries/{summaryId}:
+    get:
+      summary: Read a history summary recap and archived transcript
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      summary: Rename a history summary
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a history summary
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/search:
+    post:
+      summary: Run a retrieval test query over workspace memory
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/files:
+    get:
+      summary: List workspace disk files and AI-generated inline images
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      summary: Upload a file into the workspace
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/files/{fileName}:
+    patch:
+      summary: Pin or unpin a workspace file
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a workspace file and its searchable chunks
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/files/{fileName}/preview:
+    get:
+      summary: Read text/extracted preview and signed media URL for a workspace file
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/configuration:
+    get:
+      summary: Read per-workspace configuration snapshot
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      summary: Update per-workspace configuration settings
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/configuration/approvals/{approvalId}:
+    post:
+      summary: Approve or reject a pending Roleplay/Narrative approval item
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
 components:
   parameters:
     DeviceId:
@@ -521,7 +835,7 @@ components:
         epoch: { type: string, minLength: 1 }
         type:
           type: string
-          enum: [session.changed, workspace.changed, preferences.changed, messages.changed, generation.started, generation.progress, generation.token, generation.completed, generation.failed, generation.cancelled, narrative.status, scene.changed, changes.changed, run.error, run.overflow, resync]
+          enum: [session.changed, workspace.changed, preferences.changed, messages.changed, generation.started, generation.progress, generation.token, generation.completed, generation.failed, generation.cancelled, narrative.status, scene.changed, changes.changed, run.error, run.overflow, writing.changed, worldbuild.changed, memory.changed, files.changed, configuration.changed, resync]
         workspaceId: { type: string, minLength: 1 }
         runId: { type: string }
         revision: { type: integer, minimum: 0 }
