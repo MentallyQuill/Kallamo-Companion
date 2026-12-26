@@ -13,7 +13,7 @@ Use **beta.5** from this repository for the latest editor and Scene controls. Th
 
 | Official Kallamo | Companion | Source patch | Status |
 | --- | --- | --- | --- |
-| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.5.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) | Included on main, unpublished |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.5.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.5) |
 | 2.0.3 (`5bf4f66fa11f0a80458a407d224604f9e70e4d8c`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.2.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.2.patch) | Tested |
 | Next official release | Pending | Awaiting compatibility testing | Not yet published |
 
@@ -36,7 +36,7 @@ Choose one of the following paths. Start each from a clean official checkout and
 
 ### Use the included beta.5 patch
 
-Copy [the beta.5 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
+Download the patch from the [beta.5 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.5) or copy [the beta.5 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.5.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.5 Kallamo-Companion-Bridge-2.0.3-beta.5.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
 
 ```sh
 node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.5.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'4077f4fb6bd7b4735fbc4bb15137ebb59c30758d14c649ca3f2a729a7b21a6fc'); console.log(hash)"
@@ -46,7 +46,7 @@ git diff --cached --stat
 git diff --cached
 ```
 
-Review the changes, then continue at [Test and build](#2-test-and-build). The patch includes the browser app under `companion/` and the desktop bridge in the official source tree. No other integration branch, submodule or release download is required. Beta.5 is unpublished and has no release attestation.
+Review the changes, then continue at [Test and build](#2-test-and-build). The patch includes the browser app under `companion/` and the desktop bridge in the official source tree. No other integration branch, submodule or release download is required.
 
 ### Alternative for the older beta.2 release
 
