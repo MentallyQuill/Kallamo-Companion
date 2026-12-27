@@ -22,6 +22,8 @@ The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailsca
 
 ## Install from official Kallamo source
 
+> **Prefer automated setup?** Point an agentic coding tool—such as **Codex**, **Claude Code**, or **Antigravity**—at `https://github.com/MentallyQuill/Kallamo-Companion` and ask it to follow the README to clone official Kallamo `v2.0.3`, verify and apply the latest Companion patch, build the app, and help configure your LAN or Tailscale connection.
+
 **Use the [beta.11 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.11.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
 
 This is a source build. It uses Kallamo’s normal data profile, so **back up your library first**. Use Git, Node.js 24 and npm 11. Start in an empty parent directory. If you already have Companion, use its current main checkout alongside the fresh Kallamo source and skip the first command.
@@ -114,33 +116,6 @@ Use trusted Wi-Fi or Tailscale. Plain HTTP doesn’t encrypt your traffic. Never
 Brave, Chrome, and Firefox require **HTTPS** to install a web app without the browser address bar. With Tailscale running on your PC, run `tailscale serve --bg 47343` to expose Companion privately over HTTPS at `https://<your-pc>.<tailnet>.ts.net`, open that HTTPS address on your phone, pair once, and tap **Install** (or `⋮` → **Install** in Firefox).
 
 For a first session, open an included roleplay example or import a copy of your library. Set up a model in the desktop app before asking for a reply. Advanced structural tools (Entity Templates, print page setup/PDF pagination, bulk merges, and global API/Library settings) stay in desktop Kallamo.
-
-### If you get stuck
-
-<details>
-<summary><b>Where do I find my PC’s Wi-Fi address?</b></summary>
-
-On Windows, open **Settings → Network & internet → Wi-Fi**, open the properties for your connected network and look for **IPv4 address**. The default bridge address, `127.0.0.1`, works only on the PC itself.
-
-</details>
-
-<details>
-<summary><b>The page won’t open or the code expired</b></summary>
-
-Check that the PC is awake, the beta is open and the bridge is enabled. Confirm the address and port match what you saved. If Windows asks about firewall access, limit it to your trusted private network.
-
-Click **Pair new device** for a fresh code. A new code replaces the old one. Changing the address, port or browser requires pairing again.
-
-</details>
-
-<details>
-<summary><b>What can a paired phone access?</b></summary>
-
-A paired browser can read and edit beta workspaces and make requests through your configured model. Provider keys stay on the PC. Your browser saves a device token and may cache workspace summaries.
-
-If you lose a device, open **Paired devices** in the desktop Companion settings and click **Revoke**.
-
-</details>
 
 ## Community
 
