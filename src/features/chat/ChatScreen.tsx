@@ -43,9 +43,9 @@ export function restoreUnsentDraft(currentDraft: string, unsentText: string) {
   return `${unsentText}\n\n${currentDraft}`;
 }
 
-const cueFadeInMs = 200;
+const cueFadeInMs = 250;
 const cueHoldMs = 5000;
-const cueFadeOutMs = 400;
+const cueFadeOutMs = 500;
 
 export function computeFollowScrollTop({ scrollTop, scrollHeight, clientHeight, bubbleTopOffset }: {
   scrollTop: number;
@@ -670,11 +670,11 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     <div className="composer-dock relative mx-auto w-full max-w-3xl shrink-0 px-2.5 pt-1.5 sm:px-5">
       {newReplyCue > 0 && <div key={newReplyCue}
         style={{ '--cue-in': `${cueFadeInMs}ms`, '--cue-hold': `${cueHoldMs}ms`, '--cue-out': `${cueFadeOutMs}ms` } as React.CSSProperties}
-        className="new-reply-cue pointer-events-none absolute inset-x-0 -top-14 flex justify-center">
+        className="new-reply-cue pointer-events-none absolute inset-x-0 bottom-full flex justify-center">
         <button type="button" onClick={jumpToBottom} aria-label="Scroll to new reply"
-          className="pointer-events-auto inline-flex flex-col items-center gap-0.5 rounded-full border border-accent/25 bg-surface-panel/90 px-3.5 py-1.5 text-[0.6875rem] font-semibold tracking-wide text-accent shadow-lg backdrop-blur-md hover:bg-surface-hover">
+          className="pointer-events-auto inline-flex min-h-12 flex-col items-center justify-center gap-0.5 px-5 py-1 font-medium text-accent">
           <span className="leading-none">New reply</span>
-          <ChevronDown size={14} strokeWidth={2.5} aria-hidden="true" />
+          <ChevronDown size="1.35em" strokeWidth={2} aria-hidden="true" />
         </button>
       </div>}
       <div className="composer-notices overflow-y-auto">

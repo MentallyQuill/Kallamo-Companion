@@ -1,3 +1,19 @@
+# Kallamo Companion 2.0.3-beta.15
+
+## A quieter New reply indicator
+
+- The **New reply** label and down arrow now sit above the composer without a bubble, border or shadow. A subtle gradient softens the conversation behind them.
+- The label and arrow scale with **Interface size**. Changing your reading text size leaves the control unchanged. The tap area stays at least 48 pixels tall.
+- The cue fades in over 250 ms, stays fully visible for five seconds, then fades out over 500 ms. Reduced motion skips the animation. Tap the cue to jump to the end of the reply.
+
+## Installation
+
+Apply `Kallamo-Companion-Bridge-2.0.3-beta.15.patch` to a clean checkout of official Kallamo `v2.0.3`. Never stack patches. The [installation guide](https://github.com/MentallyQuill/Kallamo-Companion/blob/companion-v2.0.3-beta.15/docs/source-installation.md) covers verification, building and rollback.
+
+Patch SHA-256 `1030a06f73d438795f836cd7db9fc0f26146ac25ee1a0fbf13328e71b0c5db93`
+
+---
+
 # Kallamo Companion 2.0.3-beta.14
 
 ## Chat improvements

@@ -1081,6 +1081,23 @@ test('long reply keeps reading position and holds the new reply cue for five sec
   const saved = page.locator('[data-message-id="3"] .message-content');
   expect(Math.abs((await saved.boundingBox())!.y - top)).toBeLessThan(3);
   const timing = await cue.evaluate(el => el.parentElement!.getAnimations().map(a => a.effect!.getTiming()));
+  expect(timing.map(t => t.duration)).toEqual([250, 500]);
   expect(timing[1].delay - Number(timing[0].duration)).toBe(5000);
+  await expect(cue).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(cue).toHaveCSS('border-top-width', '0px');
+  await expect(cue).toHaveCSS('box-shadow', 'none');
+  for (const scale of [1, 1.125, 1.25]) {
+    await page.evaluate(value => {
+      document.documentElement.style.setProperty('--interface-font-scale', String(value));
+      document.documentElement.style.setProperty('--reading-font', '24px');
+    }, scale);
+    await expect(cue).toHaveCSS('font-size', `${13 * scale}px`);
+    expect((await cue.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    expect((await cue.locator('svg').boundingBox())!.width).toBeCloseTo(13 * scale * 1.35, 1);
+  }
+  if (process.env.COMPANION_SCREENSHOT) {
+    await cue.evaluate(el => el.parentElement!.getAnimations().find(a => a.effect?.getTiming().delay === 0)?.finished);
+    await page.screenshot({ path: 'test-results/new-reply.png' });
+  }
   await expect(cue).toHaveCount(0, { timeout: 7500 });
 });

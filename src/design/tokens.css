@@ -1176,6 +1176,13 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 :root[data-reading-width] .message-list article[data-role],
 :root[data-reading-width] .message-content { max-width: min(100%, var(--reading-width)); }
 
+.new-reply-cue {
+  font-size: calc(0.8125rem * var(--interface-font-scale));
+  padding-top: 2.5em;
+  background: linear-gradient(to bottom, transparent,
+    color-mix(in srgb, var(--theme-surface-canvas) 92%, transparent) 52%,
+    var(--theme-surface-canvas));
+}
 @keyframes popover-in-up {
   from { opacity: 0; transform: translateY(6px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -1196,5 +1203,5 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   from { opacity: 0; transform: translateY(6px); }
 }
 @keyframes new-reply-out {
-  to { opacity: 0; transform: translateY(3px); }
+  to { opacity: 0; }
 }
