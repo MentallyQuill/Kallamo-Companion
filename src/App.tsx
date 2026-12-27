@@ -681,7 +681,7 @@ export default function App() {
       >
         {!sessionReady || snapshotClient !== client || awaitingActivation ? <LaunchSplash status="Loading workspace…" />
           : area === 'chat' || area === 'roleplay'
-          ? <ChatScreen previewing={!!appearance.draft} eventHandlers={chatEvents} key={`${selectedWorkspace}:${chatThread}`} client={client} workspaceId={selectedWorkspace} thread={chatThread} offline={bridgeStatus !== 'connected'}
+          ? <ChatScreen previewing={!!appearance.draft} eventHandlers={chatEvents} key={`${selectedWorkspace}:${chatThread}`} client={client} workspaceId={selectedWorkspace} thread={chatThread} roleplayEnabled={workspace ? workspace.experienceMode === 'roleplay' : chatThread === 'roleplay'} offline={bridgeStatus !== 'connected'}
               userBubbleOpacity={workspace?.userBubbleOpacity} aiBubbleOpacity={workspace?.aiBubbleOpacity} />
           : area === 'writing' && areaFull('writing')
           ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Writing…</p>}><WritingScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} chaptersOpen={chaptersOpen} onChaptersClose={() => setChaptersOpen(false)} onOpenChapters={() => setChaptersOpen(true)}

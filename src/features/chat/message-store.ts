@@ -47,9 +47,32 @@ export class ChatMessageStore {
     const connection = this.client.baseUrl ? `${this.client.baseUrl}:` : '';
     return `${connection}${this.workspaceId}:${this.thread}`;
   }
+  get targetKey() {
+    const connection = this.client.baseUrl ? `${this.client.baseUrl}:` : '';
+    return `kallamo.companion.target:${connection}${this.workspaceId}`;
+  }
+  get defaultTargetKey() {
+    const connection = this.client.baseUrl ? `${this.client.baseUrl}:` : '';
+    return `kallamo.companion.target:${connection}*`;
+  }
   get pendingDraftKey() { return `${this.draftKey}:pending`; }
   get pendingDraftMetaKey() { return `${this.pendingDraftKey}:meta`; }
   getDraft() { return this.drafts.get(this.draftKey); }
+  getSavedTarget() {
+    return this.drafts.get(this.targetKey) || this.drafts.get(this.defaultTargetKey) || '';
+  }
+  resolveTarget(targets: any[], current = '') {
+    const candidates = [this.drafts.get(this.targetKey), current, this.drafts.get(this.defaultTargetKey)];
+    for (const candidate of candidates) {
+      if (candidate && targets.some(target => target.id === candidate)) {
+        this.targetId = candidate;
+        return candidate;
+      }
+    }
+    const fallback = targets[0]?.id || '';
+    this.targetId = fallback || null;
+    return fallback;
+  }
 
   clearPendingDraftState() {
     this.drafts.clear(this.pendingDraftKey);
@@ -254,6 +277,9 @@ export class ChatMessageStore {
         thread: this.thread, content, targetId, ...commandOptions, idempotencyKey,
       });
       if (!result) return { error: { code: 'invalid_response', message: 'Kallamo returned an empty send response.' } };
+      if (!preserveDraft && this.drafts.get(this.draftKey) === content) {
+        this.drafts.clear(this.draftKey);
+      }
       this.pendingRunId = result.runId || null;
       if (this.pendingSend) this.pendingSend.runId = result.runId || null;
       this.writePendingDraftMeta(this.pendingRunId);
@@ -412,5 +438,13 @@ export class ChatMessageStore {
     return result;
   }
 
-  setTarget(targetId: string) { this.targetId = targetId; }
+  setTarget(targetId: string) {
+    this.targetId = targetId || null;
+    if (targetId) {
+      this.drafts.set(this.targetKey, targetId);
+      this.drafts.set(this.defaultTargetKey, targetId);
+    } else {
+      this.drafts.clear(this.targetKey);
+    }
+  }
 }

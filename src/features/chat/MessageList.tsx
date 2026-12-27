@@ -1,6 +1,6 @@
 import { MessageEditor } from './MessageEditor';
 import { memo, useState } from 'react';
-import { Check, Copy, Pencil, RotateCcw } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, Pencil, RotateCcw } from 'lucide-react';
 import { MessageMarkdown } from './MessageMarkdown';
 import { MessageMenu } from './MessageMenu';
 import { AlternativeSwitcher } from './AlternativeSwitcher';
@@ -65,19 +65,24 @@ export const MessageList = memo(function MessageList({ messages, onRegenerate, o
   const latestMessage = messages?.at(-1);
   const latestAiId = latestMessage?.role !== 'user' ? latestMessage?.id : null;
   return <div className="message-list flex flex-col gap-5">
-    {(messages || []).map((message, index) => <article key={message.id} data-message-id={message.id} data-role={message.role} className={message.role === 'user' ? 'self-end text-right' : 'self-start'}>
+    {(messages || []).map((message, index) => <article key={message.id} data-message-id={message.id} data-role={message.role} data-excluded={message.excluded ? 'true' : undefined} className={message.role === 'user' ? 'self-end text-right' : 'self-start'}>
       <div className={`message-author mb-1.5 items-center gap-2 px-1 text-xs font-medium text-text-muted ${message.role === 'user' ? 'inline-flex max-w-full' : 'flex w-full'}`}>
         {message.role !== 'user' && <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: message.aiColor || 'var(--app-accent)' }} />}
         <span className="min-w-0 truncate">{message.role === 'user' ? 'You' : message.aiName || 'Kallamo'}</span>
+        {message.excluded && <span className="inline-flex items-center gap-1 rounded-full bg-tint/[0.06] px-2 py-0.5 text-[0.6875rem] font-normal text-text-muted"><EyeOff size={12} aria-hidden="true" />Not in the AI’s context</span>}
         <MessageDiagnostics message={message} workspaceId={workspaceId || ''} client={client} />
       </div>
       <MessagePresentation message={message} client={client} workspaceId={workspaceId || ''} onArchive={onArchive} />
-      {message.excluded && <p className="mt-1 text-xs text-text-muted">Hidden from the active context <button className="chat-action" onClick={() => onToggleExcluded?.(message)}>Restore to context</button></p>}
+
       <div className="message-actions flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
+        {message.excluded ? (
+          <button type="button" onClick={() => onToggleExcluded?.(message)} className="chat-action text-text-primary"><Eye size={14} />Restore to context</button>
+        ) : <>
         <button type="button" aria-label={`Copy message ${message.id}`} onClick={() => copyText(responseContent(message)).then(() => setCopied(message.id)).catch(() => {})} className="chat-action">{copied === message.id ? <><Check size={14} />Copied</> : <><Copy size={14} />Copy</>}</button>
         {onSaveEdit && <button type="button" aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`} onClick={() => setEditing(message)} className="chat-action"><Pencil size={14} />Edit</button>}
         {message.role !== 'user' && message.id === latestAiId && onRegenerate && <button type="button" aria-label={`Regenerate message ${message.id}`} onClick={() => onRegenerate(message)} className="chat-action"><RotateCcw size={14} />Regenerate</button>}
         {message.role !== 'user' && <AlternativeSwitcher alternatives={message.alternatives} onSwitch={index => onSwitchAlternative?.(message, index)} />}
+        </>}
         <MessageMenu expanded={menuId === message.id} onExpand={open => setMenuId(open ? message.id : null)} count={messages.length - index} message={message} moveTo={moveTo} onToggleExcluded={onToggleExcluded} onMove={onMove} onRevert={onRevert} onDelete={onDelete} />
       </div>
     </article>)}

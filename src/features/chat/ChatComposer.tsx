@@ -1,7 +1,7 @@
 import { ChevronDown, SendHorizontal, Square } from 'lucide-react';
 
-export function isComposerSubmitKey(event: { key: string; shiftKey: boolean; nativeEvent?: { isComposing?: boolean } }) {
-  return event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing;
+export function isComposerSubmitKey(_event?: { key: string; shiftKey: boolean; nativeEvent?: { isComposing?: boolean } }) {
+  return false;
 }
 
 export function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, targets = [], targetId, onTarget, offline = false }: {
@@ -15,14 +15,9 @@ export function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, 
   onTarget?: (id: string) => void;
   offline?: boolean;
 }) {
-  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (isGenerating || !isComposerSubmitKey(event)) return;
-    event.preventDefault();
-    if (!offline && draft.trim() && targetId) onSend();
-  }
   return (
     <div className="ws-composer rounded-[1.125rem] border border-border-default py-1.5 pl-3.5 pr-2 focus-within:border-accent/50">
-      <textarea aria-label="Message" value={draft} onChange={event => onChange(event.target.value)} onKeyDown={handleKeyDown} rows={2} className="block w-full resize-none bg-transparent py-2 text-text-primary focus:outline-none" placeholder="Write a message…" />
+      <textarea aria-label="Message" value={draft} onChange={event => onChange(event.target.value)} rows={2} className="block w-full resize-none bg-transparent py-2 text-text-primary focus:outline-none" placeholder="Write a message…" />
       <div className="flex min-w-0 items-center gap-2">
         {targets.length > 0 && <label className="relative inline-flex min-h-11 min-w-0 items-center gap-1 text-xs font-medium text-text-secondary">
           <span className="truncate">{targets.find(t => t.id === targetId)?.name || 'Reply target'}</span><ChevronDown size={15} className="shrink-0 text-text-muted" />

@@ -1,5 +1,6 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { resolveAppearance, stepAppearance, readAppearance, saveAppearance } from '../src/lib/appearance';
+import { applyInterfacePreferences, desktopSize } from '../src/lib/theme';
 
 const base = { interfacePx: 18, widthPx: 361 };
 test('one change never multiplies the other font or persists untouched values', () => {
@@ -26,4 +27,66 @@ test('read storage defensively and remove the key when resetting', () => {
   expect(readAppearance(storage)).toEqual({ interfacePx: 14 });
   saveAppearance({}, storage);
   expect(raw).toBeNull();
+});
+
+test('inherits all desktop appearance options across fonts, sizes, layouts, code themes, blur, and dialogue highlighting', () => {
+  const props = new Map<string, string>();
+  const classes = new Set<string>();
+  const root = {
+    style: {
+      fontFamily: '',
+      setProperty: (k: string, v: string) => { props.set(k, v); },
+    },
+    dataset: {} as Record<string, string>,
+    classList: {
+      toggle: (name: string, on: boolean) => { if (on) classes.add(name); else classes.delete(name); },
+    },
+  };
+  const body = { style: { fontFamily: '' } };
+  vi.stubGlobal('document', { documentElement: root, body });
+  try {
+    for (const [fontFamily, expected] of [
+      ['sans', '"Inter Variable"'],
+      ['serif', '"Merriweather Variable"'],
+      ['monospace', '"JetBrains Mono Variable"'],
+      ['mono', '"JetBrains Mono Variable"'],
+    ] as const) {
+      applyInterfacePreferences({ interface: { fontFamily } });
+      expect(root.style.fontFamily).toContain(expected);
+      expect(body.style.fontFamily).toContain(expected);
+      expect(props.get('--app-font')).toContain(expected);
+    }
+
+    expect(desktopSize({ interface: { fontSize: 'small' } })).toBe(16);
+    expect(desktopSize({ interface: { fontSize: 'medium' } })).toBe(18);
+    expect(desktopSize({ interface: { fontSize: 'large' } })).toBe(20);
+
+    for (const codeTheme of ['github-dark', 'atom-one-dark', 'tokyo-night-dark'] as const) {
+      applyInterfacePreferences({ interface: { codeTheme, lineNumbers: true, layout: 'document', blur: false, accentColor: '#10b981' } });
+      expect(root.dataset.codeTheme).toBe(codeTheme);
+      expect(root.dataset.lineNumbers).toBe('on');
+      expect(root.dataset.layout).toBe('document');
+      expect(root.dataset.blur).toBe('off');
+      expect(props.get('--app-accent')).toBe('#10b981');
+    }
+
+    applyInterfacePreferences({
+      interface: { coloredDialogue: true, dialogueMarkers: ['quotes', 'dash', 'guillemets'], dialogueColor: '#9DC1FA' },
+    });
+    expect([...classes].sort()).toEqual(['dialogue-dash', 'dialogue-guillemets', 'dialogue-quotes']);
+    expect(props.get('--dialogue-color')).toBe('#9DC1FA');
+
+    applyInterfacePreferences({
+      interface: { coloredDialogue: true, dialogueMarkers: ['guillemets'], dialogueColor: '#12ab34' },
+    });
+    expect([...classes]).toEqual(['dialogue-guillemets']);
+    expect(props.get('--dialogue-color')).toBe('#12ab34');
+
+    applyInterfacePreferences({
+      interface: { coloredDialogue: false, dialogueMarkers: ['quotes', 'dash', 'guillemets'] },
+    });
+    expect([...classes]).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

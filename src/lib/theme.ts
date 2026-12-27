@@ -23,7 +23,10 @@ export function applyInterfacePreferences(preferences: any) {
   root.style.setProperty('--app-accent', validHexColor(source.accentColor, '#FBCB2D'));
   root.style.setProperty('--interface-font-scale', String(desktopSize(preferences) / 16));
   const family = source.fontFamily === 'mono' ? 'monospace' : source.fontFamily;
-  if (document.body) document.body.style.fontFamily = FONT_FAMILIES[family] || FONT_FAMILIES.sans;
+  const resolvedFont = FONT_FAMILIES[family] || FONT_FAMILIES.sans;
+  root.style.setProperty('--app-font', resolvedFont);
+  root.style.fontFamily = resolvedFont;
+  if (document.body) document.body.style.fontFamily = resolvedFont;
   root.dataset.layout = source.layout === 'document' ? 'document' : 'bubbles';
   root.dataset.blur = source.blur === false ? 'off' : 'on';
   root.dataset.lineNumbers = source.lineNumbers ? 'on' : 'off';

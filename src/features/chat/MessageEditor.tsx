@@ -114,16 +114,17 @@ export function MessageEditor({ message, onClose, onSave }: {
         onScroll={syncBackdrop}
         className="message-editor-layer message-editor-input relative block size-full resize-none overflow-y-auto overscroll-contain bg-transparent caret-accent outline-none selection:bg-accent/30" />
     </div>
-    <div className="shrink-0 border-t border-border-subtle px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-sm">
+    <div className="message-editor-footer shrink-0 border-t border-border-subtle">
       {failed && <p role="alert" className="mb-1 text-xs text-status-danger">Couldn’t save changes. Try again.</p>}
-      <div className="flex items-center justify-end gap-3">
+      <div className="message-editor-actions flex items-center justify-end">
         {saving && <p role="status" className="mr-auto flex items-center gap-2 text-xs font-medium text-accent">
           <LoaderCircle size={15} aria-hidden="true" className="shrink-0 motion-safe:animate-spin" />
           Applying to workspace…
         </p>}
-        <button type="button" disabled={saving} className="chat-action text-text-secondary" onClick={onClose}>Cancel</button>
+        <button type="button" disabled={saving} onClick={onClose}
+          className="message-editor-btn inline-flex items-center justify-center rounded-control border border-border-default bg-surface-panel/70 text-xs font-semibold tracking-wide text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-45">Cancel</button>
         <button type="button" disabled={saving || !text.trim() || text === message.content} onClick={save}
-          className="min-h-11 rounded-control bg-accent px-5 font-medium text-on-accent disabled:opacity-45">Save</button>
+          className="message-editor-btn inline-flex items-center justify-center rounded-control bg-accent/90 text-xs font-semibold tracking-wide text-on-accent transition-colors hover:bg-accent disabled:opacity-45">Save</button>
       </div>
     </div>
   </dialog>;

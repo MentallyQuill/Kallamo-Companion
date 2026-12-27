@@ -1,7 +1,7 @@
-<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10"><img src="docs/assets/companion-stillwater.webp" width="100%" alt="Kallamo Companion. A Bridge For Taking Your Stories Mobile · LAN or Tailscale. A traveler stands between two lanterns at the start of a stone bridge leading to a moonlit abbey." /></a>
+<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.11"><img src="docs/assets/companion-stillwater.webp" width="100%" alt="Kallamo Companion. A Bridge For Taking Your Stories Mobile · LAN or Tailscale. A traveler stands between two lanterns at the start of a stone bridge leading to a moonlit abbey." /></a>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10"><b>Get the source patch</b></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.11"><b>Get the source patch</b></a>
   &nbsp;·&nbsp;
   <a href="#connect-your-phone">Setup</a>
   &nbsp;·&nbsp;
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10"><img src="https://img.shields.io/badge/source_patch-beta_10-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 10" /></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.11"><img src="https://img.shields.io/badge/source_patch-beta_11-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 11" /></a>
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
@@ -22,7 +22,7 @@ The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailsca
 
 ## Install from official Kallamo source
 
-**Use the [beta.10 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.10.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
+**Use the [beta.11 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.11.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
 
 This is a source build. It uses Kallamo’s normal data profile, so **back up your library first**. Use Git, Node.js 24 and npm 11. Start in an empty parent directory. If you already have Companion, use its current main checkout alongside the fresh Kallamo source and skip the first command.
 
@@ -36,7 +36,7 @@ Stop if verification fails. The verifier checks the [checksum](patches/SHA256SUM
 
 ```sh
 cd kallamo-source
-git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.10.patch
+git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.11.patch
 git diff --cached --stat
 git diff --cached
 ```
@@ -49,7 +49,7 @@ npm --prefix companion ci
 npm start
 ```
 
-Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.10 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10) includes the standalone patch and checksum file. Never stack patches.
+Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.11 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.11) includes the standalone patch and checksum file. Never stack patches.
 
 ## A turn in The Drowned Bell
 
@@ -73,7 +73,7 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
     </td>
     <td width="50%" valign="top">
       <a href="docs/assets/roleplay.webp"><img src="docs/assets/roleplay.webp" width="100%" alt="Bram warns the party to count their reflections. The player types, “I ask the fourth one its name.”" /></a>
-      <p><b>Take your turn</b><br />Send a message, edit either message, or regenerate the latest reply. Your desktop font and dialogue colors carry over.</p>
+      <p><b>Take your turn</b><br />Press Enter for new lines and tap Send to submit. Edit, retry failed runs, regenerate, drop from context, move, revert, or delete messages—your chosen reply profile stays saved and your desktop font, layout, accent, code theme, and dialogue colors carry over.</p>
     </td>
   </tr>
   <tr>
@@ -98,14 +98,14 @@ Three adventurers wade into a flooded abbey. Four faces look up from the water. 
 
 ## Connect your phone
 
-Build the patched official Kallamo source first. Then open **Settings → About → Kallamo Companion** in that app to configure and pair your phone.
+Build the patched official Kallamo source first. Then open **Settings → App → Companion** in that app to configure and pair your phone.
 
 <img src="docs/assets/pairing-phone.webp" width="100%" alt="The phone’s Pair this browser screen asks for a one-time code from desktop Kallamo." />
 
-1. **On your PC**, open the patched Kallamo app. Go to **Settings → About → Kallamo Companion**.
+1. **On your PC**, open the patched Kallamo app. Go to **Settings → App → Companion**.
 2. **Choose your connection.** Enter your PC’s Wi-Fi or Tailscale IP address under **LAN / Tailscale bind address**. Keep port `47343`, click **Save bind**, then turn on **Enable Companion bridge**.
 3. **On your phone**, join the same Wi-Fi or Tailscale network. Open the address in your browser. For example, if your PC’s address is `192.168.1.25`, open `http://192.168.1.25:47343/`.
-4. **Pair once.** Click **Pair new device** on your PC. Enter the code on your phone within five minutes and tap **Pair and connect**. Bookmark the page for next time.
+4. **Pair once.** Click **Pair new device** on your PC to generate a three-block code (with a one-click **Copy code** button). Type or paste the code on your phone within five minutes and tap **Pair and connect**. Bookmark the page for next time.
 
 Use trusted Wi-Fi or Tailscale. Plain HTTP doesn’t encrypt your traffic. Never forward the bridge port through your router.
 

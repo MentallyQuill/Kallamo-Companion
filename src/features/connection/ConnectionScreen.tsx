@@ -1,9 +1,60 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Pencil, Smartphone } from 'lucide-react';
 import { KallamoBrandLockup, KallamoContourBackdrop } from '../../components/KallamoLogo';
 import type { createCompanionClient } from '../../lib/api-client';
 import { pairConnection } from '../../lib/connection';
 import { useVisibleViewport } from '../../lib/use-visible-viewport';
+
+export type PairingBlocks = [string, string, string];
+
+export function cleanPairingText(value: string) {
+  return value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+}
+
+export function splitPairingCode(value: string): PairingBlocks {
+  const clean = cleanPairingText(value).slice(0, 12);
+  return [clean.slice(0, 4), clean.slice(4, 8), clean.slice(8, 12)];
+}
+
+export function applyPairingBlockInput(blocks: PairingBlocks, index: number, rawValue: string, isPaste = false): { blocks: PairingBlocks; nextFocus: number } {
+  const cleaned = cleanPairingText(rawValue);
+  if (isPaste || cleaned.length > 4) {
+    // Full-code paste (or multi-block paste with spaces/dashes) fills across all 3 blocks seamlessly.
+    if (cleaned.length >= 8 || /[\s-]/.test(rawValue) || (isPaste && cleaned.length > 4)) {
+      const next = splitPairingCode(cleaned);
+      const nextFocus = cleaned.length >= 12 ? 2 : Math.min(2, Math.floor(cleaned.length / 4));
+      return { blocks: next, nextFocus };
+    }
+    // Single-block overflow (typing past the 4th char) carries into the following block(s).
+    const next: PairingBlocks = [...blocks] as PairingBlocks;
+    let cursor = index;
+    let remaining = cleaned;
+    while (remaining && cursor < 3) {
+      next[cursor] = remaining.slice(0, 4);
+      remaining = remaining.slice(4);
+      if (next[cursor].length === 4 && cursor < 2) cursor++;
+      else break;
+    }
+    return { blocks: next, nextFocus: Math.min(2, cursor) };
+  }
+  const next: PairingBlocks = [...blocks] as PairingBlocks;
+  next[index] = cleaned;
+  const nextFocus = cleaned.length === 4 && index < 2 ? index + 1 : index;
+  return { blocks: next, nextFocus };
+}
+
+export function applyPairingBackspace(blocks: PairingBlocks, index: number, selectionStart: number | null, selectionEnd: number | null): { blocks: PairingBlocks; nextFocus: number; handled: boolean } {
+  if (index <= 0) return { blocks, nextFocus: index, handled: false };
+  if (blocks[index].length === 0) {
+    const next: PairingBlocks = [...blocks] as PairingBlocks;
+    next[index - 1] = next[index - 1].slice(0, -1);
+    return { blocks: next, nextFocus: index - 1, handled: true };
+  }
+  if (selectionStart === 0 && selectionEnd === 0) {
+    return { blocks, nextFocus: index - 1, handled: true };
+  }
+  return { blocks, nextFocus: index, handled: false };
+}
 
 function browserName() {
   const agent = globalThis.navigator?.userAgent || '';
@@ -18,11 +69,63 @@ export function ConnectionScreen({ client, onConnected }: {
   onConnected: (connection: Awaited<ReturnType<typeof pairConnection>>) => void | Promise<void>;
 }) {
   const frame = useVisibleViewport<HTMLElement>();
-  const [code, setCode] = useState('');
+  const [blocks, setBlocks] = useState<PairingBlocks>(['', '', '']);
+  const blockRefs = useRef<Array<HTMLInputElement | null>>([null, null, null]);
   const [deviceName, setDeviceName] = useState(browserName);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const code = blocks.join('');
+
+  function focusBlock(targetIndex: number) {
+    const input = blockRefs.current[targetIndex];
+    if (!input) return;
+    input.focus();
+    const end = input.value.length;
+    try { input.setSelectionRange(end, end); } catch { /* ignore unsupported selection */ }
+  }
+
+  function handleBlockChange(index: number, rawValue: string) {
+    const result = applyPairingBlockInput(blocks, index, rawValue, false);
+    setBlocks(result.blocks);
+    setError('');
+    if (result.nextFocus !== index) {
+      requestAnimationFrame(() => focusBlock(result.nextFocus));
+    }
+  }
+
+  function handleBlockPaste(index: number, event: React.ClipboardEvent<HTMLInputElement>) {
+    const pasted = event.clipboardData?.getData('text') || '';
+    if (!pasted) return;
+    event.preventDefault();
+    const result = applyPairingBlockInput(blocks, index, pasted, true);
+    setBlocks(result.blocks);
+    setError('');
+    requestAnimationFrame(() => focusBlock(result.nextFocus));
+  }
+
+  function handleBlockKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    if (event.key === 'Backspace') {
+      const result = applyPairingBackspace(blocks, index, input.selectionStart, input.selectionEnd);
+      if (result.handled) {
+        event.preventDefault();
+        setBlocks(result.blocks);
+        setError('');
+        requestAnimationFrame(() => focusBlock(result.nextFocus));
+      }
+      return;
+    }
+    if (event.key === 'ArrowLeft' && index > 0 && input.selectionStart === 0 && input.selectionEnd === 0) {
+      event.preventDefault();
+      focusBlock(index - 1);
+      return;
+    }
+    if (event.key === 'ArrowRight' && index < 2 && input.selectionStart === input.value.length && input.selectionEnd === input.value.length) {
+      event.preventDefault();
+      focusBlock(index + 1);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -47,15 +150,37 @@ export function ConnectionScreen({ client, onConnected }: {
       <form onSubmit={submit} className="rounded-card border border-border-subtle bg-surface-rail/92 p-5 shadow-overlay ring-1 ring-inset ring-tint/10 backdrop-blur-md">
         <h2 className="font-semibold text-text-primary">Pair this browser</h2>
         <p className="mt-1 text-sm leading-snug text-text-secondary">
-          On your computer, open <strong className="font-medium whitespace-nowrap text-text-primary">Settings → About</strong> in Kallamo and select <strong className="font-medium text-text-primary">Pair new device</strong>.
+          On your computer, open <strong className="font-medium whitespace-nowrap text-text-primary">Settings → Companion</strong> in Kallamo and select <strong className="font-medium text-text-primary">Pair new device</strong>.
         </p>
-        <label className="mt-4 block">
-          <span className="eyebrow">Pairing code</span>
-          <input required autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false}
-            enterKeyHint="go" placeholder="XXXX XXXX XXXX" value={code}
-            onChange={event => { setCode(event.target.value.replace(/[\s-]+/g, '').toUpperCase()); setError(''); }}
-            className="field-input mt-1.5 min-h-12 px-2 text-center font-mono text-lg tracking-[0.12em]" />
-        </label>
+        <div className="mt-4">
+          <label htmlFor="pairing-code-0" className="eyebrow block">Pairing code</label>
+          <div className="mt-1.5 grid grid-cols-3 gap-2">
+            {blocks.map((value, index) => (
+              <input
+                key={index}
+                ref={element => { blockRefs.current[index] = element; }}
+                id={index === 0 ? 'pairing-code-0' : undefined}
+                aria-label={index === 0 ? undefined : `Pairing code part ${index + 1} of 3`}
+                required={index === 0}
+                autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                autoCapitalize="characters"
+                spellCheck={false}
+                enterKeyHint={index === 2 ? 'go' : 'next'}
+                placeholder="XXXX"
+                value={value}
+                onChange={event => handleBlockChange(index, event.target.value)}
+                onPaste={event => handleBlockPaste(index, event)}
+                onKeyDown={event => handleBlockKeyDown(index, event)}
+                onCopy={event => {
+                  const selected = window.getSelection()?.toString() || value;
+                  event.clipboardData?.setData('text/plain', cleanPairingText(selected));
+                  event.preventDefault();
+                }}
+                className="field-input min-h-12 w-full min-w-0 px-1.5 text-center font-mono text-lg tracking-[0.12em]"
+              />
+            ))}
+          </div>
+        </div>
         <div className="my-2 flex min-h-11 items-center gap-2 text-sm text-text-secondary">
           <Smartphone size={16} className="shrink-0 text-text-muted" />
           {editing ? <>

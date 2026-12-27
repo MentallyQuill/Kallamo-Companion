@@ -70,6 +70,23 @@ describe('Companion chat', () => {
     const html = renderToStaticMarkup(React.createElement(GenerationBubble, { streaming: store.streaming }));
     expect(html).toContain('Partial');
     expect(html).toContain('step 2');
+    expect(html).not.toContain('·');
+
+    const singleStepHtml = renderToStaticMarkup(React.createElement(GenerationBubble, {
+      streaming: { state: 'generating', progress: { status: 'Thinking...', step: 1, totalSteps: 1 } },
+    }));
+    expect(singleStepHtml).toContain('Thinking...');
+    expect(singleStepHtml).not.toContain('step 1');
+    expect(singleStepHtml).not.toContain('·');
+
+    const failedHtml = renderToStaticMarkup(React.createElement(GenerationBubble, {
+      streaming: { state: 'failed', progress: { status: 'Thinking...', step: 1 }, error: { message: 'Bridge error' } },
+      onRetry: () => {},
+      canRetry: true,
+    }));
+    expect(failedHtml).toContain('Bridge error');
+    expect(failedHtml).toContain('Retry');
+    expect(failedHtml).not.toContain('Thinking...');
   });
 
   test('paginates history and sends edit, regenerate, and cancel commands', async () => {
@@ -146,10 +163,38 @@ describe('Companion chat', () => {
     expect(eventMatchesChat({ workspaceId: 'w1', data: { thread: 'roleplay' } }, 'w1', 'roleplay')).toBe(true);
   });
 
-  test('uses Enter to send while Shift+Enter and IME composition remain newlines', () => {
-    expect(isComposerSubmitKey({ key: 'Enter', shiftKey: false })).toBe(true);
+  test('keeps Enter as a newline so only the Send button submits', () => {
+    expect(isComposerSubmitKey({ key: 'Enter', shiftKey: false })).toBe(false);
     expect(isComposerSubmitKey({ key: 'Enter', shiftKey: true })).toBe(false);
     expect(isComposerSubmitKey({ key: 'Enter', shiftKey: false, nativeEvent: { isComposing: true } })).toBe(false);
+  });
+
+  test('clears the composer draft immediately once a send is accepted', async () => {
+    const drafts = createDraftStore();
+    const client = { sendMessage: vi.fn().mockResolvedValue({ runId: 'r-accepted' }) };
+    const store = new ChatMessageStore({ client, drafts, workspaceId: 'w1', thread: 'roleplay' });
+    const result = await store.send('Clear me right away', 'p1');
+    expect(result.runId).toBe('r-accepted');
+    expect(store.getDraft()).toBe('');
+  });
+
+  test('persists the selected reply target per workspace across reloads and falls back cleanly', () => {
+    const drafts = createDraftStore();
+    const targets = [{ id: 'p1', name: 'Default' }, { id: 'p2', name: 'Wandlight Astra' }, { id: 'p3', name: 'Alt' }];
+    const first = new ChatMessageStore({ client: { baseUrl: 'http://target-test' }, drafts, workspaceId: 'w1', thread: 'roleplay' });
+    first.setTarget('p2');
+
+    const reloaded = new ChatMessageStore({ client: { baseUrl: 'http://target-test' }, drafts, workspaceId: 'w1', thread: 'chat' });
+    expect(reloaded.getSavedTarget()).toBe('p2');
+    expect(reloaded.resolveTarget(targets)).toBe('p2');
+
+    const otherWorkspace = new ChatMessageStore({ client: { baseUrl: 'http://target-test' }, drafts, workspaceId: 'w2', thread: 'roleplay' });
+    expect(otherWorkspace.resolveTarget(targets)).toBe('p2');
+    otherWorkspace.setTarget('p3');
+    expect(reloaded.resolveTarget(targets)).toBe('p2');
+    expect(otherWorkspace.resolveTarget(targets)).toBe('p3');
+
+    expect(reloaded.resolveTarget([{ id: 'p1', name: 'Default' }])).toBe('p1');
   });
 
   test('does not fail initial loading when status points to a completed run', async () => {

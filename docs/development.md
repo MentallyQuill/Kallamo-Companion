@@ -14,11 +14,11 @@ npm run contract:check
 npm run dev
 ```
 
-The Vite server proxies `/api` to `127.0.0.1:47343`. Enable **Settings → About → Kallamo Companion → Enable Companion bridge** in desktop Kallamo, then use **Pair new device** and enter the code in this app.
+The Vite server proxies `/api` to `127.0.0.1:47343`. Enable **Settings → App → Companion → Enable Companion bridge** in desktop Kallamo, then use **Pair new device** and enter the code in this app.
 
 ## Official Kallamo source patch
 
-The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to verify the included beta.10 patch, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
+The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to verify the included beta.11 patch, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
 
 The patch contains only the integration diff and the `companion/` browser source. Do not add a second Kallamo checkout, `node_modules/`, or `dist/` to the patch repository.
 
@@ -28,7 +28,7 @@ The bridge binds to loopback by default. Set the desired LAN or Tailscale bind a
 
 Open `http://<kallamo-host-lan-or-tailscale-ip>:47343` on the phone and enter the pairing code. Tap the pencil to change the suggested device name if needed. Companion uses the browser address automatically. A different host, port or protocol has its own pairing, so bookmark the address you use most often.
 
-Once paired, tap the settings gear to see connection status, paired devices and appearance settings from desktop Kallamo. **Rotate key** replaces this browser's access key. **Disconnect** revokes access and requires a new code to reconnect. Manage other devices in desktop Kallamo.
+Once paired, tap the settings gear to see connection status, this browser’s pairing info, and appearance settings inherited from desktop Kallamo. **Rotate key** replaces this browser’s access key. **Disconnect** revokes access and requires a new code to reconnect. Manage other devices in desktop Kallamo under **Settings → App → Companion**.
 
 ## Workspaces
 

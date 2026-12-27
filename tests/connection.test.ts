@@ -6,7 +6,7 @@ import { createCompanionClient } from '../src/lib/api-client';
 import { pairConnection, pageEndpoint, savedConnection, CONNECTION_KEY, CONNECTION_HISTORY_KEY } from '../src/lib/connection';
 import { createSessionStore } from '../src/lib/session-store';
 import { WorkspacePicker } from '../src/features/workspaces/WorkspacePicker';
-import { ConnectionScreen } from '../src/features/connection/ConnectionScreen';
+import { ConnectionScreen, applyPairingBlockInput, applyPairingBackspace } from '../src/features/connection/ConnectionScreen';
 
 describe('Companion connection and workspaces', () => {
   test.each([
@@ -19,8 +19,25 @@ describe('Companion connection and workspaces', () => {
     expect(pageEndpoint(new URL(url))).toEqual({ host, port: Number(port), protocol });
     const html = renderToStaticMarkup(React.createElement(ConnectionScreen, { client: {}, onConnected: vi.fn() }));
     expect(html).not.toMatch(/>Host|>Port|>Protocol|Saved connections/);
-    expect(html.match(/<input/g)).toHaveLength(1);
+    expect(html.match(/<input/g)).toHaveLength(3);
     expect(html).toContain('Pairing code');
+  });
+
+  test('auto-advances, seamlessly pastes, and backspaces across 3x4 pairing blocks', () => {
+    const typed = applyPairingBlockInput(['', '', ''], 0, 'abcd');
+    expect(typed).toEqual({ blocks: ['ABCD', '', ''], nextFocus: 1 });
+
+    const pastedSpaced = applyPairingBlockInput(['', '', ''], 1, 'ab12 - cd34 ef56', true);
+    expect(pastedSpaced).toEqual({ blocks: ['AB12', 'CD34', 'EF56'], nextFocus: 2 });
+
+    const pastedRaw = applyPairingBlockInput(['', '', ''], 0, 'ab12cd34ef56', true);
+    expect(pastedRaw).toEqual({ blocks: ['AB12', 'CD34', 'EF56'], nextFocus: 2 });
+
+    const backEmpty = applyPairingBackspace(['ABCD', '', ''], 1, 0, 0);
+    expect(backEmpty).toEqual({ blocks: ['ABC', '', ''], nextFocus: 0, handled: true });
+
+    const backStart = applyPairingBackspace(['ABCD', 'EF', ''], 1, 0, 0);
+    expect(backStart).toEqual({ blocks: ['ABCD', 'EF', ''], nextFocus: 0, handled: true });
   });
 
   test('only restores credentials for the page origin, including from old history', () => {

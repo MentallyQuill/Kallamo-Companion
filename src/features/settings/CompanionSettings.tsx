@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChevronRight, Download, SlidersHorizontal, KeyRound, LayoutTemplate, MonitorSmartphone, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Code2, Download, SlidersHorizontal, KeyRound, LayoutTemplate, MonitorSmartphone, Palette, Quote, Smartphone, Sparkles, Type, Unplug, X } from 'lucide-react';
 import type { createCompanionClient } from '../../lib/api-client';
 import { useDiagnosticsPreference, writeDiagnosticsPreference } from '../../lib/diagnostics-preference';
 import { installGuide, useInstallPrompt } from '../../lib/install-prompt';
@@ -7,9 +7,17 @@ import { validHexColor } from '../../lib/theme';
 
 type Device = { deviceId: string; name: string; createdAt: string; lastUsedAt?: string; revokedAt?: string };
 type Appearance = {
-  fontFamily?: string; fontSize?: string; layout?: string; coloredDialogue?: boolean; dialogueMarkers?: string[]; dialogueColor?: string;
+  accentColor?: string; fontFamily?: string; fontSize?: string; layout?: string; blur?: boolean;
+  codeTheme?: string; lineNumbers?: boolean;
+  coloredDialogue?: boolean; dialogueMarkers?: string[]; dialogueColor?: string;
 };
 type Action = 'rotate' | 'disconnect';
+
+const CODE_THEME_LABELS: Record<string, string> = {
+  'github-dark': 'GitHub Dark',
+  'atom-one-dark': 'Atom One Dark',
+  'tokyo-night-dark': 'Tokyo Night Dark',
+};
 
 function shortDate(value?: string) {
   if (!value || !Number.isFinite(Date.parse(value))) return '';
@@ -17,25 +25,32 @@ function shortDate(value?: string) {
 }
 
 function DesktopAppearance({ settings }: { settings: Appearance }) {
+  const accentColor = validHexColor(settings.accentColor, '#FBCB2D');
   const font = settings.fontFamily === 'serif' ? 'Merriweather'
     : ['mono', 'monospace'].includes(settings.fontFamily || '') ? 'JetBrains Mono' : 'Inter';
   const size = settings.fontSize === 'small' ? 'Small' : settings.fontSize === 'large' ? 'Large' : 'Medium';
+  const codeTheme = CODE_THEME_LABELS[settings.codeTheme || ''] || 'GitHub Dark';
+  const codeValue = settings.lineNumbers ? `${codeTheme} · Line numbers` : codeTheme;
   const markers = settings.coloredDialogue ? settings.dialogueMarkers || ['quotes', 'dash'] : [];
   const samples = [
     markers.includes('quotes') && '“Quotes”', markers.includes('dash') && '— Dash', markers.includes('guillemets') && '«Guillemets»',
   ].filter(Boolean).join(' · ');
   const dialogueColor = validHexColor(settings.dialogueColor, '#F9E29A');
+  const rows = [
+    { Icon: Palette, label: 'Accent', value: accentColor.toUpperCase(), swatch: accentColor, textColor: undefined },
+    { Icon: Type, label: 'Font', value: font + ' · ' + size, swatch: undefined, textColor: undefined },
+    { Icon: LayoutTemplate, label: 'Chat layout', value: settings.layout === 'document' ? 'Document' : 'Bubbles', swatch: undefined, textColor: undefined },
+    { Icon: Code2, label: 'Code', value: codeValue, swatch: undefined, textColor: undefined },
+    { Icon: Sparkles, label: 'Background blur', value: settings.blur === false ? 'Off' : 'On', swatch: undefined, textColor: undefined },
+    { Icon: Quote, label: 'Dialogue', value: samples || 'Off', swatch: samples ? dialogueColor : undefined, textColor: samples ? dialogueColor : undefined },
+  ];
   return <section>
     <h3 className="eyebrow mb-2">Appearance from desktop</h3>
     <dl className="card-surface divide-y divide-border-subtle px-3 text-xs">
-      {[
-        { Icon: Type, label: 'Font', value: font + ' · ' + size },
-        { Icon: LayoutTemplate, label: 'Chat layout', value: settings.layout === 'document' ? 'Document' : 'Bubbles' },
-        { Icon: Quote, label: 'Dialogue', value: samples || 'Off' },
-      ].map(({ Icon, label, value }) => <div key={label} className="flex min-h-9 items-center justify-between gap-3 py-2">
+      {rows.map(({ Icon, label, value, swatch, textColor }) => <div key={label} className="flex min-h-9 items-center justify-between gap-3 py-2">
         <dt className="flex shrink-0 items-center gap-2 text-text-muted"><Icon size={15} />{label}</dt>
-        <dd className="flex items-center justify-end gap-1.5 text-right font-medium" style={label === 'Dialogue' && samples ? { color: dialogueColor } : undefined}>
-          {label === 'Dialogue' && samples && <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full ring-1 ring-inset ring-tint/20" style={{ backgroundColor: dialogueColor }} />}
+        <dd className="flex items-center justify-end gap-1.5 text-right font-medium" style={textColor ? { color: textColor } : undefined}>
+          {swatch && <span aria-hidden="true" className="inline-block size-2.5 shrink-0 rounded-full ring-1 ring-inset ring-tint/20" style={{ backgroundColor: swatch }} />}
           <span>{value}</span>
         </dd>
       </div>)}
@@ -64,26 +79,32 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
 
   useEffect(() => {
     let active = true;
+    if (status === 'offline') return () => { active = false; };
     client.listDevices().then(list => {
-      if (active && Array.isArray(list)) setDevices(list.filter(device => !device.revokedAt));
-    }).catch(() => { if (active) setError('Could not load paired devices.'); });
+      if (!active || !Array.isArray(list)) return;
+      setDevices(list.filter(device => !device.revokedAt));
+      setError('');
+    }).catch(() => {
+      if (active && status === 'connected') setError('Could not refresh this browser’s details.');
+    });
     return () => { active = false; };
-  }, [client]);
+  }, [client, status]);
 
-  const current = devices.find(device => device.deviceId === currentDeviceId);
+  const current = devices.find(device => device.deviceId === currentDeviceId) || (devices.length === 1 ? devices[0] : undefined);
+  const activeDeviceId = current?.deviceId || currentDeviceId;
   const paired = shortDate(current?.createdAt);
 
   async function confirm() {
-    if (!current || !action || busy) return;
+    if (!activeDeviceId || !action || busy) return;
     setBusy(true);
     setError('');
     try {
       if (action === 'rotate') {
-        const result = await client.rotateDevice(current.deviceId);
+        const result = await client.rotateDevice(activeDeviceId);
         await onRotate(result.token);
         setMessage('Access key replaced.');
       } else {
-        await client.revokeDevice(current.deviceId);
+        await client.revokeDevice(activeDeviceId);
         onRevoke();
       }
       setAction(null);
@@ -114,7 +135,7 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
               {status}
             </span>
           </div>
-          {current && (action ? <div className="px-3 pt-2.5 text-xs">
+          {activeDeviceId && (action ? <div className="px-3 pt-2.5 text-xs">
             <p>{action === 'rotate' ? 'Replace this browser’s access key? The old key will stop working.' : 'Disconnect this browser? You’ll need a new pairing code to reconnect.'}</p>
             <div className="flex justify-end gap-4 font-semibold">
               <button type="button" disabled={busy} onClick={() => setAction(null)} className="min-h-11 text-text-secondary">Cancel</button>

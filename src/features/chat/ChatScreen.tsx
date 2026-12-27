@@ -3,6 +3,7 @@ import { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, typ
 import { createDraftStore } from '../../lib/drafts';
 import type { CompanionEvent } from '../../lib/events';
 import { ChatMessageStore } from './message-store';
+import { parseMessageContent } from './message-content';
 import { MessageList } from './MessageList';
 import { GenerationBubble } from './GenerationBubble';
 import { ChatComposer } from './ChatComposer';
@@ -24,12 +25,13 @@ export type ChatEventHandlers = {
   onResync: () => Promise<void>;
 };
 
-export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thread = 'roleplay', offline = false, userBubbleOpacity = 100, aiBubbleOpacity = 0 }: {
+export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thread = 'roleplay', roleplayEnabled = true, offline = false, userBubbleOpacity = 100, aiBubbleOpacity = 0 }: {
   previewing?: boolean;
   eventHandlers: RefObject<ChatEventHandlers | null>;
   client: any;
   workspaceId: string;
   thread?: string;
+  roleplayEnabled?: boolean;
   offline?: boolean;
   userBubbleOpacity?: number;
   aiBubbleOpacity?: number;
@@ -39,7 +41,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   const [streaming, setStreaming] = useState<any>(null);
   const [draft, setDraft] = useState(() => store.getDraft());
   const [targets, setTargets] = useState<any[]>([]);
-  const [targetId, setTargetId] = useState('');
+  const [targetId, setTargetId] = useState(() => store.getSavedTarget());
   const [hasMore, setHasMore] = useState(false);
   const [sendError, setSendError] = useState('');
   const [messageAction, setMessageAction] = useState<any>(null);
@@ -57,7 +59,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   const following = useRef(true);
   const mountedStoreRef = useRef<ChatMessageStore | null>(store);
   mountedStoreRef.current = store;
-  const moveTo = thread === 'chat' ? 'roleplay' : 'chat';
+  const moveTo = roleplayEnabled ? (thread === 'chat' ? 'roleplay' : 'chat') : undefined;
 
   useEffect(() => {
     const thread = threadRef.current;
@@ -75,7 +77,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     setMessages([]);
     setStreaming(null);
     setTargets([]);
-    setTargetId('');
+    setTargetId(store.getSavedTarget());
     setHasMore(false);
     setSendError('');
     setDraft(store.getDraft());
@@ -86,6 +88,11 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   const updateDraft = useCallback((value: string) => {
     setDraft(value);
     store.drafts.set(store.draftKey, value);
+  }, [store]);
+
+  const selectTarget = useCallback((id: string) => {
+    setTargetId(id);
+    store.setTarget(id);
   }, [store]);
 
   const readingAnchor = useRef<{ element: HTMLElement; top: number } | null>(null);
@@ -135,7 +142,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
           if (!current()) return;
           const nextTargets = Array.isArray(list) ? list : [];
           setTargets(nextTargets);
-          setTargetId(current => nextTargets.some(target => target.id === current) ? current : nextTargets[0]?.id || '');
+          setTargetId(current => store.resolveTarget(nextTargets, current));
         } else {
           if (part === 'history') await store.load(controller.signal);
           else await store.restoreActiveRun(controller.signal);
@@ -204,12 +211,14 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
             setStreaming(null);
           }
           store.load().catch(() => {}).finally(publishStore);
-          if (event.type === 'generation.failed') setSendError(String(event.data?.message || event.data?.errorMessage || 'Generation failed. Your draft is preserved.'));
+          if (event.type === 'generation.failed') {
+            setSendError(event.runId ? '' : String(event.data?.message || event.data?.errorMessage || 'Generation failed.'));
+          }
         }
         if (event.type === 'run.error') {
           if (event.runId) store.failRun(event.runId, event.data);
           setStreaming(store.streaming);
-          setSendError(String(event.data?.message || event.data?.errorMessage || 'Generation needs attention. Your draft is preserved.'));
+          setSendError(event.runId ? '' : String(event.data?.message || event.data?.errorMessage || 'Generation needs attention.'));
         }
         if (event.type === 'run.overflow' && event.runId) {
           store.streaming = { ...(store.streaming || {}), runId: event.runId, state: 'overflow', error: event.data };
@@ -244,6 +253,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       setSendError(result.error.code === 'bridge_unavailable' ? 'Draft preserved — reconnect to send.' : result.error.message || 'Could not send the message. Your draft is preserved.');
       return;
     }
+    setDraft(store.getDraft());
     try {
       await store.load();
       publishStore();
@@ -283,6 +293,46 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       await store.load().then(publishStore).catch(() => {});
     }
   }, [store, messages, targetId]);
+
+  const retryFailedRun = useCallback(async () => {
+    if (offline) {
+      setSendError('Reconnect to retry generation.');
+      return;
+    }
+    if (!targetId) {
+      setSendError('Configure an AI profile or workflow in desktop Kallamo before retrying.');
+      return;
+    }
+    const latestMessage = messages.at(-1);
+    if (!latestMessage) {
+      setSendError('No message available to retry.');
+      return;
+    }
+    setSendError('');
+    following.current = true;
+    const isAi = latestMessage.role !== 'user';
+    const lastUserMessage = isAi
+      ? [...messages.slice(0, -1)].reverse().find(item => item.role === 'user')
+      : latestMessage;
+    const content = lastUserMessage?.content || latestMessage.content || '';
+    const idempotencyKey = globalThis.crypto?.randomUUID?.() || `retry-${Date.now()}-${Math.random()}`;
+    const options = isAi
+      ? { regenerateMessageId: latestMessage.id, preserveDraft: true, idempotencyKey }
+      : { historyEdit: { messageId: latestMessage.id, content }, preserveDraft: true, idempotencyKey };
+    const result = await store.send(content, targetId, options);
+    if (mountedStoreRef.current !== store) return;
+    if (result.error) {
+      setSendError(result.error.message || 'Could not retry generation.');
+      return;
+    }
+    try {
+      await store.load();
+      publishStore();
+    } catch (error: any) {
+      if (mountedStoreRef.current !== store) return;
+      setSendError(error.message || 'Retry started, but history could not be refreshed.');
+    }
+  }, [offline, targetId, messages, store]);
 
   const [uncertain, setUncertain] = useState(false);
   const actionLock = useRef(false);
@@ -411,7 +461,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
         onDelete={message => beginAction('delete', message)}
         onSwitchAlternative={switchAlternative} onSaveEdit={saveEdit} moveTo={moveTo}
         client={client} workspaceId={workspaceId} onArchive={archiveMessage} />
-      <GenerationBubble streaming={streaming} />
+      <GenerationBubble streaming={streaming} onRetry={retryFailedRun} canRetry={!offline && Boolean(targetId) && messages.length > 0} />
       </div>
     </div>
     <div className="composer-dock mx-auto w-full max-w-3xl shrink-0 px-2.5 pt-1.5 sm:px-5">
@@ -421,7 +471,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       {statusError && <button className="chat-action" onClick={() => retryRead.current('status')}>Retry generation status</button>}
       {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
       </div>
-      <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} targets={targets} targetId={targetId} onTarget={setTargetId} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
+      <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} targets={targets} targetId={targetId} onTarget={selectTarget} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
     </div>
     {messageAction && <Dialog label={messageAction.type === 'delete' ? 'Delete message' : messageAction.type === 'revert' ? 'Revert conversation' : 'Move messages'} onClose={closeMessageAction}>
       <div className="flex flex-col gap-4 p-6 text-text-primary">
@@ -430,23 +480,33 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
           <p className="text-sm text-text-muted">This permanently removes the message. This cannot be undone.</p>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={savingAction || uncertain} checked={deleteAttachedFiles} onChange={event => setDeleteAttachedFiles(event.target.checked)} />Also delete attached files from memory</label>
         </>}
-        {messageAction.type === 'revert' && <p className="text-sm text-text-muted">Every message after this one in the selected conversation will be permanently deleted.</p>}
+        {messageAction.type === 'revert' && <p className="text-sm text-text-muted">
+          {messageAction.suffix.length
+            ? `${messageAction.suffix.length} ${messageAction.suffix.length === 1 ? 'message' : 'messages'} after this one in the selected conversation will be permanently deleted.`
+            : 'There are no messages after this one to delete.'}
+        </p>}
         {messageAction.type === 'move' && <>
           {messageAction.mode === 'choose' && <div className="flex max-h-56 flex-col gap-2 overflow-y-auto rounded-control border border-border-subtle p-3">
-            {messages.map(message => <label key={message.id} className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={savingAction || uncertain} checked={moveSelection.includes(message.id)} onChange={event => setMoveSelection(current => event.target.checked ? [...current, message.id] : current.filter(id => id !== message.id))} /><span>{message.content?.slice(0, 100) || message.id}</span></label>)}
+            {messages.map(message => {
+              const preview = (message.role === 'user' ? message.content : parseMessageContent(message.content || '').response) || '';
+              const speaker = message.role === 'user' ? 'You' : message.aiName || 'Kallamo';
+              return <label key={message.id} className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={savingAction || uncertain} checked={moveSelection.includes(message.id)} onChange={event => setMoveSelection(current => event.target.checked ? [...current, message.id] : current.filter(id => id !== message.id))} /><span className="min-w-0"><strong className="font-semibold text-text-primary">{speaker}:</strong> {preview.slice(0, 100) || message.id}</span></label>;
+            })}
           </div>}
-          <p className="text-sm text-text-muted">{previewReady ? `${movePlan.messageIds.length} messages will move. ${movePlan.takesBack || 0} narrative turn(s) will be taken back.` : actionError ? '' : !moveSelection.length ? 'Select messages to move.' : 'Preparing the move preview…'}</p>
+          <p className="text-sm text-text-muted">{previewReady ? `${movePlan.messageIds.length} ${movePlan.messageIds.length === 1 ? 'message' : 'messages'} will move.${movePlan.takesBack ? ` ${movePlan.takesBack} narrative ${movePlan.takesBack === 1 ? 'turn' : 'turns'} will be taken back.` : ''}` : actionError ? '' : !moveSelection.length ? 'Select messages to move.' : 'Preparing the move preview…'}</p>
           {previewReady && movePlan.messageIds.length > moveSelection.length && <p className="text-sm text-text-muted">Includes {movePlan.messageIds.length - moveSelection.length} additional message(s) to keep story turns together.</p>}
-          {previewReady && !!movePlan?.mixedSummaries?.length && <p className="text-sm text-text-muted">{movePlan.mixedSummaries.length} mixed summary(s) will be rebuilt when requested.</p>}
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={savingAction || uncertain} checked={rebuildMixed} onChange={event => setRebuildMixed(event.target.checked)} />Rebuild mixed summaries after moving</label>
+          {previewReady && !!movePlan?.mixedSummaries?.length && <>
+            <p className="text-sm text-text-muted">{movePlan.mixedSummaries.length} mixed summary(s) will be rebuilt when requested.</p>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={savingAction || uncertain} checked={rebuildMixed} onChange={event => setRebuildMixed(event.target.checked)} />Rebuild mixed summaries after moving</label>
+          </>}
         </>}
         {staleAction ? <p role="alert">The conversation changed. Cancel and review the action again.</p>
           : actionError && <p role="alert">{actionError}</p>}
         {messageAction.type === 'move' && actionError && !previewReady && !staleAction &&
           <button className="min-h-11 text-accent" onClick={() => setPreviewAttempt(n => n + 1)}>Retry preview</button>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={closeMessageAction} className="min-h-11 rounded-control px-4 text-sm">Cancel</button>
-          <button type="button" onClick={confirmMessageAction} disabled={savingAction || staleAction || (messageAction.type === 'move' && !previewReady)} className="min-h-11 rounded-control bg-accent px-4 text-sm font-semibold text-surface-canvas disabled:opacity-40">{messageAction.type === 'delete' ? 'Delete message' : messageAction.type === 'revert' ? 'Revert here' : 'Move messages'}</button>
+          <button type="button" onClick={closeMessageAction} className="min-h-10 rounded-control border border-border-default bg-surface-panel/70 px-4 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">Cancel</button>
+          <button type="button" onClick={confirmMessageAction} disabled={savingAction || staleAction || (messageAction.type === 'move' && !previewReady) || (messageAction.type === 'revert' && !messageAction.suffix.length)} className={`min-h-10 rounded-control px-4 text-xs font-semibold disabled:opacity-40 ${messageAction.type === 'move' ? 'bg-accent text-on-accent' : 'bg-danger-solid text-on-danger'}`}>{messageAction.type === 'delete' ? 'Delete message' : messageAction.type === 'revert' ? 'Revert here' : 'Move messages'}</button>
         </div>
       </div>
     </Dialog>}
