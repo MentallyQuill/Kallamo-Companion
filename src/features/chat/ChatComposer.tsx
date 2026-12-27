@@ -1,10 +1,11 @@
+import { memo } from 'react';
 import { ChevronDown, SendHorizontal, Square } from 'lucide-react';
 
 export function isComposerSubmitKey(_event?: { key: string; shiftKey: boolean; nativeEvent?: { isComposing?: boolean } }) {
   return false;
 }
 
-export function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, targets = [], targetId, onTarget, offline = false }: {
+export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, targets = [], targetId, onTarget, offline = false }: {
   draft: string;
   onChange: (value: string) => void;
   onSend: () => void;
@@ -31,4 +32,4 @@ export function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, 
       </div>
     </div>
   );
-}
+});

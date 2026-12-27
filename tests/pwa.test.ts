@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MediaImage, mediaFallbackText } from '../src/components/MediaImage';
+import { MediaImage, mediaFallbackText, prefetchMediaUrl } from '../src/components/MediaImage';
 import { KallamoBrandLockup, KallamoLogo, KallamoLogotype } from '../src/components/KallamoLogo';
 import { LaunchSplash } from '../src/components/LaunchSplash';
 import { SceneSheet } from '../src/features/roleplay/SceneSheet';
@@ -52,11 +52,27 @@ describe('Companion PWA foundation', () => {
       .toContain('Install');
   });
 
-  test('renders signed media with designed fallbacks', () => {
+  test('renders signed media with designed fallbacks and caches signed URLs across mounts', async () => {
     const html = renderToStaticMarkup(React.createElement(MediaImage, { src: 'signed-media-url', alt: 'Eli' }));
     expect(html).toContain('signed-media-url');
     expect(html).toContain('Eli');
     expect(mediaFallbackText()).toContain('unavailable');
+
+    const expires = Date.now() + 5 * 60_000;
+    const client = {
+      baseUrl: 'http://127.0.0.1:47343',
+      getMediaUrl: async (id: string) => ({ url: `/api/v1/media/${id}?expires=${expires}&signature=abc` }),
+    };
+    let calls = 0;
+    const tracked = {
+      baseUrl: client.baseUrl,
+      getMediaUrl: (id: string) => { calls++; return client.getMediaUrl(id); },
+    };
+    await Promise.all([prefetchMediaUrl(tracked, 'portrait:w1:e1'), prefetchMediaUrl(tracked, 'portrait:w1:e1')]);
+    expect(calls).toBe(1);
+    const cachedHtml = renderToStaticMarkup(React.createElement(MediaImage, { mediaId: 'portrait:w1:e1', client: tracked, alt: 'Hermione' }));
+    expect(cachedHtml).toContain(`expires=${expires}`);
+    expect(calls).toBe(1);
   });
 
   test('keeps critical controls accessible at 200% scaling', () => {

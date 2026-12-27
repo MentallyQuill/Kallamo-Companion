@@ -192,3 +192,32 @@ test('a reopened scene cannot reuse a stale roster or include foreign rows from 
   await a.load();
   expect(a.characters).toEqual([]);
 });
+
+test('SceneSheet renders Retry for failed narrative passes and Update for pending turns', () => {
+  const noop = () => {};
+  const failedHtml = renderToStaticMarkup(React.createElement(SceneSheet, {
+    scene: {}, characters: [], turns: [{ key: 'm1', originId: 'm1', turnNumber: 1, changes: [] }],
+    status: { originId: 'm1', generation: 'complete', scenePass: 'failed', storyPass: 'pending', attentionRequired: true, sceneError: 'Empty response' },
+    onReprocess: noop, onAdd: noop, onRemove: noop, onPresence: noop, onPatch: noop,
+  }));
+  expect(failedHtml).toContain('Narrative State needs attention');
+  expect(failedHtml).toContain('>Retry</button>');
+
+  const pendingHtml = renderToStaticMarkup(React.createElement(SceneSheet, {
+    scene: {}, characters: [], turns: [{ key: 'm1', originId: 'm1', turnNumber: 1, changes: [] }],
+    status: { originId: 'm1', generation: 'complete', scenePass: 'pending', storyPass: 'pending', attentionRequired: false, allModelCallsComplete: false },
+    onReprocess: noop, onAdd: noop, onRemove: noop, onPresence: noop, onPatch: noop,
+  }));
+  expect(pendingHtml).toContain('Turn hasn’t been read yet');
+  expect(pendingHtml).toContain('>Update</button>');
+
+  const reprocessingHtml = renderToStaticMarkup(React.createElement(SceneSheet, {
+    reprocessing: true,
+    scene: {}, characters: [], turns: [{ key: 'm1', originId: 'm1', turnNumber: 1, changes: [] }],
+    status: { originId: 'm1', generation: 'complete', scenePass: 'failed', storyPass: 'pending', attentionRequired: true, sceneError: 'Old error' },
+    onReprocess: noop, onAdd: noop, onRemove: noop, onPresence: noop, onPatch: noop,
+  }));
+  expect(reprocessingHtml).toContain('Updating Narrative State…');
+  expect(reprocessingHtml).not.toContain('Old error');
+  expect(reprocessingHtml).not.toContain('>Retry</button>');
+});

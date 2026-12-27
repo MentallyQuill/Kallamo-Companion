@@ -19,7 +19,16 @@ paths:
         '200': { $ref: '#/components/responses/Ok' }
   /api/v1/preferences:
     get:
-      summary: Safe interface preferences for visual parity
+      summary: Safe interface and synced diagnostics preferences
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      summary: Update synced Companion/desktop preferences (such as Narrative State diagnostics)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PreferencesPatchInput' }
       responses:
         '200': { $ref: '#/components/responses/Ok' }
   /api/v1/session:
@@ -232,6 +241,21 @@ paths:
           in: query
           required: false
           schema: { type: string, enum: [chat, roleplay] }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/narrative/reprocess:
+    post:
+      summary: Reprocess Narrative State scene and story passes for a roleplay turn
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                originId: { type: string }
       responses:
         '200': { $ref: '#/components/responses/Ok' }
   /api/v1/workspaces/{workspaceId}/scene:
@@ -812,6 +836,15 @@ components:
             possibleObserverIds: { type: array, items: { type: string }, uniqueItems: true }
             nearbyIds: { type: array, items: { type: string }, uniqueItems: true }
             objectIds: { type: array, items: { type: string }, uniqueItems: true }
+    PreferencesPatchInput:
+      type: object
+      additionalProperties: true
+      properties:
+        diagnostics:
+          type: object
+          additionalProperties: true
+          properties:
+            narrativeStateDebug: { type: boolean }
     ErrorEnvelope:
       type: object
       additionalProperties: true

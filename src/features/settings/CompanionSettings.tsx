@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChevronRight, Code2, Download, SlidersHorizontal, KeyRound, LayoutTemplate, MonitorSmartphone, Palette, Quote, Smartphone, Sparkles, Type, Unplug, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Download, SlidersHorizontal, KeyRound, LayoutTemplate, MonitorSmartphone, Palette, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
 import type { createCompanionClient } from '../../lib/api-client';
 import { useDiagnosticsPreference, writeDiagnosticsPreference } from '../../lib/diagnostics-preference';
 import { installGuide, useInstallPrompt } from '../../lib/install-prompt';
@@ -13,12 +13,6 @@ type Appearance = {
 };
 type Action = 'rotate' | 'disconnect';
 
-const CODE_THEME_LABELS: Record<string, string> = {
-  'github-dark': 'GitHub Dark',
-  'atom-one-dark': 'Atom One Dark',
-  'tokyo-night-dark': 'Tokyo Night Dark',
-};
-
 function shortDate(value?: string) {
   if (!value || !Number.isFinite(Date.parse(value))) return '';
   return new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' });
@@ -29,8 +23,6 @@ function DesktopAppearance({ settings }: { settings: Appearance }) {
   const font = settings.fontFamily === 'serif' ? 'Merriweather'
     : ['mono', 'monospace'].includes(settings.fontFamily || '') ? 'JetBrains Mono' : 'Inter';
   const size = settings.fontSize === 'small' ? 'Small' : settings.fontSize === 'large' ? 'Large' : 'Medium';
-  const codeTheme = CODE_THEME_LABELS[settings.codeTheme || ''] || 'GitHub Dark';
-  const codeValue = settings.lineNumbers ? `${codeTheme} · Line numbers` : codeTheme;
   const markers = settings.coloredDialogue ? settings.dialogueMarkers || ['quotes', 'dash'] : [];
   const samples = [
     markers.includes('quotes') && '“Quotes”', markers.includes('dash') && '— Dash', markers.includes('guillemets') && '«Guillemets»',
@@ -40,8 +32,6 @@ function DesktopAppearance({ settings }: { settings: Appearance }) {
     { Icon: Palette, label: 'Accent', value: accentColor.toUpperCase(), swatch: accentColor, textColor: undefined },
     { Icon: Type, label: 'Font', value: font + ' · ' + size, swatch: undefined, textColor: undefined },
     { Icon: LayoutTemplate, label: 'Chat layout', value: settings.layout === 'document' ? 'Document' : 'Bubbles', swatch: undefined, textColor: undefined },
-    { Icon: Code2, label: 'Code', value: codeValue, swatch: undefined, textColor: undefined },
-    { Icon: Sparkles, label: 'Background blur', value: settings.blur === false ? 'Off' : 'On', swatch: undefined, textColor: undefined },
     { Icon: Quote, label: 'Dialogue', value: samples || 'Off', swatch: samples ? dialogueColor : undefined, textColor: samples ? dialogueColor : undefined },
   ];
   return <section>
@@ -58,17 +48,22 @@ function DesktopAppearance({ settings }: { settings: Appearance }) {
   </section>;
 }
 
-export function CompanionSettings({ onAppearance, client, currentDeviceId, status, preferences, onClose, onRotate, onRevoke }: {
+export function CompanionSettings({ onAppearance, client, currentDeviceId, status, preferences, diagnostics, onUpdateDiagnostics, onClose, onRotate, onRevoke }: {
   onAppearance?: () => void;
   client: ReturnType<typeof createCompanionClient>;
   currentDeviceId?: string;
   status: 'connected' | 'reconnecting' | 'offline';
   preferences?: Appearance;
+  diagnostics?: { narrativeStateDebug?: boolean };
+  onUpdateDiagnostics?: (patch: { narrativeStateDebug: boolean }) => Promise<void>;
   onClose: () => void;
   onRotate: (token: string) => Promise<void>;
   onRevoke: () => void;
 }) {
   const diagnosticsEnabled = useDiagnosticsPreference();
+  const narrativeStateDebug = Boolean(diagnostics?.narrativeStateDebug);
+  const [diagBusy, setDiagBusy] = useState(false);
+  const [diagError, setDiagError] = useState('');
   const installState = useInstallPrompt();
   const guide = installGuide(installState);
   const [devices, setDevices] = useState<Device[]>([]);
@@ -93,6 +88,19 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
   const current = devices.find(device => device.deviceId === currentDeviceId) || (devices.length === 1 ? devices[0] : undefined);
   const activeDeviceId = current?.deviceId || currentDeviceId;
   const paired = shortDate(current?.createdAt);
+
+  async function toggleNarrativeStateDebug() {
+    if (!onUpdateDiagnostics || diagBusy || status === 'offline') return;
+    setDiagBusy(true);
+    setDiagError('');
+    try {
+      await onUpdateDiagnostics({ narrativeStateDebug: !narrativeStateDebug });
+    } catch (cause) {
+      setDiagError(cause instanceof Error ? cause.message : 'Could not update Narrative State diagnostics.');
+    } finally {
+      setDiagBusy(false);
+    }
+  }
 
   async function confirm() {
     if (!activeDeviceId || !action || busy) return;
@@ -180,11 +188,11 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
       </section>
       <section aria-label="Reply details setting">
         <h3 className="eyebrow mb-2">Conversation</h3>
-        <div className="card-surface px-3 py-2.5">
-          <div className="flex items-center justify-between gap-3">
+        <div className="card-surface divide-y divide-border-subtle">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
             <div className="min-w-0">
               <div className="text-sm font-semibold">Reply details</div>
-              <p className="mt-1 text-xs text-text-muted">Show token and context details on AI replies. Hidden by default.</p>
+              <p className="mt-1 text-xs text-text-muted">Show token and context details on AI replies.</p>
             </div>
             <button type="button" role="switch" aria-label="Reply details" aria-checked={diagnosticsEnabled}
               onClick={() => writeDiagnosticsPreference(!diagnosticsEnabled)}
@@ -195,6 +203,25 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
                 ? 'translate-x-5 bg-on-accent'
                 : 'translate-x-0 bg-text-secondary')} />
             </button>
+          </div>
+          <div className="px-3 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-sm font-semibold">Narrative State diagnostics</div>
+                <p className="mt-1 text-xs text-text-muted">Log prompts, raw replies, and call errors.</p>
+              </div>
+              <button type="button" role="switch" aria-label="Narrative State diagnostics" aria-checked={narrativeStateDebug}
+                disabled={diagBusy || status === 'offline' || !onUpdateDiagnostics}
+                onClick={() => void toggleNarrativeStateDebug()}
+                className={'relative h-7 w-12 shrink-0 rounded-full border p-0.5 transition-colors disabled:opacity-50 ' + (narrativeStateDebug
+                  ? 'border-accent bg-accent'
+                  : 'border-border-strong bg-surface-input')}>
+                <span className={'block size-5 rounded-full shadow transition-transform ' + (narrativeStateDebug
+                  ? 'translate-x-5 bg-on-accent'
+                  : 'translate-x-0 bg-text-secondary')} />
+              </button>
+            </div>
+            {diagError && <p role="alert" className="mt-2 text-xs text-status-danger">{diagError}</p>}
           </div>
         </div>
       </section>

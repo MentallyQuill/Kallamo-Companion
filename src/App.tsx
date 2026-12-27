@@ -102,6 +102,7 @@ export default function App() {
     : { scene: {}, characters: [], locations: [], turns: [], status: {} };
   const sceneStoreRef = useRef(sceneStore);
   const [pendingScene, setPendingScene] = useState<typeof sceneStore>(null);
+  const [reprocessingScene, setReprocessingScene] = useState<typeof sceneStore>(null);
   const sessionStoreRef = useRef(store);
   const clientRef = useRef(client);
   const selectionPendingRef = useRef(false);
@@ -390,16 +391,16 @@ export default function App() {
           return;
         }
         if (!event.workspaceId) return;
+        if (event.workspaceId !== '__bridge__' && ['workspace.changed', 'messages.changed', 'generation.completed', 'scene.changed'].includes(event.type)) {
+          scheduleSummary(event.workspaceId);
+        }
         if (selectedWorkspaceRef.current && event.workspaceId !== selectedWorkspaceRef.current) return;
         chatEvents.current?.onEvent(event);
         if (sceneStoreRef.current && !sceneTimer && ['workspace.changed', 'scene.changed', 'changes.changed', 'narrative.status', 'generation.completed', 'generation.failed', 'generation.cancelled', 'run.error', 'run.overflow', 'messages.changed'].includes(event.type)) {
           sceneTimer = setTimeout(() => {
             sceneTimer = undefined;
-            if (event.workspaceId === selectedWorkspaceRef.current) loadScene().catch(() => {});
+            if (sceneStoreRef.current) loadScene().catch(() => {});
           }, 80);
-        }
-        if (['workspace.changed', 'messages.changed', 'generation.completed', 'scene.changed'].includes(event.type)) {
-          scheduleSummary(event.workspaceId);
         }
         if (event.type === 'writing.changed') setAreaRefresh(prev => ({ ...prev, writing: prev.writing + 1 }));
         if (event.type === 'worldbuild.changed' || event.type === 'changes.changed') setAreaRefresh(prev => ({ ...prev, worldbuild: prev.worldbuild + 1 }));
@@ -632,8 +633,33 @@ export default function App() {
     }
   }
 
+  async function reprocessNarrative(originId?: string | null) {
+    if (!sceneStore || !selectedWorkspace || sceneStoreRef.current !== sceneStore || reprocessingScene === sceneStore) return;
+    setReprocessingScene(sceneStore);
+    setSceneError(null);
+    try {
+      const result = await client.reprocessNarrativeTurn(selectedWorkspace, originId ? { originId } : {});
+      if (sceneStoreRef.current !== sceneStore) return;
+      if (result?.scene) setSceneState((previous: any) => ({ ...previous, scene: result.scene }));
+      await loadScene();
+    } catch (error) {
+      if (sceneStoreRef.current !== sceneStore) return;
+      handleUnauthorized(error);
+      setSceneError(error);
+    } finally {
+      setReprocessingScene(current => current === sceneStore ? null : current);
+    }
+  }
+
+  const updateDiagnostics = useCallback(async (patch: { narrativeStateDebug: boolean }) => {
+    const next = await client.patchPreferences({ diagnostics: patch });
+    if (clientRef.current === client && next) setPreferences(next);
+    if (sceneStoreRef.current) loadScene().catch(() => {});
+  }, [client, loadScene]);
+
   const settingsDialog = settingsOpen && connection ? <Dialog label="Companion connection settings" onClose={closeSettings} className="surface-rail max-w-lg">
     <CompanionSettings client={client} status={bridgeStatus} preferences={preferences?.interface}
+      diagnostics={preferences?.diagnostics} onUpdateDiagnostics={updateDiagnostics}
       onAppearance={selectedWorkspace && (area === 'chat' || area === 'roleplay') && sessionReady && session?.workspaceId === selectedWorkspace
         ? () => { closeSettings(); appearance.open(); } : undefined}
       currentDeviceId={connection.deviceId} onClose={closeSettings}
@@ -706,6 +732,7 @@ export default function App() {
       {sceneOpen && sceneStore && <Dialog sidebar key={selectedWorkspace} label="Scene and changes" onClose={() => setOpenStore(null)}>
         <SceneSheet
           busy={pendingScene === sceneStore}
+          reprocessing={reprocessingScene === sceneStore}
           scene={sceneState.scene}
           characters={sceneState.characters}
           locations={sceneState.locations || []}
@@ -727,6 +754,8 @@ export default function App() {
           status={sceneState.status}
           error={sceneError}
           onRefresh={() => { loadScene().catch(() => {}); }}
+          onReprocess={reprocessNarrative}
+          onOpenSettings={() => { setOpenStore(null); openSettings(); }}
           onAdd={id => updateScene(() => sceneStore.addCharacter(id))}
           onRemove={id => updateScene(() => sceneStore.removeCharacter(id))}
           onPresence={(id, presence) => updateScene(() => sceneStore.setPresence(id, presence))}

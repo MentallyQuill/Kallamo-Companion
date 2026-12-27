@@ -122,6 +122,7 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
     });
   };
   let deadline = 0;
+  let lastActivityAt = 0;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   const checkStream = () => {
     if (stopped || !controller || controller.signal.aborted) return;
@@ -132,8 +133,8 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
   const resume = () => {
     if (stopped) return;
     if (wakeRetry) wakeRetry();
-    else if (Date.now() >= deadline) controller?.abort();
-    else if (connected) resync();
+    else if (!connected || Date.now() >= deadline) controller?.abort();
+    else if (lastActivityAt > 0 && Date.now() - lastActivityAt >= 18000) controller?.abort();
   };
   if (typeof window !== 'undefined') {
     window.addEventListener('pageshow', resume);
@@ -171,7 +172,8 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
         }
         if (!response.ok || !response.body) throw new Error(`SSE connection failed: ${response.status}`);
         connected = true;
-        deadline = Date.now() + 40000;
+        lastActivityAt = Date.now();
+        deadline = lastActivityAt + 40000;
         let initialSnapshot = onOpen?.() ?? false;
         if (opened || (onOpen && !initialSnapshot)) {
           resync();
@@ -201,7 +203,8 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
             consume(decoder.decode(), true);
             break;
           }
-          deadline = Date.now() + 40000;
+          lastActivityAt = Date.now();
+          deadline = lastActivityAt + 40000;
           retryDelay = 1000;
           consume(decoder.decode(value, { stream: true }));
         }

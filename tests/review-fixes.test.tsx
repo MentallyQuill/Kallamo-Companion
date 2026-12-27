@@ -11,6 +11,7 @@ import { Dialog } from '../src/components/Dialog';
 import { MessageMarkdown } from '../src/features/chat/MessageMarkdown';
 import { connectionBaseUrl, forgetConnection, readConnectionHistory, rememberConnection } from '../src/lib/connection';
 import { applyInterfacePreferences } from '../src/lib/theme';
+import { CompanionSettings } from '../src/features/settings/CompanionSettings';
 
 describe('Companion review regressions', () => {
   test('restores workspace, dashboard, and settings routes safely', () => {
@@ -197,4 +198,22 @@ test('a desktop selection supersedes an outstanding mobile activation', async ()
   gate.resolve({workspaceId:'w1',area:'chat',thread:'chat',revision:8});
   expect((await selecting).error.code).toBe('session_conflict');
   expect(store.session).toEqual(current);
+});
+
+test('CompanionSettings renders Narrative State diagnostics toggle synced with desktop state', () => {
+  const noop = async () => {};
+  const client = createCompanionClient({ baseUrl: 'http://127.0.0.1:47343', token: 't' });
+  const offHtml = renderToStaticMarkup(React.createElement(CompanionSettings, {
+    client, status: 'connected', diagnostics: { narrativeStateDebug: false },
+    onUpdateDiagnostics: noop, onClose: () => {}, onRotate: noop, onRevoke: () => {},
+  }));
+  expect(offHtml).toContain('Reply details');
+  expect(offHtml).toContain('Narrative State diagnostics');
+  expect(offHtml).toContain('aria-label="Narrative State diagnostics" aria-checked="false"');
+
+  const onHtml = renderToStaticMarkup(React.createElement(CompanionSettings, {
+    client, status: 'connected', diagnostics: { narrativeStateDebug: true },
+    onUpdateDiagnostics: noop, onClose: () => {}, onRotate: noop, onRevoke: () => {},
+  }));
+  expect(onHtml).toContain('aria-label="Narrative State diagnostics" aria-checked="true"');
 });

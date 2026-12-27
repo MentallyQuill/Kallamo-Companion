@@ -186,3 +186,37 @@ test('stalled event headers abort before opening one replacement and clean up ti
   await running;
   expect(vi.getTimerCount()).toBe(0);
 });
+
+test('brief foregrounding keeps a healthy SSE stream while long background silence reconnects cleanly', async () => {
+  vi.useFakeTimers();
+  const listeners = new Map<string, () => void>();
+  const doc = {
+    visibilityState: 'visible',
+    addEventListener: (name: string, fn: () => void) => listeners.set(name, fn),
+    removeEventListener: (name: string) => listeners.delete(name),
+  };
+  vi.stubGlobal('document', doc);
+  const onResync = vi.fn();
+  const fetch = vi.fn(async (_, { signal }) => new Response(new ReadableStream({
+    start(c) {
+      c.enqueue(new TextEncoder().encode(': heartbeat\n\n'));
+      signal.addEventListener('abort', () => c.error(new Error('closed')));
+    },
+  })));
+  vi.stubGlobal('fetch', fetch);
+  const stream = createEventClient({ baseUrl: 'http://desktop', token: 'fixture', onStatus: vi.fn(), onEvent: vi.fn(), onResync });
+  const running = stream.connect();
+  await vi.advanceTimersByTimeAsync(5000);
+  // Brief 5s app switch: stream had recent activity, so no resync storm or reconnect.
+  listeners.get('visibilitychange')?.();
+  expect(onResync).not.toHaveBeenCalled();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  // 20s of background silence (>18s threshold): waking aborts stale socket and reconnects.
+  await vi.advanceTimersByTimeAsync(15000);
+  listeners.get('visibilitychange')?.();
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  stream.close();
+  await running;
+  expect(vi.getTimerCount()).toBe(0);
+});

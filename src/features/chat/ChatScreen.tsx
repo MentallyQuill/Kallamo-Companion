@@ -59,6 +59,18 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   const following = useRef(true);
   const mountedStoreRef = useRef<ChatMessageStore | null>(store);
   mountedStoreRef.current = store;
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const targetIdRef = useRef(targetId);
+  targetIdRef.current = targetId;
+  const pendingDraftRef = useRef<{ store: ChatMessageStore; value: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const flushDraft = useCallback(() => {
+    const pending = pendingDraftRef.current;
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingDraftRef.current = null;
+    pending.store.drafts.set(pending.store.draftKey, pending.value);
+  }, []);
   const moveTo = roleplayEnabled ? (thread === 'chat' ? 'roleplay' : 'chat') : undefined;
 
   useEffect(() => {
@@ -81,13 +93,29 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     setHasMore(false);
     setSendError('');
     setDraft(store.getDraft());
-  }, [store]);
+    return () => { flushDraft(); };
+  }, [store, flushDraft]);
 
-  useEffect(() => () => { mountedStoreRef.current = null; }, []);
+  useEffect(() => {
+    const onVisibility = () => { if (document.visibilityState !== 'visible') flushDraft(); };
+    window.addEventListener('pagehide', flushDraft);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      flushDraft();
+      window.removeEventListener('pagehide', flushDraft);
+      document.removeEventListener('visibilitychange', onVisibility);
+      mountedStoreRef.current = null;
+    };
+  }, [flushDraft]);
 
   const updateDraft = useCallback((value: string) => {
     setDraft(value);
-    store.drafts.set(store.draftKey, value);
+    if (pendingDraftRef.current) clearTimeout(pendingDraftRef.current.timer);
+    const timer = setTimeout(() => {
+      pendingDraftRef.current = null;
+      store.drafts.set(store.draftKey, value);
+    }, 250);
+    pendingDraftRef.current = { store, value, timer };
   }, [store]);
 
   const selectTarget = useCallback((id: string) => {
@@ -121,7 +149,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     setMessages(store.messages);
     setStreaming(store.streaming);
     setHasMore(store.hasMore);
-    setDraft(store.getDraft());
+    if (pendingDraftRef.current?.store !== store) setDraft(store.getDraft());
   }
 
   useEffect(() => {
@@ -236,6 +264,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   }, [client, store, workspaceId, thread, eventHandlers]);
 
   async function send() {
+    flushDraft();
     setSendError('');
     if (offline) {
       setSendError('Draft preserved — reconnect to send.');
@@ -274,25 +303,27 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   }
 
   const regenerateMessage = useCallback(async (message: any) => {
-    const latestMessage = messages.at(-1);
+    const currentMessages = messagesRef.current;
+    const currentTargetId = targetIdRef.current;
+    const latestMessage = currentMessages.at(-1);
     if (!latestMessage || latestMessage.role === 'user' || message.id !== latestMessage.id) {
       setSendError('Regenerate is available only for the latest reply.');
       return;
     }
-    if (!targetId) {
+    if (!currentTargetId) {
       setSendError('Configure an AI profile or workflow in desktop Kallamo before regenerating.');
       return;
     }
     setSendError('');
-    const messageIndex = messages.findIndex(item => item.id === message.id);
-    const lastUserMessage = [...messages.slice(0, Math.max(0, messageIndex))].reverse().find(item => item.role === 'user');
-    const result = await store.send(lastUserMessage?.content || message.content || '', targetId, { regenerateMessageId: message.id, preserveDraft: true });
+    const messageIndex = currentMessages.findIndex(item => item.id === message.id);
+    const lastUserMessage = [...currentMessages.slice(0, Math.max(0, messageIndex))].reverse().find(item => item.role === 'user');
+    const result = await store.send(lastUserMessage?.content || message.content || '', currentTargetId, { regenerateMessageId: message.id, preserveDraft: true });
     if (mountedStoreRef.current !== store) return;
     if (result.error) setSendError(result.error.message || 'Could not regenerate the message. Your draft is preserved.');
     else {
       await store.load().then(publishStore).catch(() => {});
     }
-  }, [store, messages, targetId]);
+  }, [store]);
 
   const retryFailedRun = useCallback(async () => {
     if (offline) {
@@ -340,28 +371,33 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   const [actionError, setActionError] = useState('');
   const [previewAttempt, setPreviewAttempt] = useState(0);
   const beginAction = useCallback((type: 'move' | 'delete' | 'revert', message: any, mode?: string) => {
-    const index = messages.findIndex(item => item.id === message.id);
+    const currentMessages = messagesRef.current;
+    const index = currentMessages.findIndex(item => item.id === message.id);
     if (index < 0) return;
     setActionError('');
     setMovePlan(null);
     setUncertain(false);
     setMessageAction({
-      profileId: targetId,
+      profileId: targetIdRef.current,
       type, message, mode, revision: store.messageRevision,
-      suffix: messages.slice(index + 1).map(item => item.id),
+      suffix: currentMessages.slice(index + 1).map(item => item.id),
       key: store.commandBody().idempotencyKey,
     });
-  }, [messages, store, targetId]);
+  }, [store]);
 
   const requestMove = useCallback((message: any, mode: 'after' | 'only' | 'choose') => {
-    const index = messages.findIndex(item => item.id === message.id);
+    const currentMessages = messagesRef.current;
+    const index = currentMessages.findIndex(item => item.id === message.id);
     const ids = mode === 'after'
-      ? messages.slice(Math.max(0, index)).map(item => item.id)
+      ? currentMessages.slice(Math.max(0, index)).map(item => item.id)
       : [message.id];
     setMoveSelection(ids);
     setMovePlan(null);
     beginAction('move', message, mode);
-  }, [messages, beginAction]);
+  }, [beginAction]);
+
+  const requestRevert = useCallback((message: any) => beginAction('revert', message), [beginAction]);
+  const requestDelete = useCallback((message: any) => beginAction('delete', message), [beginAction]);
 
   useEffect(() => {
     if (messageAction?.type !== 'move' || !moveSelection.length) return;
@@ -440,10 +476,11 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   }, [store]);
 
   const archiveMessage = useCallback(async (message: any) => {
-    const result = await store.archiveMessage(message, targetId ? { profileId: targetId } : {});
+    const currentTargetId = targetIdRef.current;
+    const result = await store.archiveMessage(message, currentTargetId ? { profileId: currentTargetId } : {});
     if (result?.error) setSendError(result.error.message || 'Could not archive this message.');
     else publishStore();
-  }, [store, targetId]);
+  }, [store]);
 
   return <section aria-label="Conversation" className="conversation flex min-h-0 flex-1 flex-col text-text-primary"
     style={{ '--user-opacity': `${userBubbleOpacity}%`, '--ai-opacity': `${aiBubbleOpacity}%` } as React.CSSProperties}>
@@ -457,8 +494,8 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       {!loading && !historyError && !messages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
       <MessageList key={JSON.stringify([workspaceId, thread])} messages={messages} onRegenerate={regenerateMessage}
         onToggleExcluded={toggleExcluded} onMove={requestMove}
-        onRevert={message => beginAction('revert', message)}
-        onDelete={message => beginAction('delete', message)}
+        onRevert={requestRevert}
+        onDelete={requestDelete}
         onSwitchAlternative={switchAlternative} onSaveEdit={saveEdit} moveTo={moveTo}
         client={client} workspaceId={workspaceId} onArchive={archiveMessage} />
       <GenerationBubble streaming={streaming} onRetry={retryFailedRun} canRetry={!offline && Boolean(targetId) && messages.length > 0} />

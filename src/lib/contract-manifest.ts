@@ -43,6 +43,7 @@ export const companionContract = {
     "/api/v1/workspaces/{workspaceId}/messages/{messageId}/delete",
     "/api/v1/workspaces/{workspaceId}/messages/{messageId}/diagnostics",
     "/api/v1/workspaces/{workspaceId}/messages/{messageId}/revert",
+    "/api/v1/workspaces/{workspaceId}/narrative/reprocess",
     "/api/v1/workspaces/{workspaceId}/scene",
     "/api/v1/workspaces/{workspaceId}/status",
     "/api/v1/workspaces/{workspaceId}/targets",
