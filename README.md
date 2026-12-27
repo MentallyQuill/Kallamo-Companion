@@ -1,7 +1,7 @@
-<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.13"><img src="docs/assets/companion-stillwater.webp" width="100%" alt="Kallamo Companion. A Bridge For Taking Your Stories Mobile · LAN or Tailscale. A traveler stands between two lanterns at the start of a stone bridge leading to a moonlit abbey." /></a>
+<a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.14"><img src="docs/assets/companion-stillwater.webp" width="100%" alt="Kallamo Companion. A Bridge For Taking Your Stories Mobile · LAN or Tailscale. A traveler stands between two lanterns at the start of a stone bridge leading to a moonlit abbey." /></a>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.13"><b>Get the source patch</b></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.14"><b>Get the source patch</b></a>
   &nbsp;·&nbsp;
   <a href="#connect-your-phone">Setup</a>
   &nbsp;·&nbsp;
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.13"><img src="https://img.shields.io/badge/source_patch-beta_13-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 13" /></a>
+  <a href="https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.14"><img src="https://img.shields.io/badge/source_patch-beta_14-FBCB2D?style=flat-square&amp;labelColor=011419" alt="Companion source patch beta 14" /></a>
   <a href="https://github.com/MentallyQuill/Kallamo-Companion/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/MentallyQuill/Kallamo-Companion/check.yml?branch=main&amp;style=flat-square&amp;label=tests&amp;labelColor=011419&amp;color=1f4b5a" alt="Companion browser tests" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
@@ -20,11 +20,13 @@
 
 The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
 
+**New in [beta.14](CHANGELOG.md)** · Choose a reply profile from the composer or tap Search to filter the list. Long replies keep your place as they finish. If more text is below the screen, tap **New reply** to jump to the end. The cue stays fully visible for five seconds before fading.
+
 ## Install from official Kallamo source
 
 > **Prefer automated setup?** Point an agentic coding tool—such as **Codex**, **Claude Code**, or **Antigravity**—at `https://github.com/MentallyQuill/Kallamo-Companion` and ask it to follow the README to clone official Kallamo `v2.0.3`, verify and apply the latest Companion patch, build the app, and help configure your LAN or Tailscale connection.
 
-**Use the [beta.13 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.13.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
+**Use the [beta.14 patch](patches/Kallamo-Companion-Bridge-2.0.3-beta.14.patch) on main for these features.** It includes the desktop bridge, browser app, tests, dependency lockfiles and build tools. The only other source you need is official [Kallamo v2.0.3](https://github.com/Kallamo/Kallamo/tree/v2.0.3). No separate fork, release download or running web server is required.
 
 This is a source build. It uses Kallamo’s normal data profile, so **back up your library first**. Use Git, Node.js 24 and npm 11. Start in an empty parent directory. If you already have Companion, use its current main checkout alongside the fresh Kallamo source and skip the first command.
 
@@ -38,7 +40,7 @@ Stop if verification fails. The verifier checks the [checksum](patches/SHA256SUM
 
 ```sh
 cd kallamo-source
-git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.13.patch
+git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.14.patch
 git diff --cached --stat
 git diff --cached
 ```
@@ -51,7 +53,7 @@ npm --prefix companion ci
 npm start
 ```
 
-Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.13 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.13) includes the standalone patch and checksum file. Never stack patches.
+Continue to [Connect your phone](#connect-your-phone). For single-file installation, tests and rollback, see the [source guide](docs/source-installation.md). The [beta.14 prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.14) includes the standalone patch and checksum file. Never stack patches.
 
 ## A turn in The Drowned Bell
 

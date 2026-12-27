@@ -228,7 +228,7 @@ test.describe('Android browser toolbar', () => {
     expect(await panel.getByText('Turn 64').evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThan(733);
     if (process.env.COMPANION_SCREENSHOT) await page.screenshot({ path: 'test-results/scene.png', clip: { x: 0, y: 0, width: 408, height: 733 } });
     await panel.getByRole('button', { name: /Turn 67/ }).tap();
-    await expect(panel.getByText(/Briefing room.*In scene.*Samantha Carter/)).toBeVisible();
+    await expect(panel.getByText(/Briefing room[\s\S]*In scene[\s\S]*Samantha Carter/)).toBeVisible();
     if (process.env.COMPANION_SCREENSHOT) await page.screenshot({ path: 'test-results/scene-detail.png', clip: { x: 0, y: 0, width: 408, height: 733 } });
     await panel.getByRole('button', { name: 'All turns' }).tap();
     await expect(panel.getByText('Turn 69')).toBeVisible();
@@ -454,7 +454,12 @@ test('reading position survives pagination and a foreground refresh', async ({pa
   await expect(page.locator('[data-message-id="0"]')).toHaveCount(1);
   await expect.poll(async()=>Math.abs((await marker.boundingBox())!.y-top)).toBeLessThan(2);
   reads.length = 0;
-  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new CustomEvent('test-frame', { detail: {
+      type: 'resync', epoch: 'resumed', data: { reason: 'snapshot_required' },
+    } }));
+  });
   await expect.poll(()=>reads.length).toBeGreaterThan(0);
   await expect(page.getByText('Reconnecting to Kallamo…')).toHaveCount(0);
   expect(reads).toEqual(['roleplay']);
@@ -1032,4 +1037,50 @@ test('mixed size limits preserve the visible paragraph and keep all actions reac
   await page.getByRole('button', { name: 'Edit AI message m', exact: true }).tap();
   await expect(page.getByRole('dialog').getByRole('textbox')).toHaveCSS('font-size', '12px');
   await page.getByRole('dialog').getByText('Cancel').tap();
+});
+
+test('profile picker opens beside the trigger without focusing search', async ({ page }) => {
+  await loadChat(page);
+  const trigger = page.getByRole('button', { name: 'Reply target' });
+  await trigger.tap();
+  const picker = page.getByRole('dialog', { name: 'Choose reply profile' });
+  await expect(picker).toBeVisible();
+  const search = picker.getByLabel('Search profiles');
+  await expect(search).not.toBeFocused();
+  expect((await picker.boundingBox())!.y).toBeLessThan((await trigger.boundingBox())!.y);
+  await search.fill('absent');
+  await expect(picker.getByText('No matching profiles.')).toBeVisible();
+  await search.fill('narrator');
+  await picker.getByRole('button', { name: /Select Narrator/ }).tap();
+  await expect(picker).toBeHidden();
+});
+
+test('long reply keeps reading position and holds the new reply cue for five seconds', async ({ page }) => {
+  await loadChat(page);
+  const content = 'The station was quiet and the train was late. '.repeat(180);
+  await page.route('**/messages?*', route => route.fulfill({ json: { items: [
+    { id: '3', role: 'ai', content },
+  ] } }));
+  await page.evaluate(contentDelta => {
+    const emit = (type: string, data: object) => window.dispatchEvent(new CustomEvent('test-frame', {
+      detail: { type, workspaceId: 'w1', runId: 'long', data: { thread: 'roleplay', ...data } },
+    }));
+    emit('generation.started', { source: 'desktop' });
+    emit('generation.token', { contentDelta });
+  }, content);
+  const prose = page.locator('[data-generation-bubble] .message-content');
+  await expect(prose).toBeVisible();
+  await prose.evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await expect.poll(async () => (await prose.boundingBox())!.y).toBeLessThan(-200);
+  const top = (await prose.boundingBox())!.y;
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('test-frame', {
+    detail: { type: 'generation.completed', workspaceId: 'w1', runId: 'long', data: { thread: 'roleplay', messageId: '3' } },
+  })));
+  const cue = page.getByRole('button', { name: 'Scroll to new reply' });
+  await expect(cue).toBeVisible();
+  const saved = page.locator('[data-message-id="3"] .message-content');
+  expect(Math.abs((await saved.boundingBox())!.y - top)).toBeLessThan(3);
+  const timing = await cue.evaluate(el => el.parentElement!.getAnimations().map(a => a.effect!.getTiming()));
+  expect(timing[1].delay - Number(timing[0].duration)).toBe(5000);
+  await expect(cue).toHaveCount(0, { timeout: 7500 });
 });

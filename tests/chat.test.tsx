@@ -5,8 +5,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { createDraftStore } from '../src/lib/drafts';
 import { ChatMessageStore } from '../src/features/chat/message-store';
 import { GenerationBubble } from '../src/features/chat/GenerationBubble';
-import { eventMatchesChat, isGeneratingStream, mergeOptimisticMessage, restoreUnsentDraft } from '../src/features/chat/ChatScreen';
-import { isComposerSubmitKey } from '../src/features/chat/ChatComposer';
+import { computeFollowScrollTop, eventMatchesChat, isGeneratingStream, mergeOptimisticMessage, restoreUnsentDraft } from '../src/features/chat/ChatScreen';
+import { ChatComposer, filterReplyTargets, isComposerSubmitKey } from '../src/features/chat/ChatComposer';
 import { MessageList } from '../src/features/chat/MessageList';
 import { MessageMenu } from '../src/features/chat/MessageMenu';
 import { AlternativeSwitcher } from '../src/features/chat/AlternativeSwitcher';
@@ -492,4 +492,36 @@ test('optimistic send merges cleanly, deduplicates once confirmed, and restores 
   }));
   expect(html).toContain('Sending…');
   expect(html).not.toContain('Copy message optimistic:1');
+});
+
+test('filterReplyTargets matches by profile name, model, provider, and type without auto-focusing mobile keyboard', () => {
+  const targets = [
+    { id: 'p1', name: 'Wandlight 2.5', type: 'profile', model: 'gemini-2.5-pro', provider: 'google', color: '#FBCB2D' },
+    { id: 'p2', name: 'DeepSeek Fast', type: 'profile', model: 'deepseek-v4.1-flash', provider: 'openrouter' },
+    { id: 'w1', name: 'Director Chain', type: 'workflow', steps: [] },
+  ];
+  expect(filterReplyTargets(targets, '').map(t => t.id)).toEqual(['p1', 'p2', 'w1']);
+  expect(filterReplyTargets(targets, 'wandlight').map(t => t.id)).toEqual(['p1']);
+  expect(filterReplyTargets(targets, 'deepseek-v4').map(t => t.id)).toEqual(['p2']);
+  expect(filterReplyTargets(targets, 'workflow').map(t => t.id)).toEqual(['w1']);
+
+  const composerHtml = renderToStaticMarkup(React.createElement(ChatComposer, {
+    draft: '', onChange: () => {}, onSend: () => {}, onCancel: () => {},
+    isGenerating: false, targets, targetId: 'p1', onTarget: () => {},
+  }));
+  expect(composerHtml).toContain('aria-label="Reply target"');
+  expect(composerHtml).toContain('Wandlight 2.5');
+  expect(composerHtml).not.toContain('<select');
+});
+
+test('computeFollowScrollTop follows short replies and stops before scrolling past the top of long streaming replies', () => {
+  // No streaming bubble: scroll to bottom normally.
+  expect(computeFollowScrollTop({ scrollTop: 100, scrollHeight: 1200, clientHeight: 600, bubbleTopOffset: null }))
+    .toEqual({ scrollTop: 600, clampedAtReplyTop: false });
+  // Streaming reply still fits in viewport: keep following bottom.
+  expect(computeFollowScrollTop({ scrollTop: 600, scrollHeight: 1320, clientHeight: 600, bubbleTopOffset: 420 }))
+    .toEqual({ scrollTop: 720, clampedAtReplyTop: false });
+  // Streaming reply grows taller than viewport: clamp so top of reply stays 16px from viewport top.
+  expect(computeFollowScrollTop({ scrollTop: 1000, scrollHeight: 1850, clientHeight: 600, bubbleTopOffset: 160 }))
+    .toEqual({ scrollTop: 1144, clampedAtReplyTop: true });
 });

@@ -21,7 +21,7 @@ test('pairs, chats, edits the scene, and recovers offline', async ({ page }) => 
     return route.fulfill({ json: { items: [], hasMore: false } });
   });
   await page.goto('/workspaces');
-  await page.getByLabel(/pairing code/i).fill('ABCDE1234567');
+  await page.getByLabel('Pairing code', { exact: true }).fill('ABCDE1234567');
   await page.getByRole('button', { name: /pair and connect/i }).click();
   await expect(page.getByRole('button', { name: /The Lighthouse/i })).toBeVisible();
   await page.getByRole('button', { name: /The Lighthouse/i }).click();

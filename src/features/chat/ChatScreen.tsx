@@ -1,5 +1,6 @@
 import { useOverlayBack } from '../../lib/use-overlay-back';
 import { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { createDraftStore } from '../../lib/drafts';
 import type { CompanionEvent } from '../../lib/events';
 import { ChatMessageStore } from './message-store';
@@ -42,6 +43,24 @@ export function restoreUnsentDraft(currentDraft: string, unsentText: string) {
   return `${unsentText}\n\n${currentDraft}`;
 }
 
+const cueFadeInMs = 200;
+const cueHoldMs = 5000;
+const cueFadeOutMs = 400;
+
+export function computeFollowScrollTop({ scrollTop, scrollHeight, clientHeight, bubbleTopOffset }: {
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+  bubbleTopOffset: number | null;
+}) {
+  const bottom = Math.max(0, scrollHeight - clientHeight);
+  if (bubbleTopOffset === null) return { scrollTop: bottom, clampedAtReplyTop: false };
+  // Keep the start of an actively streaming reply visible near the top of the viewport.
+  const maxTop = Math.max(0, scrollTop + bubbleTopOffset - 16);
+  if (bottom > maxTop + 2) return { scrollTop: maxTop, clampedAtReplyTop: true };
+  return { scrollTop: bottom, clampedAtReplyTop: false };
+}
+
 export type ChatEventHandlers = {
   onEvent: (event: CompanionEvent) => void;
   onResync: () => Promise<void>;
@@ -82,6 +101,23 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   const [loading, setLoading] = useState(true);
   const threadRef = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const [newReplyCue, setNewReplyCue] = useState(0);
+  const cueTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearNewReplyCue = useCallback(() => {
+    if (cueTimerRef.current) {
+      clearTimeout(cueTimerRef.current);
+      cueTimerRef.current = null;
+    }
+    setNewReplyCue(0);
+  }, []);
+  const flashNewReplyCue = useCallback(() => {
+    if (cueTimerRef.current) clearTimeout(cueTimerRef.current);
+    setNewReplyCue(count => count + 1);
+    cueTimerRef.current = setTimeout(() => {
+      cueTimerRef.current = null;
+      setNewReplyCue(0);
+    }, cueFadeInMs + cueHoldMs + cueFadeOutMs);
+  }, []);
   const mountedStoreRef = useRef<ChatMessageStore | null>(store);
   mountedStoreRef.current = store;
   const messagesRef = useRef(messages);
@@ -101,9 +137,25 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   useEffect(() => {
     const thread = threadRef.current;
     if (!thread) return;
-    // Keep the latest turn in view when the keyboard opens or text reflows.
-    // Scrolling the document here can move the composer behind browser chrome.
-    const pin = () => { if (following.current) thread.scrollTop = thread.scrollHeight; };
+    // Keep the latest turn in view when the keyboard opens or text reflows,
+    // without pulling the top of a long streaming reply off-screen while reading.
+    const pin = () => {
+      if (!following.current) return;
+      const bubble = thread.querySelector<HTMLElement>('[data-generation-bubble]');
+      const bubbleTopOffset = bubble
+        ? bubble.getBoundingClientRect().top - thread.getBoundingClientRect().top
+        : null;
+      const next = computeFollowScrollTop({
+        scrollTop: thread.scrollTop,
+        scrollHeight: thread.scrollHeight,
+        clientHeight: thread.clientHeight,
+        bubbleTopOffset,
+      });
+      thread.scrollTop = next.scrollTop;
+      if (next.clampedAtReplyTop) {
+        following.current = false;
+      }
+    };
     const observer = new ResizeObserver(pin);
     observer.observe(thread);
     observer.observe(thread.firstElementChild!);
@@ -116,13 +168,15 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     sendingLockRef.current = false;
     setSendingHandshake(false);
     setStreaming(null);
+    clearNewReplyCue();
+    following.current = true;
     setTargets([]);
     setTargetId(store.getSavedTarget());
     setHasMore(false);
     setSendError('');
     setDraft(store.getDraft());
-    return () => { flushDraft(); };
-  }, [store, flushDraft]);
+    return () => { flushDraft(); clearNewReplyCue(); };
+  }, [store, flushDraft, clearNewReplyCue]);
 
   useEffect(() => {
     const onVisibility = () => { if (document.visibilityState !== 'visible') flushDraft(); };
@@ -151,26 +205,62 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     store.setTarget(id);
   }, [store]);
 
-  const readingAnchor = useRef<{ element: HTMLElement; top: number } | null>(null);
+  const readingAnchor = useRef<
+    | { kind: 'element'; element: HTMLElement; top: number }
+    | { kind: 'message-content'; messageId: string; top: number }
+    | null
+  >(null);
   useLayoutEffect(() => {
     const anchor = readingAnchor.current;
     readingAnchor.current = null;
-    if (anchor?.element.isConnected && threadRef.current && !following.current) {
-      threadRef.current.scrollTop += anchor.element.getBoundingClientRect().top - threadRef.current.getBoundingClientRect().top - anchor.top;
+    const container = threadRef.current;
+    if (!anchor || !container || following.current) return;
+    const containerTop = container.getBoundingClientRect().top;
+    if (anchor.kind === 'message-content') {
+      const target = container.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(anchor.messageId)}"] .message-content`)
+        || container.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(anchor.messageId)}"]`);
+      if (target) container.scrollTop += target.getBoundingClientRect().top - containerTop - anchor.top;
+      return;
     }
-  }, [messages]);
+    if (anchor.element.isConnected) {
+      container.scrollTop += anchor.element.getBoundingClientRect().top - containerTop - anchor.top;
+    }
+  }, [messages, streaming]);
 
-  function publishStore() {
+  function publishStore(options: { completedReplyId?: string | null } = {}) {
     if (mountedStoreRef.current !== store) return;
     const container = threadRef.current;
-    if (container && !following.current) {
-      const top = container.getBoundingClientRect().top;
-      const remaining = new Set(store.messages.map(message => message.id));
-      for (const element of container.querySelectorAll<HTMLElement>('[data-message-id]')) {
-        const bounds = element.getBoundingClientRect();
-        if (bounds.bottom > top && remaining.has(element.dataset.messageId)) {
-          readingAnchor.current = { element, top: bounds.top - top };
-          break;
+    if (container) {
+      const containerRect = container.getBoundingClientRect();
+      const top = containerRect.top;
+      const completingStream = !store.streaming && Boolean(container.querySelector('[data-generation-bubble]'));
+      const completedId = options.completedReplyId
+        || (completingStream ? [...store.messages].reverse().find(message => message.role !== 'user')?.id || null : null);
+      if (completingStream && completedId) {
+        const bubbleProse = container.querySelector<HTMLElement>('[data-generation-bubble] .message-content')
+          || container.querySelector<HTMLElement>('[data-generation-bubble]');
+        if (bubbleProse) {
+          const proseRect = bubbleProse.getBoundingClientRect();
+          const longReply = proseRect.height > container.clientHeight * 0.72;
+          if (!following.current || longReply) {
+            following.current = false;
+            if (proseRect.top < containerRect.bottom && proseRect.bottom > top) {
+              readingAnchor.current = { kind: 'message-content', messageId: completedId, top: proseRect.top - top };
+            }
+            if (proseRect.bottom > containerRect.bottom + 24) flashNewReplyCue();
+          }
+        } else if (!following.current) {
+          flashNewReplyCue();
+        }
+      }
+      if (!following.current && !readingAnchor.current) {
+        const remaining = new Set(store.messages.map(message => message.id));
+        for (const element of container.querySelectorAll<HTMLElement>('[data-message-id]')) {
+          const bounds = element.getBoundingClientRect();
+          if (bounds.bottom > top && remaining.has(element.dataset.messageId)) {
+            readingAnchor.current = { kind: 'element', element, top: bounds.top - top };
+            break;
+          }
         }
       }
     }
@@ -251,9 +341,10 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
         }
         if (event.type === 'generation.completed') {
           if (event.runId && (store.pendingRunId === event.runId || store.streaming?.runId === event.runId || !store.pendingRunId)) {
-            store.completeRun(event.runId, (event.data?.message as any)?.id || (event.data?.messageId as string | undefined) || null).then(() => {
+            const completedReplyId = (event.data?.message as any)?.id || (event.data?.messageId as string | undefined) || null;
+            store.completeRun(event.runId, completedReplyId).then(() => {
               if (mountedStoreRef.current !== store) return;
-              publishStore();
+              publishStore({ completedReplyId });
               setSendError('');
             }).catch(error => { if (mountedStoreRef.current === store) setSendError(error.message || 'The reply was saved, but history could not be refreshed.'); });
           }
@@ -315,6 +406,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     sendingLockRef.current = true;
     setSendingHandshake(true);
     setDraft('');
+    clearNewReplyCue();
     following.current = true;
     setOptimisticMessage({
       id: `optimistic:${Date.now()}`,
@@ -543,18 +635,28 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     else publishStore();
   }, [store]);
 
+  const jumpToBottom = useCallback(() => {
+    const el = threadRef.current;
+    following.current = true;
+    clearNewReplyCue();
+    el?.scrollTo({ top: el.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  }, [clearNewReplyCue]);
+
   const displayMessages = useMemo(() => mergeOptimisticMessage(messages, optimisticMessage), [messages, optimisticMessage]);
   const effectiveStreaming = streaming || (sendingHandshake ? { runId: null, state: 'generating', progress: { status: 'Sending…' }, optimistic: true } : null);
 
-  return <section aria-label="Conversation" className="conversation flex min-h-0 flex-1 flex-col text-text-primary"
+  return <section aria-label="Conversation" className="conversation relative flex min-h-0 flex-1 flex-col text-text-primary"
     style={{ '--user-opacity': `${userBubbleOpacity}%`, '--ai-opacity': `${aiBubbleOpacity}%` } as React.CSSProperties}>
     <div ref={threadRef} onScroll={event => {
       const el = event.currentTarget;
-      following.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48;
+      const distanceFromBottom = el.scrollHeight - el.clientHeight - el.scrollTop;
+      const atBottom = distanceFromBottom < 36;
+      following.current = atBottom;
+      if (atBottom) clearNewReplyCue();
     }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div inert={previewing} className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pt-4 pb-1 sm:px-5">
       {loading && <p role="status" className="text-sm text-text-muted">Loading conversation…</p>}
-      {hasMore && <button type="button" onClick={() => { following.current = false; store.loadOlder().then(publishStore).catch(error => setSendError(error.message)); }} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
+      {hasMore && <button type="button" onClick={() => { following.current = false; store.loadOlder().then(() => publishStore()).catch(error => setSendError(error.message)); }} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
       {!loading && !historyError && !displayMessages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
       <MessageList key={JSON.stringify([workspaceId, thread])} messages={displayMessages} onRegenerate={regenerateMessage}
         onToggleExcluded={toggleExcluded} onMove={requestMove}
@@ -565,7 +667,16 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       <GenerationBubble streaming={effectiveStreaming} onRetry={retryFailedRun} canRetry={!offline && Boolean(targetId) && messages.length > 0} />
       </div>
     </div>
-    <div className="composer-dock mx-auto w-full max-w-3xl shrink-0 px-2.5 pt-1.5 sm:px-5">
+    <div className="composer-dock relative mx-auto w-full max-w-3xl shrink-0 px-2.5 pt-1.5 sm:px-5">
+      {newReplyCue > 0 && <div key={newReplyCue}
+        style={{ '--cue-in': `${cueFadeInMs}ms`, '--cue-hold': `${cueHoldMs}ms`, '--cue-out': `${cueFadeOutMs}ms` } as React.CSSProperties}
+        className="new-reply-cue pointer-events-none absolute inset-x-0 -top-14 flex justify-center">
+        <button type="button" onClick={jumpToBottom} aria-label="Scroll to new reply"
+          className="pointer-events-auto inline-flex flex-col items-center gap-0.5 rounded-full border border-accent/25 bg-surface-panel/90 px-3.5 py-1.5 text-[0.6875rem] font-semibold tracking-wide text-accent shadow-lg backdrop-blur-md hover:bg-surface-hover">
+          <span className="leading-none">New reply</span>
+          <ChevronDown size={14} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      </div>}
       <div className="composer-notices overflow-y-auto">
       {historyError && <button className="chat-action" onClick={() => retryRead.current('history')}>Retry history</button>}
       {targetError && <button className="chat-action" onClick={() => retryRead.current('targets')}>Retry reply targets</button>}

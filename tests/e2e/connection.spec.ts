@@ -48,9 +48,9 @@ test('pair once on the serving address and manage just this browser', async ({ p
   });
 
   await page.goto(base + '/settings');
-  const code = page.getByLabel('Pairing code');
+  const code = page.getByLabel('Pairing code', { exact: true });
   await expect(code).toBeVisible();
-  await expect(page.locator('input,select')).toHaveCount(1);
+  await expect(page.locator('input,select')).toHaveCount(3);
   await expect(page.getByRole('button', { name: 'Pair and connect' })).toBeInViewport({ ratio: 1 });
   if (process.env.COMPANION_SCREENSHOT) await page.screenshot({ path: 'test-results/pairing.png' });
   await page.getByRole('button', { name: 'Edit device name' }).click();

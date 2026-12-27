@@ -12,7 +12,7 @@ export function GenerationBubble({ streaming, onRetry, canRetry = false }: { str
       ? ` (step ${stepNumber})`
       : '';
   return (
-    <div className="flex flex-col gap-2 text-sm text-accent">
+    <div data-generation-bubble="true" className="flex flex-col gap-2 text-sm text-accent">
       {!isTerminalError && <span aria-live="polite">{streaming.progress?.status || 'Writing reply'}{step}</span>}
       {streaming.error && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-control bg-status-danger/10 p-2 text-status-danger">
         <p className="min-w-0 flex-1">{streaming.error.message || streaming.error.errorMessage || 'Generation needs attention.'}</p>

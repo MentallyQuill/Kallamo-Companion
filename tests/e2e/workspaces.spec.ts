@@ -103,9 +103,9 @@ test('compact library, pins, recent and name sorting, search and opening Standar
 
 test('Continue opens the Roleplay thread and the workspace list survives tab resume', async ({ page }) => {
   const { selections } = await openLibrary(page);
-  const refresh = page.waitForResponse(response => response.url().endsWith('/api/v1/workspaces'));
+  // A healthy event stream stays connected when the tab becomes visible.
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await refresh;
+  await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeVisible();
   await page.getByRole('button', { name: /Continue/ }).click();
   await expect(page).toHaveURL(/workspaces\/w0\/roleplay$/);
   expect(selections[0]).toMatchObject({ workspaceId: 'w0', area: 'roleplay', thread: 'roleplay' });

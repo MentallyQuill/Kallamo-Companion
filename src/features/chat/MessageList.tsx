@@ -79,7 +79,7 @@ const MessageRow = memo(function MessageRow({
     </div>
     <MessagePresentation message={message} client={client} onArchive={onArchive} />
 
-    {!message.optimistic && <div className="message-actions flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
+    {!message.optimistic && <div className="message-actions mt-1 flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
       {message.excluded ? (
         <button type="button" onClick={() => onToggleExcluded?.(message)} className="chat-action text-text-primary"><Eye size={14} />Restore to context</button>
       ) : <>
