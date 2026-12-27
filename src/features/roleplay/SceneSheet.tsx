@@ -1,8 +1,32 @@
 import { useState } from 'react';
-import { CheckCircle2, ChevronDown, CircleAlert, Clapperboard, LoaderCircle, MapPin, RefreshCw, X } from 'lucide-react';
+import { Check, CheckCircle2, ChevronDown, CircleAlert, Clapperboard, DoorOpen, LandPlot, LoaderCircle, Map as MapIcon, MapPin, RefreshCw, Search, Store, X } from 'lucide-react';
 import { CastEditor } from './CastEditor';
 import { TurnTimeline, type TimelinePaging } from './TurnTimeline';
 import { MediaImage } from '../../components/MediaImage';
+
+const LOCATION_SIZE_ORDER: Record<string, number> = { spot: 0, place: 1, area: 2, region: 3 };
+const LOCATION_SIZE_LABEL: Record<string, string> = { spot: 'Spot', place: 'Place', area: 'Area', region: 'Region' };
+const LOCATION_SIZE_ICON: Record<string, typeof MapPin> = { spot: DoorOpen, place: Store, area: LandPlot, region: MapIcon };
+
+export function filterAndSortLocations(locations: any[], query: string, currentLocationId?: string | null) {
+  const needle = query.trim().toLowerCase();
+  return [...locations]
+    .filter(item => {
+      if (!needle) return true;
+      const sizeLabel = LOCATION_SIZE_LABEL[String(item.size || '').toLowerCase()] || '';
+      return [item.canonicalName, ...(item.aliases || []), sizeLabel]
+        .some(value => String(value || '').toLowerCase().includes(needle));
+    })
+    .sort((a, b) => {
+      const aCurrent = a.id === currentLocationId ? 0 : 1;
+      const bCurrent = b.id === currentLocationId ? 0 : 1;
+      if (aCurrent !== bCurrent) return aCurrent - bCurrent;
+      const aOrder = LOCATION_SIZE_ORDER[String(a.size || '').toLowerCase()] ?? 4;
+      const bOrder = LOCATION_SIZE_ORDER[String(b.size || '').toLowerCase()] ?? 4;
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      return String(a.canonicalName || '').localeCompare(String(b.canonicalName || ''));
+    });
+}
 
 type NarrativeCallSummary = {
   stage: string;
@@ -67,10 +91,13 @@ export function SceneSheet({ busy, reprocessing = false, scene, characters, loca
   workspaceId?: string;
 }) {
   const [statusOpen, setStatusOpen] = useState(false);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [locationQuery, setLocationQuery] = useState('');
   const complete = !reprocessing && status?.allModelCallsComplete;
   const pending = status?.pendingReviewCount || 0;
   const currentTurn = turns.find(turn => turn.turnNumber)?.turnNumber;
   const location = locations.find(item => item.id === scene.locationId);
+  const matchingLocations = filterAndSortLocations(locations, locationQuery, scene.locationId);
   const rawPasses: [string, any][] = [
     ['Reply', status?.generation],
     ['Scene', reprocessing ? 'running' : status?.scenePass],
@@ -185,22 +212,59 @@ export function SceneSheet({ busy, reprocessing = false, scene, characters, loca
           <p>{error.code === 'scene_conflict' ? 'The scene changed on desktop. Reload it before editing again.' : error.message || 'The scene edit could not be saved.'}</p>
           {onRefresh && <button type="button" onClick={onRefresh} className="min-h-10 text-accent">Reload scene</button>}
         </div>}
-        <label className="relative flex min-h-16 items-end overflow-hidden rounded-card border border-entity-location/25 bg-linear-to-br from-entity-location/12 to-transparent p-2.5 focus-within:ring-2 focus-within:ring-accent/50">
-          {client && scene.backgroundMediaId && <MediaImage mediaId={scene.backgroundMediaId} client={client} alt="" fallback={null} className="absolute inset-0 h-full w-full opacity-35" />}
-          <span className="relative flex min-w-0 flex-1 items-center gap-2.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-entity-location/30 bg-entity-location/15 text-entity-location"><MapPin size={17} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[0.6875rem] font-medium text-entity-location">Current location</span>
-              <span className="mt-0.5 block text-sm font-semibold leading-snug wrap-anywhere">{location?.canonicalName || (scene.locationId ? 'Unknown location' : 'Choose a location')}</span>
+        <div className="space-y-1.5">
+          <button type="button" disabled={busy} aria-label="Current location" aria-expanded={locationPickerOpen}
+            onClick={() => { setLocationPickerOpen(open => !open); setLocationQuery(''); }}
+            className="relative flex min-h-16 w-full items-end overflow-hidden rounded-card border border-entity-location/25 bg-linear-to-br from-entity-location/12 to-transparent p-2.5 text-left focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-60">
+            {client && scene.backgroundMediaId && <MediaImage mediaId={scene.backgroundMediaId} client={client} alt="" fallback={null} className="absolute inset-0 h-full w-full opacity-35" />}
+            <span className="relative flex min-w-0 flex-1 items-center gap-2.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-entity-location/30 bg-entity-location/15 text-entity-location"><MapPin size={17} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[0.6875rem] font-medium text-entity-location">Current location</span>
+                <span className="mt-0.5 block text-sm font-semibold leading-snug wrap-anywhere">{location?.canonicalName || (scene.locationId ? 'Unknown location' : 'Choose a location')}</span>
+              </span>
+              <ChevronDown size={16} className={`shrink-0 text-text-secondary transition-transform ${locationPickerOpen ? 'rotate-180' : ''}`} />
             </span>
-            <ChevronDown size={16} className="shrink-0 text-text-secondary" />
-          </span>
-          <select disabled={busy} aria-label="Current location" value={scene.locationId || ''} onChange={event => onPatch({ locationId: event.target.value || null })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
-            <option value="">No current location</option>
-            {locations.map(item => <option key={item.id} value={item.id}>{item.canonicalName}</option>)}
-            {scene.locationId && !location && <option value={scene.locationId}>Unknown location</option>}
-          </select>
-        </label>
+          </button>
+          {locationPickerOpen && <div className="ws-well rounded-card border p-1.5">
+            <div className="flex items-center gap-2 border-b border-border-subtle px-2 text-text-muted">
+              <Search aria-hidden="true" size={15} />
+              <input autoFocus aria-label="Search locations" placeholder="Search locations" value={locationQuery}
+                onChange={event => setLocationQuery(event.target.value)}
+                className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] text-text-primary focus:outline-none" />
+              <button type="button" aria-label="Close location picker"
+                onClick={() => { setLocationPickerOpen(false); setLocationQuery(''); }}
+                className="grid size-11 shrink-0 place-items-center text-text-muted hover:text-text-primary"><X size={16} /></button>
+            </div>
+            <div className="max-h-56 overflow-y-auto overscroll-contain">
+              {matchingLocations.map(item => {
+                const isCurrent = item.id === scene.locationId;
+                const sizeKey = String(item.size || '').toLowerCase();
+                const SizeIcon = LOCATION_SIZE_ICON[sizeKey] || MapPin;
+                const sizeLabel = LOCATION_SIZE_LABEL[sizeKey];
+                return <button key={item.id} type="button" disabled={busy || isCurrent}
+                  aria-label={`Set location to ${item.canonicalName}`}
+                  onClick={() => { setLocationPickerOpen(false); setLocationQuery(''); onPatch({ locationId: item.id }); }}
+                  className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 py-1 text-left text-xs font-medium wrap-anywhere hover:bg-tint/5 disabled:opacity-75">
+                  <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-lg border ${isCurrent ? 'border-accent/40 bg-accent/10 text-accent' : 'border-entity-location/25 bg-entity-location/10 text-entity-location'}`}>
+                    <SizeIcon size={15} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block leading-snug text-text-primary">{item.canonicalName}</span>
+                    {sizeLabel && <span className="block text-[0.6875rem] font-normal text-text-muted">{sizeLabel}</span>}
+                  </span>
+                  {isCurrent && <span className="inline-flex shrink-0 items-center gap-1 text-[0.6875rem] font-semibold text-accent"><Check size={14} aria-hidden="true" />Current</span>}
+                </button>;
+              })}
+              {!matchingLocations.length && <p className="p-2 text-xs text-text-muted">{locations.length ? 'No matching locations.' : 'No locations in this workspace.'}</p>}
+              {scene.locationId && !locationQuery.trim() && <button type="button" disabled={busy}
+                onClick={() => { setLocationPickerOpen(false); setLocationQuery(''); onPatch({ locationId: null }); }}
+                className="mt-1 flex min-h-11 w-full items-center gap-2 border-t border-border-subtle px-2 text-left text-xs font-medium text-text-muted hover:bg-tint/5 hover:text-text-primary">
+                <X size={14} aria-hidden="true" />Clear current location
+              </button>}
+            </div>
+          </div>}
+        </div>
         <fieldset disabled={busy} aria-busy={busy} className="min-w-0">
           <CastEditor onPlayer={playerEntityId => onPatch({ playerEntityId })} characters={characters} scene={scene} onAdd={onAdd} onRemove={onRemove} onPresence={onPresence} client={client} workspaceId={workspaceId} />
         </fieldset>

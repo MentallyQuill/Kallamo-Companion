@@ -20,6 +20,28 @@ export function isGeneratingStream(streaming: any) {
   return Boolean(streaming && (!streaming.state || streaming.state === 'generating' || streaming.state === 'overflow'));
 }
 
+export type OptimisticUserMessage = {
+  id: string;
+  role: 'user';
+  content: string;
+  createdAt: string;
+  optimistic: true;
+  preSendIds: Set<string>;
+};
+
+export function mergeOptimisticMessage(messages: any[], optimistic: OptimisticUserMessage | null) {
+  if (!optimistic) return messages;
+  const confirmed = messages.some(
+    message => message.role === 'user' && !optimistic.preSendIds.has(message.id) && message.content === optimistic.content,
+  );
+  return confirmed ? messages : [...messages, optimistic];
+}
+
+export function restoreUnsentDraft(currentDraft: string, unsentText: string) {
+  if (!currentDraft.trim() || currentDraft === unsentText) return unsentText;
+  return `${unsentText}\n\n${currentDraft}`;
+}
+
 export type ChatEventHandlers = {
   onEvent: (event: CompanionEvent) => void;
   onResync: () => Promise<void>;
@@ -38,6 +60,9 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
 }) {
   const store = useMemo(() => new ChatMessageStore({ client, drafts: createDraftStore(), workspaceId, thread }), [client, workspaceId, thread]);
   const [messages, setMessages] = useState<any[]>([]);
+  const [optimisticMessage, setOptimisticMessage] = useState<OptimisticUserMessage | null>(null);
+  const [sendingHandshake, setSendingHandshake] = useState(false);
+  const sendingLockRef = useRef(false);
   const [streaming, setStreaming] = useState<any>(null);
   const [draft, setDraft] = useState(() => store.getDraft());
   const [targets, setTargets] = useState<any[]>([]);
@@ -87,6 +112,9 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
 
   useEffect(() => {
     setMessages([]);
+    setOptimisticMessage(null);
+    sendingLockRef.current = false;
+    setSendingHandshake(false);
     setStreaming(null);
     setTargets([]);
     setTargetId(store.getSavedTarget());
@@ -149,7 +177,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     setMessages(store.messages);
     setStreaming(store.streaming);
     setHasMore(store.hasMore);
-    if (pendingDraftRef.current?.store !== store) setDraft(store.getDraft());
+    if (!sendingLockRef.current && pendingDraftRef.current?.store !== store) setDraft(store.getDraft());
   }
 
   useEffect(() => {
@@ -264,6 +292,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   }, [client, store, workspaceId, thread, eventHandlers]);
 
   async function send() {
+    if (sendingLockRef.current) return;
     flushDraft();
     setSendError('');
     if (offline) {
@@ -275,16 +304,48 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       setSendError('Configure an AI profile or workflow in desktop Kallamo before sending.');
       return;
     }
+    const text = draft;
+    const target = targetId;
+    const preSendIds = new Set(messagesRef.current.map(message => message.id));
+    if (pendingDraftRef.current) {
+      clearTimeout(pendingDraftRef.current.timer);
+      pendingDraftRef.current = null;
+    }
+    // Optimistically post the message and clear the composer on frame 0 so tapping Send feels immediate.
+    sendingLockRef.current = true;
+    setSendingHandshake(true);
+    setDraft('');
     following.current = true;
-    const result = await store.send(draft, targetId);
+    setOptimisticMessage({
+      id: `optimistic:${Date.now()}`,
+      role: 'user',
+      content: text,
+      createdAt: new Date().toISOString(),
+      optimistic: true,
+      preSendIds,
+    });
+    const result = await store.send(text, target);
+    sendingLockRef.current = false;
     if (mountedStoreRef.current !== store) return;
+    setSendingHandshake(false);
     if (result.error) {
-      setSendError(result.error.code === 'bridge_unavailable' ? 'Draft preserved — reconnect to send.' : result.error.message || 'Could not send the message. Your draft is preserved.');
+      // Handshake failed or timed out: back out the optimistic post and restore the text to the composer.
+      setOptimisticMessage(null);
+      setDraft(current => {
+        const restored = restoreUnsentDraft(current, text);
+        store.drafts.set(store.draftKey, restored);
+        return restored;
+      });
+      setSendError(result.error.code === 'bridge_unavailable'
+        ? 'Message wasn’t delivered — restored to the message box so you can try again.'
+        : result.error.message || 'Could not send the message — restored to the message box so you can edit or try again.');
       return;
     }
-    setDraft(store.getDraft());
+    if (store.streaming) setStreaming(store.streaming);
     try {
       await store.load();
+      if (mountedStoreRef.current !== store) return;
+      setOptimisticMessage(null);
       publishStore();
     } catch (error: any) {
       if (mountedStoreRef.current !== store) return;
@@ -482,6 +543,9 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     else publishStore();
   }, [store]);
 
+  const displayMessages = useMemo(() => mergeOptimisticMessage(messages, optimisticMessage), [messages, optimisticMessage]);
+  const effectiveStreaming = streaming || (sendingHandshake ? { runId: null, state: 'generating', progress: { status: 'Sending…' }, optimistic: true } : null);
+
   return <section aria-label="Conversation" className="conversation flex min-h-0 flex-1 flex-col text-text-primary"
     style={{ '--user-opacity': `${userBubbleOpacity}%`, '--ai-opacity': `${aiBubbleOpacity}%` } as React.CSSProperties}>
     <div ref={threadRef} onScroll={event => {
@@ -491,14 +555,14 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       <div inert={previewing} className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pt-4 pb-1 sm:px-5">
       {loading && <p role="status" className="text-sm text-text-muted">Loading conversation…</p>}
       {hasMore && <button type="button" onClick={() => { following.current = false; store.loadOlder().then(publishStore).catch(error => setSendError(error.message)); }} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
-      {!loading && !historyError && !messages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
-      <MessageList key={JSON.stringify([workspaceId, thread])} messages={messages} onRegenerate={regenerateMessage}
+      {!loading && !historyError && !displayMessages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
+      <MessageList key={JSON.stringify([workspaceId, thread])} messages={displayMessages} onRegenerate={regenerateMessage}
         onToggleExcluded={toggleExcluded} onMove={requestMove}
         onRevert={requestRevert}
         onDelete={requestDelete}
         onSwitchAlternative={switchAlternative} onSaveEdit={saveEdit} moveTo={moveTo}
         client={client} workspaceId={workspaceId} onArchive={archiveMessage} />
-      <GenerationBubble streaming={streaming} onRetry={retryFailedRun} canRetry={!offline && Boolean(targetId) && messages.length > 0} />
+      <GenerationBubble streaming={effectiveStreaming} onRetry={retryFailedRun} canRetry={!offline && Boolean(targetId) && messages.length > 0} />
       </div>
     </div>
     <div className="composer-dock mx-auto w-full max-w-3xl shrink-0 px-2.5 pt-1.5 sm:px-5">
@@ -508,7 +572,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       {statusError && <button className="chat-action" onClick={() => retryRead.current('status')}>Retry generation status</button>}
       {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
       </div>
-      <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} targets={targets} targetId={targetId} onTarget={selectTarget} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
+      <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} sending={sendingHandshake} targets={targets} targetId={targetId} onTarget={selectTarget} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
     </div>
     {messageAction && <Dialog label={messageAction.type === 'delete' ? 'Delete message' : messageAction.type === 'revert' ? 'Revert conversation' : 'Move messages'} onClose={closeMessageAction}>
       <div className="flex flex-col gap-4 p-6 text-text-primary">

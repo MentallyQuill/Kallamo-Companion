@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { createDraftStore } from '../src/lib/drafts';
 import { ChatMessageStore } from '../src/features/chat/message-store';
 import { GenerationBubble } from '../src/features/chat/GenerationBubble';
-import { eventMatchesChat, isGeneratingStream } from '../src/features/chat/ChatScreen';
+import { eventMatchesChat, isGeneratingStream, mergeOptimisticMessage, restoreUnsentDraft } from '../src/features/chat/ChatScreen';
 import { isComposerSubmitKey } from '../src/features/chat/ChatComposer';
 import { MessageList } from '../src/features/chat/MessageList';
 import { MessageMenu } from '../src/features/chat/MessageMenu';
@@ -470,4 +470,26 @@ test('foreground refresh retains loaded history and reconciles a removed message
   expect(store.hasMore).toBe(false);
   await store.load();
   expect(store.messages.map(m=>m.id)).toEqual(['b']);
+});
+
+test('optimistic send merges cleanly, deduplicates once confirmed, and restores unsent draft on failure', () => {
+  const existing = [{ id: 'm1', role: 'user', content: 'Hello' }];
+  const optimistic = {
+    id: 'optimistic:1', role: 'user' as const, content: 'Hello',
+    createdAt: new Date().toISOString(), optimistic: true as const,
+    preSendIds: new Set(['m1']),
+  };
+  expect(mergeOptimisticMessage(existing, optimistic).map(m => m.id)).toEqual(['m1', 'optimistic:1']);
+  const confirmed = [...existing, { id: 'm2', role: 'user', content: 'Hello' }];
+  expect(mergeOptimisticMessage(confirmed, optimistic).map(m => m.id)).toEqual(['m1', 'm2']);
+
+  expect(restoreUnsentDraft('', 'First try')).toBe('First try');
+  expect(restoreUnsentDraft('First try', 'First try')).toBe('First try');
+  expect(restoreUnsentDraft('Second thought', 'First try')).toBe('First try\n\nSecond thought');
+
+  const html = renderToStaticMarkup(React.createElement(MessageList, {
+    messages: [optimistic], workspaceId: 'w1', client: {},
+  }));
+  expect(html).toContain('Sending…');
+  expect(html).not.toContain('Copy message optimistic:1');
 });

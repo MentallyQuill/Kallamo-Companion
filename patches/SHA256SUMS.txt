@@ -10,3 +10,4 @@ ed03c910a26314ff358c7e4c2f54c22129c2cf6e048552ab3d5f48c3080571d5  Kallamo-Compan
 209d9aeeed06399ab3dad44bbb57c21f2f9c76db7a0e3c17c2b7793ad349df98  Kallamo-Companion-Bridge-2.0.3-beta.10.patch
 1a20f87fdbae051a9cca8197ea72da828cd9423a8dc5c6f39b6743689e265306  Kallamo-Companion-Bridge-2.0.3-beta.11.patch
 4edd3088dab153a153453dc3b6799bbe0a966f9a3e7011f41a886d1114396c73  Kallamo-Companion-Bridge-2.0.3-beta.12.patch
+061b15d44bb053677d21153c5c849d303dbdd9c838c4e97555d3c67959856244  Kallamo-Companion-Bridge-2.0.3-beta.13.patch

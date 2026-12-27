@@ -2,7 +2,7 @@
 
 [Back to Companion](../README.md) · [Patch contents](../patches/README.md) · [Bridge API](companion-openapi.yaml)
 
-Use **beta.12** from this repository for Narrative State **Retry / Update** controls and failure diagnostics in the Scene panel, a two-way synced **Narrative State diagnostics** toggle, desktop-parity **Time** changes in Roleplay turn history, rendering and connection performance optimizations, the dedicated **Settings → App → Companion** tab, 3×4 pairing code blocks, persistent reply target selection, failed-run retry, full desktop Appearance inheritance, and standalone mobile PWA install support across all seven workspaces. The [quick start](../README.md#install-from-official-kallamo-source) verifies a Companion checkout. The instructions below also work with just the patch file and official source.
+Use **beta.13** from this repository for the searchable scale-sorted Location picker in the Scene panel, snappy optimistic message sending with automatic failure rollback, Narrative State **Retry / Update** controls and failure diagnostics, a two-way synced **Narrative State diagnostics** toggle, desktop-parity **Time** changes in Roleplay turn history, rendering and connection performance optimizations, the dedicated **Settings → App → Companion** tab, 3×4 pairing code blocks, persistent reply target selection, failed-run retry, full desktop Appearance inheritance, and standalone mobile PWA install support across all seven workspaces. The [quick start](../README.md#install-from-official-kallamo-source) verifies a Companion checkout. The instructions below also work with just the patch file and official source.
 
 ## Repository roles
 
@@ -13,6 +13,7 @@ Use **beta.12** from this repository for Narrative State **Retry / Update** cont
 
 | Official Kallamo | Companion | Source patch | Status |
 | --- | --- | --- | --- |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.13.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.13.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.13) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.12.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.12.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.12) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.11.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.11.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.11) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.10.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.10.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.10) |
@@ -41,14 +42,14 @@ The last command must print `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. Do not a
 
 Choose one of the following paths. Start each from a clean official checkout and never apply one version over another.
 
-### Use the included beta.12 patch
+### Use the included beta.13 patch
 
-Download the patch from the [beta.12 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.12) or copy [the beta.12 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.12.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.12 Kallamo-Companion-Bridge-2.0.3-beta.12.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
+Download the patch from the [beta.13 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.13) or copy [the beta.13 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.13.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.13 Kallamo-Companion-Bridge-2.0.3-beta.13.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
 
 ```sh
-node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.12.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'4edd3088dab153a153453dc3b6799bbe0a966f9a3e7011f41a886d1114396c73'); console.log(hash)"
-git apply --check Kallamo-Companion-Bridge-2.0.3-beta.12.patch
-git apply --index Kallamo-Companion-Bridge-2.0.3-beta.12.patch
+node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.13.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'061b15d44bb053677d21153c5c849d303dbdd9c838c4e97555d3c67959856244'); console.log(hash)"
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.13.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.13.patch
 git diff --cached --stat
 git diff --cached
 ```

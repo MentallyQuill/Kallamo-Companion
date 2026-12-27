@@ -1,21 +1,23 @@
 import { memo } from 'react';
-import { ChevronDown, SendHorizontal, Square } from 'lucide-react';
+import { ChevronDown, LoaderCircle, SendHorizontal, Square } from 'lucide-react';
 
 export function isComposerSubmitKey(_event?: { key: string; shiftKey: boolean; nativeEvent?: { isComposing?: boolean } }) {
   return false;
 }
 
-export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, targets = [], targetId, onTarget, offline = false }: {
+export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, sending = false, targets = [], targetId, onTarget, offline = false }: {
   draft: string;
   onChange: (value: string) => void;
   onSend: () => void;
   onCancel: () => void;
   isGenerating: boolean;
+  sending?: boolean;
   targets?: any[];
   targetId?: string | null;
   onTarget?: (id: string) => void;
   offline?: boolean;
 }) {
+  const showStop = isGenerating && !sending;
   return (
     <div className="ws-composer rounded-[1.125rem] border border-border-default py-1.5 pl-3.5 pr-2 focus-within:border-accent/50">
       <textarea aria-label="Message" value={draft} onChange={event => onChange(event.target.value)} rows={2} className="block w-full resize-none bg-transparent py-2 text-text-primary focus:outline-none" placeholder="Write a message…" />
@@ -28,7 +30,9 @@ export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend
         </label>}
         {!targets.length && <span className="text-xs text-text-muted">No reply target configured</span>}
         <span className="flex-1" />
-        <button type="button" disabled={offline || (!isGenerating && (!draft.trim() || !targetId))} aria-label={isGenerating ? 'Stop generating' : 'Send message'} onClick={isGenerating ? onCancel : onSend} className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent disabled:opacity-45">{isGenerating ? <Square size={16} fill="currentColor" /> : <SendHorizontal size={20} />}</button>
+        <button type="button" disabled={offline || sending || (!showStop && (!draft.trim() || !targetId))} aria-label={showStop ? 'Stop generating' : sending ? 'Sending message' : 'Send message'} onClick={showStop ? onCancel : onSend} className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent disabled:opacity-45">
+          {showStop ? <Square size={16} fill="currentColor" /> : sending ? <LoaderCircle size={18} className="motion-safe:animate-spin" /> : <SendHorizontal size={20} />}
+        </button>
       </div>
     </div>
   );

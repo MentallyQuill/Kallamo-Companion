@@ -236,8 +236,10 @@ test.describe('Android browser toolbar', () => {
     await expect(panel.getByText('Turn 61')).toBeVisible();
     await panel.getByRole('button', { name: /Narrative State needs attention/ }).tap();
     await expect(panel.getByText('stalled', { exact: true })).toBeVisible();
-    await panel.getByLabel('Current location').selectOption('l2');
-    await expect(panel.getByLabel('Current location')).toHaveValue('l2');
+    await panel.getByRole('button', { name: 'Current location' }).tap();
+    await panel.getByLabel('Search locations').fill('Briefing');
+    await panel.getByRole('button', { name: 'Set location to Briefing room' }).tap();
+    await expect(panel.getByRole('button', { name: 'Current location' })).toContainText('Briefing room');
     await panel.getByRole('button', { name: 'Actions for Samantha Carter' }).tap();
     await page.getByRole('menuitem', { name: 'Move nearby' }).tap();
     await expect(panel.getByText('Nearby', { exact: true })).toBeVisible();

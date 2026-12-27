@@ -69,16 +69,17 @@ const MessageRow = memo(function MessageRow({
   onSwitchAlternative?: (message: any, index: number) => void;
   onArchive?: (message: any) => void;
 }) {
-  return <article data-message-id={message.id} data-role={message.role} data-excluded={message.excluded ? 'true' : undefined} className={message.role === 'user' ? 'self-end text-right' : 'self-start'}>
+  return <article data-message-id={message.id} data-role={message.role} data-excluded={message.excluded ? 'true' : undefined} data-optimistic={message.optimistic ? 'true' : undefined} className={`${message.role === 'user' ? 'self-end text-right' : 'self-start'} ${message.optimistic ? 'opacity-80' : ''}`}>
     <div className={`message-author mb-1.5 items-center gap-2 px-1 text-xs font-medium text-text-muted ${message.role === 'user' ? 'inline-flex max-w-full' : 'flex w-full'}`}>
       {message.role !== 'user' && <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: message.aiColor || 'var(--app-accent)' }} />}
       <span className="min-w-0 truncate">{message.role === 'user' ? 'You' : message.aiName || 'Kallamo'}</span>
+      {message.optimistic && <span className="text-[0.6875rem] font-normal text-text-subtle">Sending…</span>}
       {message.excluded && <span className="inline-flex items-center gap-1 rounded-full bg-tint/[0.06] px-2 py-0.5 text-[0.6875rem] font-normal text-text-muted"><EyeOff size={12} aria-hidden="true" />Not in the AI’s context</span>}
-      <MessageDiagnostics message={message} workspaceId={workspaceId} client={client} />
+      {!message.optimistic && <MessageDiagnostics message={message} workspaceId={workspaceId} client={client} />}
     </div>
     <MessagePresentation message={message} client={client} onArchive={onArchive} />
 
-    <div className="message-actions flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
+    {!message.optimistic && <div className="message-actions flex flex-wrap items-center gap-1 text-xs font-medium text-text-muted">
       {message.excluded ? (
         <button type="button" onClick={() => onToggleExcluded?.(message)} className="chat-action text-text-primary"><Eye size={14} />Restore to context</button>
       ) : <>
@@ -88,7 +89,7 @@ const MessageRow = memo(function MessageRow({
         {message.role !== 'user' && <AlternativeSwitcher alternatives={message.alternatives} onSwitch={index => onSwitchAlternative?.(message, index)} />}
       </>}
       <MessageMenu expanded={menuOpen} onExpand={open => onExpandMenu(message.id, open)} count={count} message={message} moveTo={moveTo} onToggleExcluded={onToggleExcluded} onMove={onMove} onRevert={onRevert} onDelete={onDelete} />
-    </div>
+    </div>}
   </article>;
 });
 

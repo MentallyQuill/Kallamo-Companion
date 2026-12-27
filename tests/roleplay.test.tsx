@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test, vi } from 'vitest';
 import { SceneStore } from '../src/features/roleplay/scene-store';
 import { activateArea, areaCapability } from '../src/features/workspace/area';
-import { SceneSheet } from '../src/features/roleplay/SceneSheet';
+import { filterAndSortLocations, SceneSheet } from '../src/features/roleplay/SceneSheet';
 
 describe('Companion Roleplay scene', () => {
   test('stops pagination when the panel closes during a request', async () => {
@@ -220,4 +220,17 @@ test('SceneSheet renders Retry for failed narrative passes and Update for pendin
   expect(reprocessingHtml).toContain('Updating Narrative State…');
   expect(reprocessingHtml).not.toContain('Old error');
   expect(reprocessingHtml).not.toContain('>Retry</button>');
+});
+
+test('filterAndSortLocations prioritizes current, then spots/places over regions, and matches aliases', () => {
+  const locations = [
+    { id: 'r1', canonicalName: 'Scotland', size: 'region', aliases: ['Highlands'] },
+    { id: 'p1', canonicalName: 'Hogwarts Castle', size: 'place', aliases: ['School'] },
+    { id: 's1', canonicalName: 'Library Reading Tables', size: 'spot', aliases: ['Study tables'] },
+    { id: 'a1', canonicalName: 'Hogsmeade', size: 'area', aliases: ['Village'] },
+  ];
+  expect(filterAndSortLocations(locations, '', 'p1').map(l => l.id)).toEqual(['p1', 's1', 'a1', 'r1']);
+  expect(filterAndSortLocations(locations, 'study', 'p1').map(l => l.id)).toEqual(['s1']);
+  expect(filterAndSortLocations(locations, 'highlands', 'p1').map(l => l.id)).toEqual(['r1']);
+  expect(filterAndSortLocations(locations, 'spot', 'p1').map(l => l.id)).toEqual(['s1']);
 });

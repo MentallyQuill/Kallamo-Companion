@@ -101,7 +101,7 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     setExperienceMode: (workspaceId: string, mode: 'standard' | 'roleplay') => post(`/workspaces/${workspaceId}/experience-mode`, { mode }),
     getTargets: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/targets`, { signal }),
     listMessages: (workspaceId: string, query: Query = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/messages${queryString(query)}`, { signal }),
-    sendMessage: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/messages`, body),
+    sendMessage: (workspaceId: string, body: unknown) => request(`/workspaces/${workspaceId}/messages`, { method: 'POST', body, timeoutMs: 15000 }),
     deleteMessage: (workspaceId: string, messageId: string, body: unknown = {}) => post(`/workspaces/${workspaceId}/messages/${encodeURIComponent(messageId)}/delete`, body),
     revertMessage: (workspaceId: string, messageId: string, body: unknown = {}) => post(`/workspaces/${workspaceId}/messages/${encodeURIComponent(messageId)}/revert`, body),
     revertToMessage: (workspaceId: string, messageId: string, body: unknown = {}) => post(`/workspaces/${workspaceId}/messages/${encodeURIComponent(messageId)}/revert`, body),
