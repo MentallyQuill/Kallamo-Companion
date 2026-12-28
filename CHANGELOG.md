@@ -1,3 +1,20 @@
+# Kallamo Companion 2.0.3-beta.18
+
+## Editing, player controls and desktop navigation
+
+- Turn on **Browser spell check** in the composer or Companion settings. The icon brightens when enabled. Each browser remembers its choice for chat, message edits and Writing Desk. Spell check starts off.
+- See dialogue colors while editing desktop messages. Appearance controls which markers are highlighted. Mixed straight and curly double quotes work in both edited and saved messages.
+- Open **…** on the desktop player card to **Change player** by name or alias. **Remove player control** keeps the character in the scene. Their cast menu offers **Remove from scene** separately.
+- Reopening a workspace from Workspaces now takes you to Roleplay or Chat. Returning from Library preserves the tab you came from. Roleplay settings wait for scene data before scrolling to the requested section.
+
+## Installation
+
+Back up your library. Apply `Kallamo-Companion-Bridge-2.0.3-beta.18.patch` to a clean checkout of official Kallamo `v2.0.3`. This cumulative patch includes the previous betas. Never stack patches. Follow the [installation guide](https://github.com/MentallyQuill/Kallamo-Companion/blob/companion-v2.0.3-beta.18/docs/source-installation.md) for verification, building and rollback.
+
+Patch SHA-256 `4c9c4c64e64e24a8aea75c9d3131f92fcabf8f8b463e38c08a50a74631495e2a`
+
+---
+
 # Kallamo Companion 2.0.3-beta.17
 
 ## Reliable Stop, Edit & Regenerate

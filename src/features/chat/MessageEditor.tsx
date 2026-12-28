@@ -1,6 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { useVisibleViewport } from '../../lib/use-visible-viewport';
+import { useSpellcheckPreference } from '../../lib/spellcheck-preference';
 
 // Mirror MessageMarkdown's dialogue markers while preserving exact raw text
 // metrics so the backdrop stays aligned with the transparent textarea.
@@ -60,6 +61,7 @@ export function MessageEditor({ message, onClose, onSave }: {
   const [text, setText] = useState(message.content ?? '');
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const spellCheck = useSpellcheckPreference();
   const highlighted = useMemo(() => highlightDialogue(text), [text]);
 
   const syncBackdrop = () => {
@@ -113,7 +115,7 @@ export function MessageEditor({ message, onClose, onSave }: {
         {highlighted}
       </div>
       <textarea ref={textarea} aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`}
-        value={text} readOnly={saving} onChange={event => setText(event.target.value)}
+        value={text} readOnly={saving} spellCheck={spellCheck} onChange={event => setText(event.target.value)}
         onKeyDown={event => {
           if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && text.trim() && text !== message.content) {
             event.preventDefault();

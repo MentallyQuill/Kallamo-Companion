@@ -9,6 +9,7 @@ import { downloadBase64File } from '../../lib/file-transfer';
 import { Dialog } from '../../components/Dialog';
 import { MessageMarkdown } from '../chat/MessageMarkdown';
 import { useOverlayBack } from '../../lib/use-overlay-back';
+import { useSpellcheckPreference } from '../../lib/spellcheck-preference';
 import {
   countDocumentWords, hasRichDesktopNodes, isLightHex, markdownToProseMirror,
   proseMirrorToMarkdown, type PMNode,
@@ -86,6 +87,7 @@ export function WritingScreen({
   refreshKey?: number;
 }) {
   const [overview, setOverview] = useState<any>(null);
+  const spellCheck = useSpellcheckPreference();
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
   const [doc, setDoc] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -685,6 +687,7 @@ export function WritingScreen({
                   <textarea
                     ref={textareaRef}
                     value={markdownDraft}
+                    spellCheck={spellCheck}
                     onChange={e => setMarkdownDraft(e.target.value)}
                     onKeyDown={e => {
                       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'Enter')) {
@@ -804,7 +807,7 @@ export function WritingScreen({
                       className={`min-h-8 rounded text-xs font-semibold ${invokeChannel === opt.id ? 'bg-accent text-on-accent' : 'text-text-muted hover:text-text-primary'}`}>{opt.label}</button>
                   ))}
                 </div>
-                <textarea rows={4} value={invokePrompt} onChange={e => setInvokePrompt(e.target.value)}
+                <textarea rows={4} value={invokePrompt} spellCheck={spellCheck} onChange={e => setInvokePrompt(e.target.value)}
                   placeholder="Optional direction (e.g. deepen tension, focus on sensory detail, critique pacing…)"
                   aria-label="AI writing instruction" className="field-input px-3 py-2 text-xs" />
                 <button type="button" disabled={busy} onClick={() => void invokeAi()}

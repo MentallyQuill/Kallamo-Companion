@@ -36,6 +36,13 @@ Open the same Companion address on a computer, tablet or phone. Pair each browse
 
 The desktop layout brings Kallamo’s workspace library, editors and Roleplay sidebar to your browser. Scroll through a long scene while the message box stays in place, stop a reply mid-generation and immediately edit or regenerate your last turn, or collapse the sidebar and open Inventory from the rail.
 
+### Editing and Roleplay
+
+- **Spell check** starts off. Select the spelling icon in the message box or turn on **Browser spell check** in Companion settings. The icon brightens when enabled. The choice applies to chat, message edits and Writing Desk in this browser.
+- **Dialogue highlighting** follows your Appearance settings while you edit on desktop. Straight and curly double quotes can open and close the same line of dialogue.
+- **Player controls** are under **…** on the player card. Choose **Change player** to search by name or alias. **Remove player control** keeps the character in the scene. Use their cast menu to remove them from the scene separately.
+- **Returning to a workspace** from Workspaces opens Roleplay when enabled, or Chat otherwise. If you open Library from a workspace, its Back button returns you to the tab you were using.
+
 ### Settings in the desktop layout
 
 - **Connections → Manage models** lets you fetch models from supported providers, type a model ID or remove a model from the saved list. Save to make the list available to profiles and AI roles. Set up providers and manage keys in the installed app.

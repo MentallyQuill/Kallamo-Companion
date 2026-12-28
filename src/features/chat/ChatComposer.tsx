@@ -1,6 +1,7 @@
 import { memo, useRef, useState } from 'react';
-import { Check, ChevronDown, LoaderCircle, Search, SendHorizontal, Square, Workflow, X } from 'lucide-react';
+import { Check, ChevronDown, LoaderCircle, Search, SendHorizontal, SpellCheck, Square, Workflow, X } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
+import { useSpellcheckPreference, writeSpellcheckPreference } from '../../lib/spellcheck-preference';
 
 // Touch keyboards keep Enter as a newline. With a mouse and physical keyboard,
 // Enter (or Ctrl/Cmd+Enter) sends and Shift+Enter inserts a newline.
@@ -37,6 +38,7 @@ export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend
   const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState('');
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const spellCheck = useSpellcheckPreference();
   const showStop = isGenerating && !sending;
   const activeTarget = targets.find(t => t.id === targetId);
   const matches = filterReplyTargets(targets, query);
@@ -44,7 +46,7 @@ export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend
 
   return (
     <div className="ws-composer rounded-[1.125rem] border border-border-default py-1.5 pl-3.5 pr-2 focus-within:border-accent/50">
-      <textarea aria-label="Message" value={draft} onChange={event => onChange(event.target.value)} rows={2} onKeyDown={event => {
+      <textarea aria-label="Message" value={draft} spellCheck={spellCheck} onChange={event => onChange(event.target.value)} rows={2} onKeyDown={event => {
         if (!isComposerSubmitKey(event, hasDesktopInput())) return;
         event.preventDefault();
         if (!offline && !sending && !showStop && draft.trim() && targetId) onSend();
@@ -92,6 +94,15 @@ export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend
         </>}
         {!targets.length && <span className="text-xs text-text-muted">No reply target configured</span>}
         <span className="flex-1" />
+        <button
+          type="button"
+          aria-label={spellCheck ? 'Browser spell check: On' : 'Browser spell check: Off'}
+          aria-pressed={spellCheck}
+          onClick={() => writeSpellcheckPreference(!spellCheck)}
+          className={`grid size-10 shrink-0 place-items-center rounded-full transition-colors [&>svg]:transition-opacity hover:bg-tint/5 ${spellCheck ? 'text-text-primary' : 'text-text-muted [&>svg]:opacity-45 hover:[&>svg]:opacity-85 hover:text-text-primary'}`}
+        >
+          <SpellCheck size={17} aria-hidden="true" />
+        </button>
         <button type="button" disabled={offline || sending || (!showStop && (!draft.trim() || !targetId))} aria-label={showStop ? 'Stop generating' : sending ? 'Sending message' : 'Send message'} onClick={showStop ? onCancel : onSend} className="grid size-11 shrink-0 place-items-center rounded-full bg-accent text-on-accent disabled:opacity-45">
           {showStop ? <Square size={16} fill="currentColor" /> : sending ? <LoaderCircle size={18} className="motion-safe:animate-spin" /> : <SendHorizontal size={20} />}
         </button>

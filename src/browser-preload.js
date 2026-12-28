@@ -113,7 +113,7 @@ async function transfer(body) {
 export const contextBridge = {
   exposeInMainWorld(name, api) { window[name] = {
     ...api,
-    isCompanion: true, chooseLayout,
+    isCompanion: true, companionDeviceId: connection?.deviceId, chooseLayout,
     listConnectionModels: id => ipcRenderer.invoke('list-connection-models', { id }),
     saveConnectionModels: (id, models, previous) => ipcRenderer.invoke('save-connection-models', { id, models, previous }),
     saveSettings: patch => ipcRenderer.invoke('patch-desktop-settings', patch),

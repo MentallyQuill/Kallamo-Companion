@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, ChevronRight, Download, SlidersHorizontal, KeyRound, LayoutTemplate, Monitor, MonitorSmartphone, Palette, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
 import type { createCompanionClient } from '../../lib/api-client';
 import { useDiagnosticsPreference, writeDiagnosticsPreference } from '../../lib/diagnostics-preference';
+import { useSpellcheckPreference, writeSpellcheckPreference } from '../../lib/spellcheck-preference';
 import { installGuide, isDesktopBrowser, useInstallPrompt } from '../../lib/install-prompt';
 import { validHexColor } from '../../lib/theme';
 import { useViewMode, type ViewModePreference } from '../../lib/view-mode';
@@ -199,6 +200,7 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
   onRevoke: () => void;
 }) {
   const diagnosticsEnabled = useDiagnosticsPreference();
+  const spellCheckEnabled = useSpellcheckPreference();
   const narrativeStateDebug = Boolean(diagnostics?.narrativeStateDebug);
   const [diagBusy, setDiagBusy] = useState(false);
   const [diagError, setDiagError] = useState('');
@@ -378,6 +380,21 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
                 ? 'border-accent bg-accent'
                 : 'border-border-strong bg-surface-input')}>
               <span className={'block size-5 rounded-full shadow transition-transform ' + (diagnosticsEnabled
+                ? 'translate-x-5 bg-on-accent'
+                : 'translate-x-0 bg-text-secondary')} />
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">Browser spell check</div>
+              <p className="mt-1 text-xs text-text-muted">Use your browser’s spell checker in chat, edits, and chapters on this browser.</p>
+            </div>
+            <button type="button" role="switch" aria-label="Browser spell check" aria-checked={spellCheckEnabled}
+              onClick={() => writeSpellcheckPreference(!spellCheckEnabled)}
+              className={'relative h-7 w-12 shrink-0 rounded-full border p-0.5 transition-colors ' + (spellCheckEnabled
+                ? 'border-accent bg-accent'
+                : 'border-border-strong bg-surface-input')}>
+              <span className={'block size-5 rounded-full shadow transition-transform ' + (spellCheckEnabled
                 ? 'translate-x-5 bg-on-accent'
                 : 'translate-x-0 bg-text-secondary')} />
             </button>
