@@ -30,7 +30,9 @@ describe('Companion PWA foundation', () => {
     const html = readFileSync('index.html', 'utf8');
     expect(html).toContain('name="mobile-web-app-capable" content="yes"');
     expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"');
+    expect(html).toContain('rel="icon" href="/favicon.ico"');
     expect(html).toContain('rel="apple-touch-icon"');
+    expect(readFileSync('public/favicon.ico').length).toBeGreaterThan(0);
     const worker = readFileSync('public/sw.js', 'utf8');
     expect(worker).toContain('app shell');
     expect(worker).toContain('skipWaiting()');

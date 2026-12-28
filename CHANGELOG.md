@@ -1,3 +1,20 @@
+# Kallamo Companion 2.0.3-beta.17
+
+## Reliable Stop, Edit & Regenerate
+
+- **Stop mid-call without lockups.** Stopping a reply now aborts in-flight deferred Narrative State passes and retrieval briefs instead of leaving the host busy, and immediately clears the active run lock so an edit or regeneration right after Stop is no longer rejected as already in progress.
+- **Reliable desktop cancellation.** Companion Desktop tracks active runs across SSE events and resyncs, falls back to a registered `cancel-generation` desktop action if Stop is clicked before the run ID arrives, and orders any pending cancel before the next send. Late events from a stopped run can no longer flip the UI back into a generating state.
+- **Regenerate unanswered turns.** When a stopped or failed turn leaves your last message without a reply, a **Regenerate** button appears directly on that message and editing it allows regenerating without changing the text. Failed edits and regenerations now surface the host error message instead of silently failing or showing an error on manual Stop.
+- **Kallamo favicon.** Added `favicon.ico` and favicon links to both the Companion shell and the desktop renderer so browser tabs and bookmarks display the Kallamo icon.
+
+## Installation
+
+Back up your library. Apply `Kallamo-Companion-Bridge-2.0.3-beta.17.patch` to a clean checkout of official Kallamo `v2.0.3`. Never stack patches. The [installation guide](https://github.com/MentallyQuill/Kallamo-Companion/blob/companion-v2.0.3-beta.17/docs/source-installation.md) covers verification, building and rollback.
+
+Patch SHA-256 `c5eb7de23404f058ee99a98a0c7e1f73b355abb610ef85636ba34ec219341403`
+
+---
+
 # Kallamo Companion 2.0.3-beta.16
 
 ## Desktop Companion

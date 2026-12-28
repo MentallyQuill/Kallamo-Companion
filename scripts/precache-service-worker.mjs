@@ -23,6 +23,7 @@ export function precacheServiceWorker(distDir = 'dist') {
   }
   const html = readFileSync(htmlPath, 'utf8');
   const shell = new Set(['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-192.png', '/icons/icon-maskable-512.png']);
+  if (existsSync(join(distDir, 'favicon.ico'))) shell.add('/favicon.ico');
   for (const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) shell.add(match[1]);
   for (const asset of assetFiles(join(distDir, 'assets'))) {
     if (/\.(js|css)$/.test(asset)) {

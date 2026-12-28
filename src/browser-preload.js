@@ -41,6 +41,7 @@ if (!connection) location.replace('/');
 const client = createCompanionClient({ baseUrl: location.origin, token: connection?.token || '' });
 const listeners = new Map();
 let activeRun;
+let pendingCancel = null;
 const bar = document.createElement('aside');
 bar.style.cssText = 'position:fixed;bottom:6px;right:6px;z-index:2147483647;background:#10252b;color:white;padding:5px 10px;border:1px solid #678;border-radius:8px;font:13px sans-serif;max-width:98vw';
 const status = document.createElement('span');
@@ -69,9 +70,14 @@ const events = connection && createEventClient({
   onEvent(event) {
     if (event.type === 'desktop.progress') return emit(event.data.name, event.data.payload);
     if (event.type === 'writing.changed' && event.data.invocationId) emit('wd-invocation-complete', event.data);
+    if (event.type === 'generation.started' || event.type === 'generation.token' || event.type === 'generation.progress') {
+      if (event.runId) activeRun = event.runId;
+    } else if (event.type === 'generation.completed' || event.type === 'generation.failed' || event.type === 'generation.cancelled') {
+      if (!event.runId || activeRun === event.runId) activeRun = null;
+    }
     for (const { channel, payload } of rendererNotifications(event)) {
       if (channel === 'companion:generation:changed') {
-        if (payload.state === 'generating') activeRun = payload.runId;
+        if (payload.state === 'generating' && payload.runId) activeRun = payload.runId;
         else if (activeRun === payload.runId) activeRun = null;
       }
       emit(channel, payload);
@@ -79,7 +85,16 @@ const events = connection && createEventClient({
   },
   onStatus(value) { status.textContent = value === 'connected' ? '' : value; },
   onUnauthorized() { location.replace('/settings'); },
-  async onResync() { emit('companion:session:changed', await client.getSession()); },
+  async onResync() {
+    const session = await client.getSession();
+    emit('companion:session:changed', session);
+    if (session?.workspaceId) {
+      try {
+        const wsStatus = await client.getWorkspaceStatus(session.workspaceId, session.thread ? { thread: session.thread } : {});
+        activeRun = wsStatus?.generation === 'generating' && wsStatus?.runId ? wsStatus.runId : null;
+      } catch { /* best-effort active run recovery */ }
+    }
+  },
 });
 events?.connect();
 window.addEventListener('pagehide', () => events?.close());
@@ -153,8 +168,20 @@ export const ipcRenderer = {
         if (!response.ok) status.textContent = 'Could not submit the decision';
       }).catch(() => { status.textContent = 'Could not submit the decision'; });
     }
-    if (channel === 'cancel-generation' && activeRun) {
-      client.cancelRun(activeRun).catch(() => { status.textContent = 'Could not stop generation'; });
+    if (channel === 'cancel-generation') {
+      const runId = activeRun;
+      activeRun = null;
+      const cancelViaRpc = () => fetch('/api/v1/desktop/rpc', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + connection.token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel: 'cancel-generation', args: [] }),
+      }).then(response => {
+        if (!response.ok) throw new Error('Cancel failed');
+      });
+      const request = (runId ? client.cancelRun(runId).catch(() => cancelViaRpc()) : cancelViaRpc())
+        .catch(() => { status.textContent = 'Could not stop generation'; })
+        .finally(() => { if (pendingCancel === request) pendingCancel = null; });
+      pendingCancel = request;
     }
   },
   async invoke(channel, ...args) {
@@ -250,6 +277,9 @@ export const ipcRenderer = {
         throw new Error(channel + ' requires the installed app');
       }
       return /^(list-|get-.*s$)/.test(channel) ? [] : null;
+    }
+    if (channel === 'send-message' && pendingCancel) {
+      await Promise.race([pendingCancel, new Promise(resolve => setTimeout(resolve, 2000))]);
     }
     const response = await fetch('/api/v1/desktop/rpc', {
       method: 'POST',

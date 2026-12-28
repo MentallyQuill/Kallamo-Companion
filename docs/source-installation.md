@@ -13,6 +13,7 @@
 
 | Official Kallamo | Companion | Source patch | Status |
 | --- | --- | --- | --- |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.17.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.17.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.17) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.16.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.16.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.16) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.15.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.15.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.15) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.14.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.14.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.14) |
@@ -44,7 +45,7 @@ Stop if verification fails. The verifier checks the [checksum](../patches/SHA256
 
 ```sh
 cd kallamo-source
-git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.16.patch
+git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.17.patch
 git diff --cached --stat
 git diff --cached
 ```
@@ -74,14 +75,14 @@ The last command must print `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. Do not a
 
 Choose one of the following paths. Start each from a clean official checkout and never apply one version over another.
 
-### Use the included beta.16 patch
+### Use the included beta.17 patch
 
-Download the patch from the [beta.16 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.16) or copy [the beta.16 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.16.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.16 Kallamo-Companion-Bridge-2.0.3-beta.16.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
+Download the patch from the [beta.17 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.17) or copy [the beta.17 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.17.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.17 Kallamo-Companion-Bridge-2.0.3-beta.17.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
 
 ```sh
-node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.16.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'674d65395a420883bb290d3e8c60532125a87cff2baa4c89ad4b15ed515ffe71'); console.log(hash)"
-git apply --check Kallamo-Companion-Bridge-2.0.3-beta.16.patch
-git apply --index Kallamo-Companion-Bridge-2.0.3-beta.16.patch
+node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.17.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'c5eb7de23404f058ee99a98a0c7e1f73b355abb610ef85636ba34ec219341403'); console.log(hash)"
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.17.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.17.patch
 git diff --cached --stat
 git diff --cached
 ```

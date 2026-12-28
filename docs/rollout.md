@@ -9,6 +9,8 @@
    - In the desktop layout, turn off **Settings → Appearance → Christmas look** and reload. Check that snow and lights stay off. Re-enable it and confirm the individual choices return.
    - Check Roleplay with a long thread, a multiline message and a location without artwork. Open Inventory from the collapsed rail.
    - Use a test connection to fetch, add and remove models. Verify the connection URL and credentials stay on the host.
+   - Start a reply (including after a regenerated turn with deferred Narrative State), click **Stop** mid-model-call, and immediately edit or click **Regenerate** on the trailing user message. Confirm generation stops cleanly and the new reply starts without a `generation_in_progress` lockup.
+   - Confirm browser tabs show the Kallamo favicon on both `/` and `/desktop/index.html`.
 5. Roll back by disabling `companion.bridge.enabled` in Kallamo. The listener closes without cancelling generation or changing workspace data. Re-enable to create a new event epoch and resynchronize browsers.
 
 6. Regenerate the source patch against the exact official Kallamo tag using the reviewed integration changes and the complete `companion/` snapshot from this repository. Keep the separate Windows preview changes out of the patch. Update `patches/SHA256SUMS.txt` and the compatibility table in `patches/README.md`. Update the changelog, source guide, development guide and source-patch workflow. Keep the main README version-agnostic and link to the Releases page. Run `node scripts/verify-patch.mjs <clean-kallamo-directory>`.
@@ -16,7 +18,7 @@
 8. Enable immutable releases for the Companion repository, push the release tag, and create a prerelease with the patch and checksum as assets. GitHub generates the native signed release attestation when the immutable release is published. The `Source patch` workflow also validates the patch and attests both assets. Verify the downloaded patch with:
 
    ```sh
-   gh release verify-asset companion-v2.0.3-beta.16 Kallamo-Companion-Bridge-2.0.3-beta.16.patch --repo MentallyQuill/Kallamo-Companion
+   gh release verify-asset companion-v2.0.3-beta.17 Kallamo-Companion-Bridge-2.0.3-beta.17.patch --repo MentallyQuill/Kallamo-Companion
    ```
 
 Contract changes are additive within `/api/v1`. Deprecated routes remain for one companion release cycle. Check paired browsers after updating and reload older tabs before testing the new desktop layout.

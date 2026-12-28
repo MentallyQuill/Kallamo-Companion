@@ -34,7 +34,7 @@ The **bridge** connects your browser to the desktop app over home Wi-Fi or Tails
 
 Open the same Companion address on a computer, tablet or phone. Pair each browser once. **Auto** uses the desktop layout on wide screens with a mouse or trackpad. Choose **Desktop** or **Mobile** in Companion settings to override it for that browser.
 
-The desktop layout brings Kallamo’s workspace library, editors and Roleplay sidebar to your browser. Scroll through a long scene while the message box stays in place, or collapse the sidebar and open Inventory from the rail.
+The desktop layout brings Kallamo’s workspace library, editors and Roleplay sidebar to your browser. Scroll through a long scene while the message box stays in place, stop a reply mid-generation and immediately edit or regenerate your last turn, or collapse the sidebar and open Inventory from the rail.
 
 ### Settings in the desktop layout
 
