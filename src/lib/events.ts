@@ -48,7 +48,7 @@ function eventStorage() {
   try { return globalThis.localStorage; } catch { return null; }
 }
 
-export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, onResync, onUnauthorized, scope = 'default' }: {
+export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, onResync, onUnauthorized, desktop = false, scope = 'default' }: {
   baseUrl: string;
   token: string;
   onEvent: (event: CompanionEvent) => void;
@@ -57,6 +57,7 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
   onOpen?: () => boolean;
   onResync?: (event: CompanionEvent) => void;
   onUnauthorized?: () => void;
+  desktop?: boolean;
   scope?: string;
 }) {
   let stopped = false;
@@ -155,7 +156,7 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
       deadline = Date.now() + 15000;
       checkStream();
       try {
-        const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/v1/events`, {
+        const response = await fetch(`${baseUrl.replace(/\/$/, '')}/api/v1/events${desktop ? '?desktop=1' : ''}`, {
           headers: {
             Authorization: `Bearer ${token}`,
             ...(lastEventId ? { 'Last-Event-ID': lastEventId } : {}),
@@ -189,6 +190,7 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
           buffer = final ? '' : parts.pop() || '';
           for (const event of parseEventBlocks(parts)) {
             if (stopped) return;
+            if (event.type === 'desktop.progress') { onEvent(event); continue; }
             remember(event);
             if (event.type === 'resync') {
               if (!initialSnapshot || event.data?.reason !== 'snapshot_required') void notifyResync(event);

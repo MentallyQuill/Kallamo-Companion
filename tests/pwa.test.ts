@@ -50,6 +50,16 @@ describe('Companion PWA foundation', () => {
       .toContain('Firefox');
     expect(installGuide({ isStandalone: false, isSecureContext: true, browser: 'brave', canPrompt: true, installed: false }).title)
       .toContain('Install');
+
+    // Desktop browsers get taskbar/dock and address-bar guidance instead of tap/home-screen copy.
+    expect(installGuide({ isStandalone: false, isSecureContext: true, browser: 'chromium', canPrompt: true, installed: false, desktop: true }).detail)
+      .toMatch(/taskbar or dock/i);
+    expect(installGuide({ isStandalone: false, isSecureContext: true, browser: 'chromium', canPrompt: false, installed: false, desktop: true }).detail)
+      .toMatch(/address bar/i);
+    expect(installGuide({ isStandalone: false, isSecureContext: true, browser: 'firefox', canPrompt: false, installed: false, desktop: true }).detail)
+      .toMatch(/does not install web apps on desktop/i);
+    expect(installGuide({ isStandalone: false, isSecureContext: true, browser: 'safari', canPrompt: false, installed: false, desktop: true }).detail)
+      .toMatch(/Add to Dock/i);
   });
 
   test('renders signed media with designed fallbacks and caches signed URLs across mounts', async () => {

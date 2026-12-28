@@ -1,10 +1,12 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import {
-  ArrowLeft, Backpack, BookOpen, Calendar, Check, ChevronRight, Compass, Edit3, Eye,
-  Globe, HeartHandshake, Info, MapPin, Plus, Search, ShieldAlert, Sparkles, Trash2, Users, X,
+  ArrowLeft, Backpack, BookOpen, Calendar, Check, ChevronRight, Compass, Download, Edit3, Eye,
+  GitMerge, Globe, HeartHandshake, Info, Link2, MapPin, Plus, Search, ShieldAlert, Sparkles, Trash2, Upload, Users, X,
 } from 'lucide-react';
 import { Dialog } from '../../components/Dialog';
 import { MediaImage } from '../../components/MediaImage';
+import { downloadBase64File, fileToBase64 } from '../../lib/file-transfer';
+import { useMediaQuery } from '../../lib/use-media-query';
 import { useOverlayBack } from '../../lib/use-overlay-back';
 
 const ENTITY_TYPES = ['Characters', 'Locations', 'Factions', 'Items', 'Races', 'Creatures', 'Events', 'System'] as const;
@@ -81,6 +83,7 @@ export function WorldbuildScreen({
   refreshKey?: number;
 }) {
   const [world, setWorld] = useState<any>(null);
+  const splitDetail = useMediaQuery('(min-width: 1024px)');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,6 +115,12 @@ export function WorldbuildScreen({
 
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState('');
+  const [linkTargetId, setLinkTargetId] = useState('');
+  const [linkRelType, setLinkRelType] = useState('knows');
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [mergeTargetId, setMergeTargetId] = useState('');
+  const [calendarEditOpen, setCalendarEditOpen] = useState(false);
+  const [calendarNameDraft, setCalendarNameDraft] = useState('');
   const [editAliases, setEditAliases] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editLore, setEditLore] = useState('');
@@ -336,12 +345,75 @@ export function WorldbuildScreen({
     }
   }
 
+  async function submitAddLink() {
+    if (!entity || !linkTargetId || !client.addWorldbuildLink || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await client.addWorldbuildLink(workspaceId, entity.id, { toId: linkTargetId, relType: linkRelType });
+      if (next) setEntity(next);
+      setLinkTargetId('');
+    } catch (err: any) {
+      setError(err?.message || 'Could not add connection.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitRemoveLink(linkId: string) {
+    if (!entity || !client.removeWorldbuildLink || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await client.removeWorldbuildLink(workspaceId, entity.id, linkId);
+      if (next) setEntity(next);
+    } catch (err: any) {
+      setError(err?.message || 'Could not remove connection.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitMerge() {
+    if (!entity || !mergeTargetId || !client.mergeWorldbuildEntities || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const merged = await client.mergeWorldbuildEntities(workspaceId, { sourceId: entity.id, targetId: mergeTargetId });
+      setMergeOpen(false);
+      setMergeTargetId('');
+      setSelectedId(merged?.id || mergeTargetId);
+      if (merged) setEntity(merged);
+      await loadWorld();
+    } catch (err: any) {
+      setError(err?.message || 'Could not merge entities.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitCalendarSave() {
+    if (!client.saveWorldbuildCalendar || !calendarNameDraft.trim() || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await client.saveWorldbuildCalendar(workspaceId, {
+        calendar: { ...(calendarData?.calendar || {}), name: calendarNameDraft.trim() },
+      });
+      if (next) setCalendarData(next);
+      setCalendarEditOpen(false);
+    } catch (err: any) {
+      setError(err?.message || 'Could not save calendar.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (loading && !world) {
     return <p role="status" className="p-4 text-sm text-text-muted">Loading Worldbuild…</p>;
   }
 
-  // Entity Detail Drill-Down
-  if (selectedId) {
+  const renderEntitySheet = () => {
     const color = TYPE_COLOR[entity?.type || 'System'] || 'var(--app-accent)';
     const spoilers = new Set<string>(entity?.spoilers || []);
     const pendingData = entity?.pendingUpdates?.data || {};
@@ -378,18 +450,28 @@ export function WorldbuildScreen({
     return (
       <section aria-label="Entity sheet" className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-2.5 py-2">
-          <button type="button" aria-label="Back to Worldbuild" onClick={() => { setSelectedId(null); setEntity(null); }} className="grid size-11 shrink-0 place-items-center text-text-secondary">
-            <ArrowLeft size={20} />
-          </button>
-          <div className="min-w-0 flex-1">
+          {!splitDetail && (
+            <button type="button" aria-label="Back to Worldbuild" onClick={() => { setSelectedId(null); setEntity(null); }} className="grid size-11 shrink-0 place-items-center rounded-control text-text-secondary hover:bg-tint/5">
+              <ArrowLeft size={20} />
+            </button>
+          )}
+          <div className={`min-w-0 flex-1 ${splitDetail ? 'pl-1.5' : ''}`}>
             <p className="text-[0.6875rem] font-semibold uppercase tracking-wider" style={{ color }}>{entity?.type || 'Entity'}</p>
             <h2 className="truncate text-sm font-semibold text-text-primary">{entity?.canonicalName || 'Loading…'}</h2>
           </div>
           {entity && (
             <>
-              <button type="button" aria-label="Edit entity" onClick={openEditDialog} className="grid size-11 shrink-0 place-items-center text-accent"><Edit3 size={18} /></button>
-              <button type="button" aria-label="Delete entity" onClick={() => setConfirmDelete(true)} className="grid size-11 shrink-0 place-items-center text-text-muted"><Trash2 size={18} /></button>
+              <button type="button" aria-label="Edit entity" onClick={openEditDialog} className="grid size-11 shrink-0 place-items-center rounded-control text-accent hover:bg-tint/5"><Edit3 size={18} /></button>
+              {client.mergeWorldbuildEntities && (
+                <button type="button" aria-label="Merge entity" title="Merge into another entity" onClick={() => { setMergeTargetId(''); setMergeOpen(true); }} className="grid size-11 shrink-0 place-items-center rounded-control text-text-muted hover:bg-tint/5 hover:text-text-primary"><GitMerge size={17} /></button>
+              )}
+              <button type="button" aria-label="Delete entity" onClick={() => setConfirmDelete(true)} className="grid size-11 shrink-0 place-items-center rounded-control text-text-muted hover:bg-tint/5"><Trash2 size={18} /></button>
             </>
+          )}
+          {splitDetail && (
+            <button type="button" aria-label="Close entity" onClick={() => { setSelectedId(null); setEntity(null); }} className="grid size-11 shrink-0 place-items-center rounded-control text-text-secondary hover:bg-tint/5">
+              <X size={20} />
+            </button>
           )}
         </div>
 
@@ -510,24 +592,48 @@ export function WorldbuildScreen({
 
               {detailTab === 'connections' && (
                 <div className="space-y-2.5">
+                  {client.addWorldbuildLink && entity && (
+                    <div className="space-y-2 rounded-card border border-border-subtle bg-surface-panel p-3">
+                      <p className="eyebrow flex items-center gap-1.5"><Link2 size={12} />Add connection</p>
+                      <div className="flex flex-wrap gap-2">
+                        <select aria-label="Target entity" value={linkTargetId} onChange={e => setLinkTargetId(e.target.value)} className="field-input h-9 min-w-32 flex-1 px-2 text-xs">
+                          <option value="">Choose entity…</option>
+                          {(world?.entities || []).filter((e: any) => e.id !== entity.id).map((e: any) => (
+                            <option key={e.id} value={e.id}>{e.canonicalName} ({e.type})</option>
+                          ))}
+                        </select>
+                        <select aria-label="Relationship type" value={linkRelType} onChange={e => setLinkRelType(e.target.value)} className="field-input h-9 px-2 text-xs">
+                          {['knows', 'friend_of', 'rival_of', 'member_of', 'located_in', 'owns', 'related_to'].map(r => (
+                            <option key={r} value={r}>{r.replaceAll('_', ' ')}</option>
+                          ))}
+                        </select>
+                        <button type="button" disabled={busy || !linkTargetId} onClick={() => void submitAddLink()} className="h-9 rounded-control bg-accent px-3 text-xs font-semibold text-on-accent disabled:opacity-40">Link</button>
+                      </div>
+                    </div>
+                  )}
                   {relationLinks.map((link: any) => {
                     const score = typeof link.label === 'object' && Number.isFinite(Number(link.label?.score)) ? Number(link.label.score) : null;
                     return (
-                      <button key={link.id} type="button" onClick={() => setSelectedId(link.otherId)} className="block w-full rounded-card border border-border-subtle bg-surface-panel p-3.5 text-left hover:bg-surface-hover">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-semibold text-text-primary">{link.otherName}</span>
-                          <span className="text-xs capitalize text-text-muted">{link.relType.replaceAll('_', ' ')}</span>
-                        </div>
-                        {typeof link.label === 'object' && link.label?.role && <p className="mt-0.5 text-xs text-accent">{link.label.role}</p>}
-                        {score !== null && (
-                          <div className="mt-2 flex items-center gap-2 text-xs">
-                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-input">
-                              <div className={`h-full rounded-full ${score >= 0 ? 'bg-status-success' : 'bg-status-danger'}`} style={{ width: `${Math.min(100, Math.abs(score))}%` }} />
-                            </div>
-                            <span className="tabular-nums text-text-muted">{score > 0 ? `+${score}` : score}</span>
+                      <div key={link.id} className="flex items-start gap-2 rounded-card border border-border-subtle bg-surface-panel p-3.5 transition-colors hover:bg-surface-hover">
+                        <button type="button" onClick={() => setSelectedId(link.otherId)} className="min-w-0 flex-1 text-left">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-sm font-semibold text-text-primary">{link.otherName}</span>
+                            <span className="text-xs capitalize text-text-muted">{link.relType.replaceAll('_', ' ')}</span>
                           </div>
+                          {typeof link.label === 'object' && link.label?.role && <p className="mt-0.5 text-xs text-accent">{link.label.role}</p>}
+                          {score !== null && (
+                            <div className="mt-2 flex items-center gap-2 text-xs">
+                              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-input">
+                                <div className={`h-full rounded-full ${score >= 0 ? 'bg-status-success' : 'bg-status-danger'}`} style={{ width: `${Math.min(100, Math.abs(score))}%` }} />
+                              </div>
+                              <span className="tabular-nums text-text-muted">{score > 0 ? `+${score}` : score}</span>
+                            </div>
+                          )}
+                        </button>
+                        {client.removeWorldbuildLink && (
+                          <button type="button" aria-label={`Remove link to ${link.otherName}`} disabled={busy} onClick={() => void submitRemoveLink(link.id)} className="grid size-8 shrink-0 place-items-center rounded text-text-muted hover:bg-surface-danger hover:text-status-danger"><X size={14} /></button>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                   {incoming.length > 0 && (
@@ -625,8 +731,30 @@ export function WorldbuildScreen({
             </div>
           </Dialog>
         )}
+
+        {mergeOpen && entity && (
+          <Dialog placement="center" label="Merge entity" onClose={() => setMergeOpen(false)} className="surface-rail max-w-md border border-border-default p-4">
+            <h3 className="text-base font-semibold">Merge “{entity.canonicalName}” into…</h3>
+            <p className="mt-1 text-xs text-text-muted">Aliases, lore, and links will be merged into the chosen target entity, and “{entity.canonicalName}” will be removed.</p>
+            <select aria-label="Merge target entity" value={mergeTargetId} onChange={e => setMergeTargetId(e.target.value)} className="field-input mt-3 h-10 px-3 text-xs">
+              <option value="">Choose target entity…</option>
+              {(world?.entities || []).filter((e: any) => e.id !== entity.id).map((e: any) => (
+                <option key={e.id} value={e.id}>{e.canonicalName} ({e.type})</option>
+              ))}
+            </select>
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setMergeOpen(false)} className="min-h-10 rounded-control px-4 text-xs font-semibold text-text-secondary">Cancel</button>
+              <button type="button" disabled={busy || !mergeTargetId} onClick={() => void submitMerge()} className="min-h-10 rounded-control bg-accent px-4 text-xs font-semibold text-on-accent disabled:opacity-40">Merge</button>
+            </div>
+          </Dialog>
+        )}
       </section>
     );
+  };
+
+  // On narrow viewports, drill into the Entity Detail sheet full-screen.
+  if (selectedId && !splitDetail) {
+    return renderEntitySheet();
   }
 
   // Worldbuild Hub View
@@ -660,23 +788,90 @@ export function WorldbuildScreen({
   const calendarEntries = (calendarData?.entries || []).filter((entry: any) => revealHiddenDates || !entry.hidden);
   const hiddenDateCount = (calendarData?.entries || []).filter((entry: any) => entry.hidden).length;
 
+  const isLocationTree = typeFilter === 'Locations' && locationTreeMode && !needle;
+
   return (
-    <section aria-label="Worldbuild workspace" className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-2.5 border-b border-border-subtle px-4 py-3">
+    <section aria-label="Worldbuild workspace" className="flex min-h-0 flex-1 flex-row overflow-hidden">
+      <div className={`flex min-h-0 flex-col ${splitDetail ? 'ws-rail w-[23rem] shrink-0 border-r border-border-subtle/60 bg-surface-canvas/35 backdrop-blur-md' : 'min-w-0 flex-1'}`}>
+      <div className={`shrink-0 border-b border-border-subtle ${splitDetail ? 'space-y-2.5 px-3 pt-3.5 pb-2.5' : 'space-y-2.5 px-4 py-3'}`}>
+        {splitDetail && (
+          <div className="flex h-8 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => { setSelectedId(null); setEntity(null); setSurface('overview'); }}
+              className="inline-flex h-8 items-center gap-2 rounded-control px-2 text-[0.9375rem] font-bold text-text-primary transition-colors hover:bg-surface-hover/50"
+            >
+              <Globe className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+              Worldbuild
+            </button>
+            <span className="flex-1" />
+            {client.exportWorldbuild && (
+              <button
+                type="button"
+                disabled={busy}
+                aria-label="Export Worldbuild"
+                title="Export Worldbuild (.klwb)"
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const res = await client.exportWorldbuild(workspaceId);
+                    if (res?.contentBase64) downloadBase64File(res.fileName || 'worldbuild.klwb', res.mimeType, res.contentBase64);
+                  } catch (err: any) { setError(err?.message || 'Could not export Worldbuild.'); }
+                  finally { setBusy(false); }
+                }}
+                className="grid size-8 place-items-center rounded-control text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+              >
+                <Download size={14} />
+              </button>
+            )}
+            {client.importWorldbuild && (
+              <label
+                aria-label="Import Worldbuild"
+                title="Import Worldbuild (.klwb)"
+                className="grid size-8 cursor-pointer place-items-center rounded-control text-text-muted transition-colors hover:bg-surface-hover hover:text-text-primary"
+              >
+                <Upload size={14} />
+                <input
+                  type="file"
+                  accept=".klwb,.json,application/json"
+                  className="sr-only"
+                  onChange={async event => {
+                    const file = event.target.files?.[0];
+                    event.currentTarget.value = '';
+                    if (!file) return;
+                    setBusy(true);
+                    setError(null);
+                    try {
+                      const contentBase64 = await fileToBase64(file);
+                      const res = await client.importWorldbuild(workspaceId, { contentBase64 });
+                      if (res?.worldbuild) setWorld(res.worldbuild);
+                      else await loadWorld();
+                    } catch (err: any) { setError(err?.message || 'Could not import .klwb file.'); }
+                    finally { setBusy(false); }
+                  }}
+                />
+              </label>
+            )}
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle" aria-hidden="true" />
+            <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle" aria-hidden="true" />
             <input
               type="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Search entities and aliases…"
+              placeholder={splitDetail ? 'Search the world' : 'Search entities and aliases…'}
               aria-label="Search Worldbuild"
-              className="field-input min-h-11 py-2 pr-3 pl-9 text-[16px]"
+              className={`field-input pr-3 pl-9 ${splitDetail ? 'h-9 text-sm' : 'min-h-11 py-2 text-[16px]'}`}
             />
           </div>
-          <button type="button" onClick={() => setCreateOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control bg-accent px-3.5 text-xs font-semibold text-on-accent">
-            <Plus size={16} />New
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-control bg-accent/90 px-3 text-xs font-semibold text-on-accent hover:bg-accent ${splitDetail ? 'h-9' : 'min-h-11 px-3.5'}`}
+          >
+            <Plus size={14} />{splitDetail ? 'Create' : 'New'}
           </button>
         </div>
 
@@ -684,17 +879,17 @@ export function WorldbuildScreen({
           <button
             type="button"
             onClick={() => { setReviewIndex(0); setReviewOpen(true); }}
-            className="flex min-h-12 w-full items-center justify-between gap-2 rounded-control border border-accent/40 bg-accent/10 px-3.5 text-left text-xs font-semibold text-accent"
+            className={`flex w-full items-center justify-between gap-2 rounded-control border border-accent/40 bg-accent/10 px-3 text-left text-xs font-semibold text-accent ${splitDetail ? 'min-h-9' : 'min-h-12 px-3.5'}`}
           >
             <span className="flex items-center gap-2">
-              <Sparkles size={16} />
+              <Sparkles size={14} />
               <span>{world.reviewSummary.total} {world.reviewSummary.total === 1 ? 'update' : 'updates'} waiting for review</span>
             </span>
-            <ChevronRight size={16} />
+            <ChevronRight size={15} />
           </button>
         )}
 
-        <div className="grid grid-cols-4 gap-1 rounded-control border border-border-subtle bg-surface-input p-1">
+        <div className={`grid grid-cols-4 gap-1 ${splitDetail ? '' : 'rounded-control border border-border-subtle bg-surface-input p-1'}`}>
           {([
             { id: 'entities', label: 'Entities', icon: Users },
             { id: 'calendar', label: 'Calendar', icon: Calendar },
@@ -702,8 +897,20 @@ export function WorldbuildScreen({
             { id: 'overview', label: 'Overview', icon: Compass },
           ] as const).map(tab => {
             const Icon = tab.icon;
+            const active = surface === tab.id && (!splitDetail || !selectedId || tab.id === 'entities');
             return (
-              <button key={tab.id} type="button" aria-pressed={surface === tab.id} onClick={() => setSurface(tab.id)} className={`flex min-h-10 items-center justify-center gap-1 rounded-md text-xs font-semibold ${surface === tab.id ? 'bg-accent text-on-accent' : 'text-text-muted'}`}>
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setSurface(tab.id);
+                  if (splitDetail && tab.id !== 'entities') { setSelectedId(null); setEntity(null); }
+                }}
+                className={splitDetail
+                  ? `flex flex-col items-center justify-center gap-1 rounded-control border py-2 text-[0.6875rem] font-semibold transition-colors ${active ? 'border-accent/40 bg-accent/10 text-accent' : 'border-border-subtle bg-surface-panel/50 text-text-muted hover:bg-surface-hover hover:text-text-primary'}`
+                  : `flex min-h-10 items-center justify-center gap-1 rounded-md text-xs font-semibold ${active ? 'bg-accent text-on-accent' : 'text-text-muted'}`}
+              >
                 <Icon size={14} aria-hidden="true" /><span>{tab.label}</span>
               </button>
             );
@@ -711,62 +918,68 @@ export function WorldbuildScreen({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className={`min-h-0 flex-1 overflow-y-auto ${splitDetail ? 'px-2.5 py-2.5' : 'p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]'}`}>
         {error && <div role="alert" className="mb-3 rounded-control bg-status-warning/10 p-3 text-xs text-text-secondary">{error}</div>}
 
-        {surface === 'entities' && (
-          <div className="space-y-3">
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-              <button type="button" aria-pressed={typeFilter === 'All'} onClick={() => setTypeFilter('All')} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${typeFilter === 'All' ? 'border-accent bg-accent/15 text-accent' : 'border-border-subtle bg-surface-input text-text-muted'}`}>
-                All ({(world?.entities || []).length})
+        {(surface === 'entities' || splitDetail) && (
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-1">
+              <button type="button" aria-pressed={typeFilter === 'All'} onClick={() => setTypeFilter('All')} className={`shrink-0 rounded-md border px-2 py-1 text-xs font-semibold ${typeFilter === 'All' ? 'border-border-strong bg-surface-hover text-text-primary' : 'border-transparent text-text-muted hover:bg-tint/5 hover:text-text-primary'}`}>
+                All <span className="font-normal text-text-subtle tabular-nums">{(world?.entities || []).length}</span>
               </button>
               {ENTITY_TYPES.map(t => (
-                <button key={t} type="button" aria-pressed={typeFilter === t} onClick={() => setTypeFilter(t)} className={`flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${typeFilter === t ? 'border-accent bg-accent/15 text-accent' : 'border-border-subtle bg-surface-input text-text-muted'}`}>
-                  <span className="size-2 rounded-full" style={{ backgroundColor: TYPE_COLOR[t] }} aria-hidden="true" />
-                  <span>{t} ({world?.typeCounts?.[t] || 0})</span>
+                <button key={t} type="button" aria-pressed={typeFilter === t} onClick={() => setTypeFilter(t)} className={`flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${typeFilter === t ? 'border-accent/50 bg-accent/15 text-accent' : 'border-transparent text-text-muted hover:bg-tint/5 hover:text-text-primary'}`}>
+                  <span className="size-1.5 rounded-full" style={{ backgroundColor: TYPE_COLOR[t] }} aria-hidden="true" />
+                  <span>{t}</span>
+                  <span className="font-normal text-text-subtle tabular-nums">{world?.typeCounts?.[t] || 0}</span>
                 </button>
               ))}
             </div>
 
             {typeFilter === 'Locations' && (
-              <div className="flex items-center justify-between text-xs text-text-muted">
+              <div className="flex items-center justify-between px-1 text-xs text-text-muted">
                 <span>Location view</span>
-                <button type="button" onClick={() => setLocationTreeMode(v => !v)} className="min-h-9 font-semibold text-accent">
-                  {locationTreeMode ? 'Switch to flat list' : 'Switch to tree view'}
+                <button type="button" onClick={() => setLocationTreeMode(v => !v)} className="font-semibold text-accent">
+                  {locationTreeMode ? 'Flat list' : 'Tree view'}
                 </button>
               </div>
             )}
 
-            <div className="space-y-2">
-              {displayEntities.map((item: any) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSelectedId(item.id)}
-                  style={item._depth ? { marginLeft: `${item._depth * 14}px` } : undefined}
-                  className="flex min-h-14 w-full items-center gap-3 rounded-card border border-border-subtle bg-surface-panel px-3 py-2 text-left hover:bg-surface-hover"
-                >
-                  {item.portraitMediaId ? (
-                    <MediaImage mediaId={item.portraitMediaId} client={client} alt={item.canonicalName} className="size-10 shrink-0 rounded-control" />
-                  ) : (
-                    <span className="grid size-10 shrink-0 place-items-center rounded-control border border-border-subtle bg-surface-input text-xs font-bold" style={{ color: TYPE_COLOR[item.type] }}>
-                      {item.type === 'Locations' ? <MapPin size={16} /> : initials(item.canonicalName)}
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-text-primary">{item.canonicalName}</span>
+            <div className={splitDetail || isLocationTree ? 'flex flex-col gap-0.5' : 'grid grid-cols-1 gap-2 md:grid-cols-2'}>
+              {displayEntities.map((item: any) => {
+                const active = selectedId === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelectedId(item.id)}
+                    style={item._depth ? { marginLeft: `${item._depth * 14}px` } : undefined}
+                    className={splitDetail
+                      ? `flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition-colors ${active ? 'bg-accent/[0.13] text-text-primary shadow-[inset_3px_0_0_var(--app-accent)]' : 'text-text-secondary hover:bg-tint/[0.04] hover:text-text-primary'}`
+                      : `flex min-h-14 w-full items-center gap-3 rounded-card border px-3 py-2 text-left transition-colors hover:bg-surface-hover ${active ? 'border-accent/60 bg-accent/10' : 'border-border-subtle bg-surface-panel'}`}
+                  >
+                    {item.portraitMediaId ? (
+                      <MediaImage mediaId={item.portraitMediaId} client={client} alt={item.canonicalName} className={splitDetail ? 'size-7 shrink-0 rounded-md' : 'size-10 shrink-0 rounded-control'} />
+                    ) : (
+                      <span className={`grid shrink-0 place-items-center border border-border-subtle bg-surface-input font-bold ${splitDetail ? 'size-7 rounded-md text-[0.6875rem]' : 'size-10 rounded-control text-xs'}`} style={{ color: TYPE_COLOR[item.type] }}>
+                        {item.type === 'Locations' ? <MapPin size={splitDetail ? 13 : 16} /> : initials(item.canonicalName)}
+                      </span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate font-semibold text-text-primary ${splitDetail ? 'text-[0.8125rem]' : 'text-sm'}`}>{item.canonicalName}</span>
                     <span className="block truncate text-xs text-text-muted">{[item.type, item.subtitle].filter(Boolean).join(' · ')}</span>
                   </span>
                   {item.status === 'proposed' && <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-accent">Proposed</span>}
                   {item.pendingUpdateCount > 0 && <span className="shrink-0 rounded-full bg-status-info/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-status-info">{item.pendingUpdateCount}</span>}
-                </button>
-              ))}
+                  </button>
+                );
+              })}
               {!displayEntities.length && <p className="caption">No entities match this filter yet.</p>}
             </div>
           </div>
         )}
 
-        {surface === 'calendar' && (
+        {!splitDetail && surface === 'calendar' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2 rounded-card border border-border-subtle bg-surface-panel p-3.5">
               <div>
@@ -775,15 +988,22 @@ export function WorldbuildScreen({
                   {calendarData?.storyClock?.formatted || 'No story date set'}
                 </p>
               </div>
-              {hiddenDateCount > 0 && (
-                <button type="button" onClick={() => setRevealHiddenDates(v => !v)} className="min-h-10 rounded-control border border-border-default px-3 text-xs font-semibold text-accent">
-                  {revealHiddenDates ? 'Hide spoilers' : `Reveal ${hiddenDateCount} hidden`}
-                </button>
-              )}
+              <div className="flex items-center gap-2">
+                {client.saveWorldbuildCalendar && (
+                  <button type="button" onClick={() => { setCalendarNameDraft(calendarData?.calendar?.name || 'Standard Calendar'); setCalendarEditOpen(true); }} className="min-h-10 rounded-control border border-border-default px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover">
+                    Edit calendar
+                  </button>
+                )}
+                {hiddenDateCount > 0 && (
+                  <button type="button" onClick={() => setRevealHiddenDates(v => !v)} className="min-h-10 rounded-control border border-border-default px-3 text-xs font-semibold text-accent">
+                    {revealHiddenDates ? 'Hide spoilers' : `Reveal ${hiddenDateCount} hidden`}
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {calendarEntries.map((entry: any, idx: number) => (
-                <button key={entry.id || idx} type="button" onClick={() => entry.entityId && setSelectedId(entry.entityId)} className="flex w-full items-center justify-between gap-2 rounded-card border border-border-subtle bg-surface-panel p-3.5 text-left">
+                <button key={entry.id || idx} type="button" onClick={() => entry.entityId && setSelectedId(entry.entityId)} className="flex w-full items-center justify-between gap-2 rounded-card border border-border-subtle bg-surface-panel p-3.5 text-left transition-colors hover:bg-surface-hover">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-text-primary">{entry.title || entry.label || 'Event'}</p>
                     <p className="text-xs text-text-muted">{entry.dateLabel || entry.kind || ''}</p>
@@ -796,7 +1016,7 @@ export function WorldbuildScreen({
           </div>
         )}
 
-        {surface === 'facts' && (
+        {!splitDetail && surface === 'facts' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="eyebrow">World Facts ({facts.length})</h3>
@@ -804,9 +1024,9 @@ export function WorldbuildScreen({
                 <Plus size={15} />Add fact
               </button>
             </div>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
               {facts.map((fact: any) => (
-                <button key={fact.id} type="button" onClick={() => { setFactDialog(fact); setFactTitle(fact.title || ''); setFactStatement(fact.statement || ''); }} className="block w-full rounded-card border border-border-subtle bg-surface-panel p-3.5 text-left hover:bg-surface-hover">
+                <button key={fact.id} type="button" onClick={() => { setFactDialog(fact); setFactTitle(fact.title || ''); setFactStatement(fact.statement || ''); }} className="block w-full rounded-card border border-border-subtle bg-surface-panel p-3.5 text-left transition-colors hover:bg-surface-hover">
                   <p className="text-sm font-semibold text-text-primary">{fact.title}</p>
                   <p className="mt-1 text-xs text-text-secondary">{fact.statement}</p>
                 </button>
@@ -816,11 +1036,11 @@ export function WorldbuildScreen({
           </div>
         )}
 
-        {surface === 'overview' && (
+        {!splitDetail && surface === 'overview' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {ENTITY_TYPES.map(t => (
-                <button key={t} type="button" onClick={() => { setTypeFilter(t); setSurface('entities'); }} className="flex min-h-14 items-center justify-between rounded-card border border-border-subtle bg-surface-panel px-3.5 py-2.5 text-left">
+                <button key={t} type="button" onClick={() => { setTypeFilter(t); setSurface('entities'); }} className="flex min-h-14 items-center justify-between rounded-card border border-border-subtle bg-surface-panel px-3.5 py-2.5 text-left transition-colors hover:bg-surface-hover">
                   <span className="flex items-center gap-2 text-xs font-semibold text-text-primary">
                     <span className="size-2.5 rounded-full" style={{ backgroundColor: TYPE_COLOR[t] }} />
                     {t}
@@ -842,11 +1062,111 @@ export function WorldbuildScreen({
             </div>
             <div className="flex items-start gap-2.5 rounded-card border border-border-subtle bg-surface-inset p-3.5 text-xs text-text-muted">
               <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <p>Entity Templates, bulk merge/cleanup, calendar customization, and `.klwb` package import/export stay in desktop Kallamo.</p>
+              <p>Entity Templates and AI bulk entity discovery stay in desktop Kallamo.</p>
             </div>
           </div>
         )}
       </div>
+      </div>
+      {splitDetail && (
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {selectedId ? (
+            renderEntitySheet()
+          ) : surface === 'calendar' ? (
+            <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6">
+              <div className="mx-auto max-w-3xl space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-bold text-text-primary">{calendarData?.calendar?.name || 'World Calendar'}</h2>
+                    {calendarData?.storyClock?.formatted && <p className="caption">{calendarData.storyClock.formatted}</p>}
+                  </div>
+                  {client.saveWorldbuildCalendar && (
+                    <button type="button" onClick={() => { setCalendarNameDraft(calendarData?.calendar?.name || 'World Calendar'); setCalendarEditOpen(true); }} className="inline-flex h-8 items-center rounded-control border border-border-default bg-surface-panel px-3 text-xs font-semibold text-accent hover:bg-surface-hover">
+                      Edit calendar
+                    </button>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  {calendarEntries.map((entry: any) => (
+                    <button key={entry.id} type="button" onClick={() => entry.entityId && setSelectedId(entry.entityId)} className="flex w-full items-center justify-between rounded-card border border-border-subtle bg-surface-panel px-4 py-3 text-left hover:bg-surface-hover">
+                      <span className="truncate text-sm font-semibold text-text-primary">{entry.title}</span>
+                      <span className="shrink-0 text-xs text-text-muted">{entry.dateLabel}</span>
+                    </button>
+                  ))}
+                  {!calendarEntries.length && <p className="caption">No dated events on this calendar yet.</p>}
+                </div>
+              </div>
+            </div>
+          ) : surface === 'facts' ? (
+            <div className="min-h-0 flex-1 overflow-y-auto px-8 py-6">
+              <div className="mx-auto max-w-3xl space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-bold text-text-primary">World Facts</h2>
+                  <button type="button" onClick={() => { setFactDialog({ isNew: true }); setFactTitle(''); setFactStatement(''); }} className="inline-flex h-8 items-center gap-1 rounded-control bg-accent px-3 text-xs font-semibold text-on-accent">
+                    <Plus size={14} />Add fact
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {facts.map((fact: any) => (
+                    <div key={fact.id} className="rounded-card border border-border-subtle bg-surface-panel p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-text-primary">{fact.title}</h3>
+                        <button type="button" onClick={() => { setFactDialog(fact); setFactTitle(fact.title || ''); setFactStatement(fact.statement || ''); }} className="text-xs font-semibold text-accent hover:underline">Edit</button>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-text-secondary">{fact.statement}</p>
+                    </div>
+                  ))}
+                  {!facts.length && <p className="caption">No world facts recorded yet.</p>}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="min-h-0 flex-1 overflow-y-auto px-8 py-8">
+              <div className="mx-auto max-w-3xl space-y-6">
+                <div>
+                  <h2 className="text-xl font-bold tracking-tight text-text-primary">Your world</h2>
+                  <p className="caption mt-1">Select an entity on the left to inspect or edit its sheet, connections, and lore.</p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {ENTITY_TYPES.map(t => (
+                    <button key={t} type="button" onClick={() => { setTypeFilter(t); setSurface('entities'); }} className="rounded-card border border-border-subtle bg-surface-panel p-3 text-left transition-colors hover:border-border-default">
+                      <span className="block text-xl font-bold tabular-nums" style={{ color: TYPE_COLOR[t] }}>{world?.typeCounts?.[t] || 0}</span>
+                      <span className="mt-0.5 block text-xs font-medium text-text-secondary">{t}</span>
+                    </button>
+                  ))}
+                </div>
+                {(world?.recentChanges || []).length > 0 && (
+                  <div>
+                    <h3 className="eyebrow mb-2">Recently changed</h3>
+                    <div className="space-y-1.5">
+                      {(world?.recentChanges || []).slice(0, 8).map((change: any, idx: number) => (
+                        <button key={change.id || idx} type="button" onClick={() => change.entityId && setSelectedId(change.entityId)} className="flex w-full items-center justify-between rounded-control border border-border-subtle bg-surface-panel px-3.5 py-2 text-left text-xs hover:bg-surface-hover">
+                          <span className="truncate font-semibold text-text-primary">{change.entityName || 'Entity'}</span>
+                          <span className="truncate text-text-muted">{change.summary || 'Updated'}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {calendarEditOpen && (
+        <Dialog placement="center" label="Edit calendar" onClose={() => setCalendarEditOpen(false)} className="surface-rail max-w-md border border-border-default p-4">
+          <h3 className="text-base font-semibold">World Calendar</h3>
+          <label className="mt-3 block">
+            <span className="eyebrow mb-1.5 block">Calendar name</span>
+            <input type="text" value={calendarNameDraft} onChange={e => setCalendarNameDraft(e.target.value)} className="field-input h-10 px-3 text-sm" />
+          </label>
+          <div className="mt-4 flex justify-end gap-2">
+            <button type="button" onClick={() => setCalendarEditOpen(false)} className="min-h-10 rounded-control px-4 text-xs font-semibold text-text-secondary">Cancel</button>
+            <button type="button" disabled={busy || !calendarNameDraft.trim()} onClick={() => void submitCalendarSave()} className="min-h-10 rounded-control bg-accent px-4 text-xs font-semibold text-on-accent disabled:opacity-40">Save</button>
+          </div>
+        </Dialog>
+      )}
 
       {createOpen && (
         <Dialog label="Create Worldbuild entity" onClose={() => setCreateOpen(false)} className="surface-rail max-h-[85dvh] border border-border-default p-4">

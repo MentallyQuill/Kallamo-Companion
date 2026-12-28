@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle, ArrowLeft, BookOpen, Check, ChevronRight, Clapperboard,
   Cpu, Layers, Palette, RefreshCw, Sliders, Sparkles, X,
 } from 'lucide-react';
 import { Dialog } from '../../components/Dialog';
+import { useMediaQuery } from '../../lib/use-media-query';
 import { useOverlayBack } from '../../lib/use-overlay-back';
 
 type SectionKey = 'hub' | 'profiles' | 'context' | 'roleplay' | 'writing' | 'appearance';
@@ -73,9 +74,10 @@ export function ConfigurationScreen({
   const [archiveThread, setArchiveThread] = useState<'chat' | 'roleplay'>('chat');
   const [scenarioName, setScenarioName] = useState('');
   const [scenarioSummary, setScenarioSummary] = useState('');
+  const wide = useMediaQuery('(min-width: 1024px)');
   const sliderTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useOverlayBack(section !== 'hub', () => setSection('hub'));
+  useOverlayBack(!wide && section !== 'hub', () => setSection('hub'));
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setError(null);
@@ -167,17 +169,124 @@ export function ConfigurationScreen({
   const archiveThreshold = config.context?.archiveThreshold || 60000;
   const archiveRatio = Math.min(100, Math.round(((stats?.estimatedTokens || 0) / archiveThreshold) * 100));
 
+  const cards: Array<{ id: SectionKey; icon: any; title: string; subtitle: string; badge?: string }> = [
+    {
+      id: 'profiles',
+      icon: Cpu,
+      title: 'Profiles & Workflows',
+      subtitle: `${activeProfiles.length} active ${activeProfiles.length === 1 ? 'profile' : 'profiles'} · ${activeWorkflows.length} ${activeWorkflows.length === 1 ? 'workflow' : 'workflows'}`,
+    },
+    {
+      id: 'context',
+      icon: Layers,
+      title: 'Context & Memory',
+      subtitle: `${formatTokens(config.context.maxContext)} payload · ${formatTokens(config.context.archiveThreshold)} archive threshold`,
+    },
+    ...(mode === 'roleplay' ? [{
+      id: 'roleplay' as SectionKey,
+      icon: Clapperboard,
+      title: 'Roleplay & Narrative State',
+      subtitle: `Policy: ${config.roleplay.autoApplyAll ? 'Apply everything' : config.roleplay.defaultUpdatePolicy}`,
+      badge: pendingApprovals.length ? `${pendingApprovals.length} waiting` : undefined,
+    }] : []),
+    {
+      id: 'writing',
+      icon: BookOpen,
+      title: 'Writing Desk',
+      subtitle: `${formatTokens(config.writingDesk.wdContextWindow)} reading · History: ${config.writingDesk.wdHistorySource}`,
+    },
+    {
+      id: 'appearance',
+      icon: Palette,
+      title: 'Workspace Appearance',
+      subtitle: `Bubbles ${config.appearance.userBubbleOpacity}% / ${config.appearance.aiBubbleOpacity}%`,
+    },
+  ];
+
+  const activeSection: SectionKey =
+    section === 'roleplay' && mode !== 'roleplay'
+      ? (wide ? 'profiles' : 'hub')
+      : (wide && section === 'hub' ? 'profiles' : section);
+
+  const wrapSection = (content: ReactNode) => {
+    if (!wide) return <>{content}</>;
+    return (
+      <div aria-label="Workspace configuration" className="opaque-view ws-clear flex min-h-0 flex-1 overflow-hidden bg-surface-canvas">
+        <aside aria-label="Configuration sections" className="ws-rail flex w-62 shrink-0 select-none flex-col gap-0.5 overflow-y-auto border-r border-border-subtle bg-surface-sidebar/70 px-3 py-5">
+          <span className="px-2.5 pb-3 text-[0.9375rem] font-bold text-text-primary">Configuration</span>
+          <nav className="flex flex-col gap-0.5" aria-label="Configuration menu">
+            {cards.map(card => {
+              const Icon = card.icon;
+              const active = activeSection === card.id;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setSection(card.id)}
+                  className={`flex h-8.5 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-[0.8125rem] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                    active
+                      ? 'bg-accent/13 font-semibold text-text-primary shadow-[inset_3px_0_0_var(--app-accent)] [&>svg]:text-accent'
+                      : 'font-medium text-text-muted hover:bg-surface-hover/60 hover:text-text-primary'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 truncate">{card.title}</span>
+                  {card.badge && (
+                    <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-status-warning/14 px-1.5 text-xs font-semibold tabular-nums text-status-warning">
+                      {pendingApprovals.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {onExperienceModeChange && (
+            <div className="mt-5 border-t border-border-subtle pt-4">
+              <span className="eyebrow block px-2.5 pb-2">Experience mode</span>
+              <div role="group" aria-label="Experience mode" className="flex gap-1 rounded-[0.5625rem] border border-border-subtle bg-surface-input p-[3px]">
+                {(['standard', 'roleplay'] as const).map(opt => (
+                  <button
+                    key={opt}
+                    type="button"
+                    aria-pressed={mode === opt}
+                    onClick={() => onExperienceModeChange(opt)}
+                    className={`flex-1 rounded-[0.4375rem] py-1 text-xs font-semibold capitalize transition-colors ${
+                      mode === opt ? 'bg-accent/[0.13] text-accent ring-1 ring-inset ring-accent/45' : 'text-text-subtle hover:text-text-secondary'
+                    }`}
+                  >{opt}</button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p className="caption mt-auto px-2 pt-5 text-[0.6875rem] leading-relaxed text-text-subtle">
+            API keys, provider endpoints, and Companion server settings stay in desktop Kallamo.
+          </p>
+        </aside>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {content}
+        </div>
+      </div>
+    );
+  };
+
   const renderHeader = (title: string) => (
-    <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3 py-2">
-      <button type="button" aria-label="Back to configuration" onClick={() => setSection('hub')} className="grid size-11 place-items-center rounded-control text-text-secondary hover:bg-tint/5">
-        <ArrowLeft size={20} />
-      </button>
-      <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-text-primary">{title}</h2>
-      {saving && <span className="text-xs text-text-muted">Saving…</span>}
+    <div className={`shrink-0 ${wide ? 'px-6 pt-6 pb-2 lg:px-12' : 'border-b border-border-subtle px-3 py-2'}`}>
+      <div className={`mx-auto flex w-full items-center gap-2 ${wide ? 'max-w-[55rem]' : 'max-w-3xl'}`}>
+        {!wide && (
+          <button type="button" aria-label="Back to configuration" onClick={() => setSection('hub')} className="grid size-11 place-items-center rounded-control text-text-secondary hover:bg-tint/5">
+            <ArrowLeft size={20} />
+          </button>
+        )}
+        <h2 className={`min-w-0 flex-1 truncate font-bold tracking-tight text-text-primary ${wide ? 'text-xl' : 'text-base font-semibold'}`}>{title}</h2>
+        {saving && <span className="text-xs text-text-muted">Saving…</span>}
+      </div>
     </div>
   );
 
-  if (section === 'profiles') {
+  if (activeSection === 'profiles') {
     const query = profileQuery.trim().toLowerCase();
     const filteredProfiles = (config.profiles || []).filter((p: any) => !query || p.name.toLowerCase().includes(query));
     const toggleProfile = (id: string) => {
@@ -192,10 +301,11 @@ export function ConfigurationScreen({
       else current.add(id);
       void savePatch({ activeWorkflows: [...current] });
     };
-    return (
+    return wrapSection(
       <section className="flex min-h-0 flex-1 flex-col">
         {renderHeader('Profiles & Workflows')}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto w-full max-w-3xl space-y-4">
           {error && <div role="alert" className="rounded-control bg-status-warning/10 p-3 text-xs text-text-secondary">{error}</div>}
           <input
             type="search"
@@ -240,17 +350,19 @@ export function ConfigurationScreen({
               {!(config.workflows || []).length && <p className="text-sm text-text-muted">No workflows defined in Library yet.</p>}
             </div>
           </div>
-          <p className="caption">Create new AI profiles, edit system prompts, and manage API connections in desktop Kallamo.</p>
+          <p className="caption">Create and edit AI profiles, system prompts, and workflows in Library. API keys and provider endpoints stay in desktop Kallamo.</p>
+          </div>
         </div>
       </section>
     );
   }
 
-  if (section === 'context') {
-    return (
+  if (activeSection === 'context') {
+    return wrapSection(
       <section className="flex min-h-0 flex-1 flex-col">
         {renderHeader('Context & Memory')}
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto w-full max-w-3xl space-y-5">
           {error && <div role="alert" className="rounded-control bg-status-warning/10 p-3 text-xs text-text-secondary">{error}</div>}
           <div className="rounded-card border border-border-subtle bg-surface-panel p-4">
             <h3 className="text-sm font-semibold text-text-primary">Max API payload</h3>
@@ -362,27 +474,29 @@ export function ConfigurationScreen({
               <ToggleSwitch checked={Boolean(config.context.showContextBar)} onChange={val => void savePatch({ context: { showContextBar: val } })} label="Context meter in composer" />
             </div>
             {onOpenMemory && (
-              <button type="button" onClick={onOpenMemory} className="min-h-11 w-full rounded-control border border-border-default bg-surface-input px-3 text-xs font-semibold text-accent">
+              <button type="button" onClick={onOpenMemory} className="min-h-11 w-full rounded-control border border-border-default bg-surface-input px-3 text-xs font-semibold text-accent hover:bg-surface-hover">
                 Open Memory & Archived Summaries ({(config.context.summaries || []).length})
               </button>
             )}
+          </div>
           </div>
         </div>
       </section>
     );
   }
 
-  if (section === 'roleplay') {
+  if (activeSection === 'roleplay') {
     const policy = config.roleplay.autoApplyAll ? 'apply_all' : (config.roleplay.defaultUpdatePolicy || 'review');
     const selectPolicy = (next: string) => {
       if (next === 'apply_all') void savePatch({ roleplay: { defaultUpdatePolicy: 'automatic', autoApplyAll: true } });
       else void savePatch({ roleplay: { defaultUpdatePolicy: next, autoApplyAll: false } });
     };
     const creationPolicy = config.roleplay.entityCreationPolicy || {};
-    return (
+    return wrapSection(
       <section className="flex min-h-0 flex-1 flex-col">
         {renderHeader('Roleplay & Narrative State')}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto w-full max-w-3xl space-y-4">
           {error && <div role="alert" className="rounded-control bg-status-warning/10 p-3 text-xs text-text-secondary">{error}</div>}
           <div className="flex flex-wrap gap-2">
             {onOpenScene && (
@@ -462,6 +576,7 @@ export function ConfigurationScreen({
               </div>
             ))}
           </div>
+          </div>
         </div>
 
         {creationOpen && (
@@ -503,7 +618,7 @@ export function ConfigurationScreen({
     );
   }
 
-  if (section === 'writing') {
+  if (activeSection === 'writing') {
     const wd = config.writingDesk;
     const sources: Array<{ id: string; label: string }> = [
       { id: 'none', label: 'None' },
@@ -512,10 +627,11 @@ export function ConfigurationScreen({
         ? [{ id: 'roleplay', label: 'Roleplay' }, { id: 'both', label: 'Both' }]
         : []),
     ];
-    return (
+    return wrapSection(
       <section className="flex min-h-0 flex-1 flex-col">
         {renderHeader('Writing Desk')}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto w-full max-w-3xl space-y-4">
           {error && <div role="alert" className="rounded-control bg-status-warning/10 p-3 text-xs text-text-secondary">{error}</div>}
           <div className="rounded-card border border-border-subtle bg-surface-panel p-4">
             <h3 className="text-sm font-semibold text-text-primary">Reading size</h3>
@@ -590,17 +706,19 @@ export function ConfigurationScreen({
               </div>
             </>}
           </div>
+          </div>
         </div>
       </section>
     );
   }
 
-  if (section === 'appearance') {
+  if (activeSection === 'appearance') {
     const app = config.appearance;
-    return (
+    return wrapSection(
       <section className="flex min-h-0 flex-1 flex-col">
         {renderHeader('Workspace Appearance')}
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto w-full max-w-3xl space-y-4">
           {error && <div role="alert" className="rounded-control bg-status-warning/10 p-3 text-xs text-text-secondary">{error}</div>}
           <div className="relative overflow-hidden rounded-card border border-border-default bg-surface-editor p-4">
             <div className="space-y-2.5">
@@ -642,53 +760,20 @@ export function ConfigurationScreen({
             )}
           </div>
           {onOpenAppearance && (
-            <button type="button" onClick={onOpenAppearance} className="min-h-11 w-full rounded-control border border-border-default bg-surface-panel px-3 text-xs font-semibold text-accent">
-              Adjust phone-only reading typography
+            <button type="button" onClick={onOpenAppearance} className="min-h-11 w-full rounded-control border border-border-default bg-surface-panel px-3 text-xs font-semibold text-accent hover:bg-surface-hover">
+              Adjust reading typography for this browser
             </button>
           )}
+          </div>
         </div>
       </section>
     );
   }
 
-  // Hub view
-  const cards: Array<{ id: SectionKey; icon: any; title: string; subtitle: string; badge?: string }> = [
-    {
-      id: 'profiles',
-      icon: Cpu,
-      title: 'Profiles & Workflows',
-      subtitle: `${activeProfiles.length} active ${activeProfiles.length === 1 ? 'profile' : 'profiles'} · ${activeWorkflows.length} ${activeWorkflows.length === 1 ? 'workflow' : 'workflows'}`,
-    },
-    {
-      id: 'context',
-      icon: Layers,
-      title: 'Context & Memory',
-      subtitle: `${formatTokens(config.context.maxContext)} payload · ${formatTokens(config.context.archiveThreshold)} archive threshold`,
-    },
-    ...(mode === 'roleplay' ? [{
-      id: 'roleplay' as SectionKey,
-      icon: Clapperboard,
-      title: 'Roleplay & Narrative State',
-      subtitle: `Policy: ${config.roleplay.autoApplyAll ? 'Apply everything' : config.roleplay.defaultUpdatePolicy}`,
-      badge: pendingApprovals.length ? `${pendingApprovals.length} waiting` : undefined,
-    }] : []),
-    {
-      id: 'writing',
-      icon: BookOpen,
-      title: 'Writing Desk',
-      subtitle: `${formatTokens(config.writingDesk.wdContextWindow)} reading · History: ${config.writingDesk.wdHistorySource}`,
-    },
-    {
-      id: 'appearance',
-      icon: Palette,
-      title: 'Workspace Appearance',
-      subtitle: `Bubbles ${config.appearance.userBubbleOpacity}% / ${config.appearance.aiBubbleOpacity}%`,
-    },
-  ];
-
+  // Mobile Hub view
   return (
     <section aria-label="Workspace configuration" className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto max-w-2xl space-y-4">
+      <div className="mx-auto max-w-3xl space-y-4">
         {error && (
           <div role="alert" className="flex items-center justify-between gap-2 rounded-control border border-status-warning/40 bg-status-warning/10 p-3 text-xs text-text-secondary">
             <span>{error}</span>

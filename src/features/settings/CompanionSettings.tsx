@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ChevronRight, Download, SlidersHorizontal, KeyRound, LayoutTemplate, MonitorSmartphone, Palette, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Download, SlidersHorizontal, KeyRound, LayoutTemplate, Monitor, MonitorSmartphone, Palette, Quote, Smartphone, Type, Unplug, X } from 'lucide-react';
 import type { createCompanionClient } from '../../lib/api-client';
 import { useDiagnosticsPreference, writeDiagnosticsPreference } from '../../lib/diagnostics-preference';
-import { installGuide, useInstallPrompt } from '../../lib/install-prompt';
+import { installGuide, isDesktopBrowser, useInstallPrompt } from '../../lib/install-prompt';
 import { validHexColor } from '../../lib/theme';
+import { useViewMode, type ViewModePreference } from '../../lib/view-mode';
 
 type Device = { deviceId: string; name: string; createdAt: string; lastUsedAt?: string; revokedAt?: string };
 type Appearance = {
@@ -48,7 +49,143 @@ function DesktopAppearance({ settings }: { settings: Appearance }) {
   </section>;
 }
 
-export function CompanionSettings({ onAppearance, client, currentDeviceId, status, preferences, diagnostics, onUpdateDiagnostics, onClose, onRotate, onRevoke }: {
+const ACCENT_PRESETS = [
+  { hex: '#FBCB2D', label: 'Kallamo Gold' },
+  { hex: '#F59E0B', label: 'Amber' },
+  { hex: '#FB7185', label: 'Coral' },
+  { hex: '#A78BFA', label: 'Violet' },
+  { hex: '#38BDF8', label: 'Sky' },
+  { hex: '#34D399', label: 'Emerald' },
+];
+
+function DesktopInterfaceEditor({ settings, disabled, onUpdate }: {
+  settings: Appearance;
+  disabled: boolean;
+  onUpdate: (patch: Record<string, unknown>) => Promise<void> | void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const accentColor = validHexColor(settings.accentColor, '#FBCB2D').toUpperCase();
+  const fontFamily = settings.fontFamily === 'serif' ? 'serif'
+    : ['mono', 'monospace'].includes(settings.fontFamily || '') ? 'monospace' : 'sans';
+  const fontSize = settings.fontSize === 'small' ? 'small' : settings.fontSize === 'large' ? 'large' : 'medium';
+  const layout = settings.layout === 'document' ? 'document' : 'bubbles';
+  const coloredDialogue = Boolean(settings.coloredDialogue);
+  const lineNumbers = settings.lineNumbers !== false;
+  const presets = ACCENT_PRESETS.some(p => p.hex.toUpperCase() === accentColor)
+    ? ACCENT_PRESETS
+    : [...ACCENT_PRESETS, { hex: accentColor, label: 'Custom' }];
+
+  async function apply(patch: Record<string, unknown>) {
+    if (disabled || busy) return;
+    setBusy(true);
+    setErr('');
+    try { await onUpdate(patch); }
+    catch (error: any) { setErr(error?.message || 'Could not save interface setting.'); }
+    finally { setBusy(false); }
+  }
+
+  return <section aria-label="Kallamo interface settings">
+    <h3 className="eyebrow mb-2">Kallamo interface</h3>
+    <div className="card-surface divide-y divide-border-subtle px-3 text-xs">
+      <div className="py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2 text-text-muted"><Palette size={15} />Accent</span>
+          <span className="font-mono text-[11px] text-text-secondary">{accentColor}</span>
+        </div>
+        <div role="group" aria-label="Accent color" className="mt-2 flex flex-wrap gap-2">
+          {presets.map(preset => {
+            const active = preset.hex.toUpperCase() === accentColor;
+            return <button
+              key={preset.hex}
+              type="button"
+              aria-label={`Accent ${preset.label}`}
+              aria-pressed={active}
+              disabled={disabled || busy}
+              onClick={() => void apply({ accentColor: preset.hex })}
+              className={'size-7 rounded-full border-2 transition-transform disabled:opacity-50 ' + (active ? 'scale-110 border-text-primary' : 'border-transparent hover:scale-105')}
+              style={{ backgroundColor: preset.hex }}
+            />;
+          })}
+        </div>
+      </div>
+
+      <div className="py-2.5">
+        <span className="flex items-center gap-2 text-text-muted"><Type size={15} />Font family</span>
+        <div role="group" aria-label="Font family" className="mt-2 grid grid-cols-3 gap-1.5">
+          {([
+            { id: 'sans', label: 'Inter' },
+            { id: 'serif', label: 'Merriweather' },
+            { id: 'monospace', label: 'JetBrains Mono' },
+          ] as const).map(opt => (
+            <button key={opt.id} type="button" aria-pressed={fontFamily === opt.id} disabled={disabled || busy}
+              onClick={() => void apply({ fontFamily: opt.id })}
+              className={'min-h-8 rounded-control border px-2 text-xs font-medium transition-colors disabled:opacity-50 ' + (fontFamily === opt.id ? 'border-accent/50 bg-accent/15 text-accent' : 'border-border-default bg-surface-input text-text-secondary hover:text-text-primary')}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="py-2.5">
+        <span className="flex items-center gap-2 text-text-muted"><Type size={15} />Font size</span>
+        <div role="group" aria-label="Font size" className="mt-2 grid grid-cols-3 gap-1.5">
+          {([
+            { id: 'small', label: 'Small' },
+            { id: 'medium', label: 'Medium' },
+            { id: 'large', label: 'Large' },
+          ] as const).map(opt => (
+            <button key={opt.id} type="button" aria-pressed={fontSize === opt.id} disabled={disabled || busy}
+              onClick={() => void apply({ fontSize: opt.id })}
+              className={'min-h-8 rounded-control border px-2 text-xs font-medium transition-colors disabled:opacity-50 ' + (fontSize === opt.id ? 'border-accent/50 bg-accent/15 text-accent' : 'border-border-default bg-surface-input text-text-secondary hover:text-text-primary')}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="py-2.5">
+        <span className="flex items-center gap-2 text-text-muted"><LayoutTemplate size={15} />Chat layout</span>
+        <div role="group" aria-label="Chat layout" className="mt-2 grid grid-cols-2 gap-1.5">
+          {([
+            { id: 'bubbles', label: 'Bubbles' },
+            { id: 'document', label: 'Document' },
+          ] as const).map(opt => (
+            <button key={opt.id} type="button" aria-pressed={layout === opt.id} disabled={disabled || busy}
+              onClick={() => void apply({ layout: opt.id })}
+              className={'min-h-8 rounded-control border px-2 text-xs font-medium transition-colors disabled:opacity-50 ' + (layout === opt.id ? 'border-accent/50 bg-accent/15 text-accent' : 'border-border-default bg-surface-input text-text-secondary hover:text-text-primary')}>
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 py-2.5">
+        <span className="flex items-center gap-2 text-text-secondary"><Quote size={15} className="text-text-muted" />Colored dialogue</span>
+        <button type="button" role="switch" aria-label="Colored dialogue" aria-checked={coloredDialogue}
+          disabled={disabled || busy}
+          onClick={() => void apply({ coloredDialogue: !coloredDialogue })}
+          className={'relative h-6 w-11 shrink-0 rounded-full border p-0.5 transition-colors disabled:opacity-50 ' + (coloredDialogue ? 'border-accent bg-accent' : 'border-border-strong bg-surface-input')}>
+          <span className={'block size-4 rounded-full shadow transition-transform ' + (coloredDialogue ? 'translate-x-5 bg-on-accent' : 'translate-x-0 bg-text-secondary')} />
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 py-2.5">
+        <span className="text-text-secondary">Code line numbers</span>
+        <button type="button" role="switch" aria-label="Code line numbers" aria-checked={lineNumbers}
+          disabled={disabled || busy}
+          onClick={() => void apply({ lineNumbers: !lineNumbers })}
+          className={'relative h-6 w-11 shrink-0 rounded-full border p-0.5 transition-colors disabled:opacity-50 ' + (lineNumbers ? 'border-accent bg-accent' : 'border-border-strong bg-surface-input')}>
+          <span className={'block size-4 rounded-full shadow transition-transform ' + (lineNumbers ? 'translate-x-5 bg-on-accent' : 'translate-x-0 bg-text-secondary')} />
+        </button>
+      </div>
+
+      {err && <p role="alert" className="py-2 text-xs text-status-danger">{err}</p>}
+    </div>
+  </section>;
+}
+
+export function CompanionSettings({ onAppearance, client, currentDeviceId, status, preferences, diagnostics, onUpdateDiagnostics, onUpdateInterface, onClose, onRotate, onRevoke }: {
   onAppearance?: () => void;
   client: ReturnType<typeof createCompanionClient>;
   currentDeviceId?: string;
@@ -56,6 +193,7 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
   preferences?: Appearance;
   diagnostics?: { narrativeStateDebug?: boolean };
   onUpdateDiagnostics?: (patch: { narrativeStateDebug: boolean }) => Promise<void>;
+  onUpdateInterface?: (patch: Record<string, unknown>) => Promise<void> | void;
   onClose: () => void;
   onRotate: (token: string) => Promise<void>;
   onRevoke: () => void;
@@ -66,6 +204,7 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
   const [diagError, setDiagError] = useState('');
   const installState = useInstallPrompt();
   const guide = installGuide(installState);
+  const viewMode = useViewMode();
   const [devices, setDevices] = useState<Device[]>([]);
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState(false);
@@ -133,7 +272,7 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
         <h3 className="eyebrow mb-2">This browser</h3>
         <div className="card-surface divide-y divide-border-subtle">
           <div className="flex flex-wrap items-center gap-2.5 px-3 py-2.5">
-            <span className="grid size-9 place-items-center rounded-control bg-accent/10 text-accent"><Smartphone size={19} /></span>
+            <span className="grid size-9 place-items-center rounded-control bg-accent/10 text-accent">{isDesktopBrowser() ? <Monitor size={19} /> : <Smartphone size={19} />}</span>
             <div className="min-w-0 flex-1 basis-24">
               <div className="text-sm font-semibold [overflow-wrap:anywhere]">{current?.name || 'This browser'}</div>
               {paired && <p className="text-xs text-text-muted">Paired {paired}</p>}
@@ -161,6 +300,45 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
         {message && <p role="status" className="mt-2 text-xs text-status-success">{message}</p>}
         {error && <p role="alert" className="mt-2 text-xs text-status-danger">{error}</p>}
       </section>
+      <section aria-label="Interface layout">
+        <h3 className="eyebrow mb-2">Interface layout</h3>
+        <div className="card-surface px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">Display mode</div>
+              <p className="mt-0.5 text-xs text-text-muted">
+                {viewMode.preference === 'auto'
+                  ? `Automatic (using ${viewMode.resolved} layout)`
+                  : `Forced to ${viewMode.resolved} layout on this browser`}
+              </p>
+            </div>
+          </div>
+          <div role="group" aria-label="Display mode" className="mt-2.5 grid grid-cols-3 gap-1 rounded-control border border-border-subtle bg-surface-input p-1">
+            {([
+              { id: 'auto', label: 'Auto' },
+              { id: 'desktop', label: 'Desktop' },
+              { id: 'mobile', label: 'Mobile' },
+            ] as Array<{ id: ViewModePreference; label: string }>).map(option => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={viewMode.preference === option.id}
+                onClick={() => viewMode.setPreference(option.id)}
+                className={`min-h-9 rounded-md px-2 text-xs font-semibold transition-colors ${
+                  viewMode.preference === option.id
+                    ? 'bg-accent/15 text-accent ring-1 ring-accent/45'
+                    : 'text-text-muted hover:text-text-secondary'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+      {viewMode.isDesktop && <a href="/desktop/index.html" className="block rounded-control border border-border-default p-3 text-sm text-accent">
+        Open desktop layout
+      </a>}
       <section aria-label="Install app">
         <h3 className="eyebrow mb-2">App shortcut</h3>
         <div className="card-surface px-3 py-2.5">
@@ -230,7 +408,9 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
         <SlidersHorizontal size={17} aria-hidden="true" className="text-accent" />Appearance
         <ChevronRight size={16} aria-hidden="true" className="ml-auto text-text-muted" />
       </button>}
-      {preferences && <DesktopAppearance settings={preferences} />}
+      {preferences && (viewMode.isDesktop && onUpdateInterface
+        ? <DesktopInterfaceEditor settings={preferences} disabled={status === 'offline'} onUpdate={onUpdateInterface} />
+        : <DesktopAppearance settings={preferences} />)}
     </div>
   </section>;
 }

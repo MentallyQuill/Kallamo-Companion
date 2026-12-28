@@ -13,6 +13,14 @@ export interface InstallPromptState {
   browser: MobileBrowser;
   canPrompt: boolean;
   installed: boolean;
+  /** Mouse-and-keyboard desktop browser, as opposed to a phone or tablet. */
+  desktop?: boolean;
+}
+
+export function isDesktopBrowser(): boolean {
+  if (typeof navigator === 'undefined' || typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
@@ -68,6 +76,30 @@ export function installGuide(state: InstallPromptState): { title: string; detail
     return {
       title: 'HTTPS required to install as an app',
       detail: 'Brave, Chrome, and Firefox only hide the address bar over HTTPS. Open Companion over Tailscale Serve (https://...ts.net) or another private HTTPS address to install it as a full-screen app.',
+    };
+  }
+  if (state.canPrompt && state.desktop) {
+    return {
+      title: 'Install Kallamo Companion',
+      detail: 'Open Companion in its own window, without tabs or the address bar, and pin it to your taskbar or dock.',
+    };
+  }
+  if (state.desktop && state.browser === 'safari') {
+    return {
+      title: 'Install in Safari',
+      detail: 'Choose File → Add to Dock to open Companion in its own window.',
+    };
+  }
+  if (state.desktop && state.browser === 'firefox') {
+    return {
+      title: 'Firefox on desktop',
+      detail: 'Firefox does not install web apps on desktop. Pin this tab or bookmark it, or use Chrome, Edge or Brave for a standalone window.',
+    };
+  }
+  if (state.desktop) {
+    return {
+      title: 'Install as an app',
+      detail: 'Click the install icon at the right end of the address bar, or open the browser menu and choose Install Kallamo Companion.',
     };
   }
   if (state.canPrompt) {
@@ -153,6 +185,7 @@ export function useInstallPrompt() {
     isStandalone: standalone,
     isSecureContext,
     browser,
+    desktop: isDesktopBrowser(),
     canPrompt: Boolean(deferredPrompt) && !standalone && !installedFlag,
     installed: installedFlag,
     installing,

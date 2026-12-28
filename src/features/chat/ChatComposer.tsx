@@ -2,8 +2,17 @@ import { memo, useRef, useState } from 'react';
 import { Check, ChevronDown, LoaderCircle, Search, SendHorizontal, Square, Workflow, X } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
 
-export function isComposerSubmitKey(_event?: { key: string; shiftKey: boolean; nativeEvent?: { isComposing?: boolean } }) {
-  return false;
+// Touch keyboards keep Enter as a newline. With a mouse and physical keyboard,
+// Enter (or Ctrl/Cmd+Enter) sends and Shift+Enter inserts a newline.
+export function isComposerSubmitKey(event?: { key: string; shiftKey: boolean; ctrlKey?: boolean; metaKey?: boolean; nativeEvent?: { isComposing?: boolean } }, desktopInput = false) {
+  if (!event || event.key !== 'Enter' || event.nativeEvent?.isComposing) return false;
+  if (event.ctrlKey || event.metaKey) return true;
+  return desktopInput && !event.shiftKey;
+}
+
+function hasDesktopInput() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
 
 export function filterReplyTargets(targets: any[], query: string) {
@@ -35,7 +44,11 @@ export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend
 
   return (
     <div className="ws-composer rounded-[1.125rem] border border-border-default py-1.5 pl-3.5 pr-2 focus-within:border-accent/50">
-      <textarea aria-label="Message" value={draft} onChange={event => onChange(event.target.value)} rows={2} className="block w-full resize-none bg-transparent py-2 text-text-primary focus:outline-none" placeholder="Write a message…" />
+      <textarea aria-label="Message" value={draft} onChange={event => onChange(event.target.value)} rows={2} onKeyDown={event => {
+        if (!isComposerSubmitKey(event, hasDesktopInput())) return;
+        event.preventDefault();
+        if (!offline && !sending && !showStop && draft.trim() && targetId) onSend();
+      }} className="block w-full resize-none bg-transparent py-2 text-text-primary focus:outline-none" placeholder="Write a message…" />
       <div className="flex min-w-0 items-center gap-2">
         {targets.length > 0 && <>
           <button ref={triggerRef} type="button" aria-label="Reply target" aria-haspopup="dialog" aria-expanded={pickerOpen}

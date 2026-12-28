@@ -303,14 +303,14 @@ textarea, input, [contenteditable], .ProseMirror {
   font-size: 0.75rem;
   line-height: 1.625;
   color: var(--theme-text-muted);
-  font-family: var(--app-font, var(--font-sans));
+  font-family: var(--font-sans);
 }
 
 @utility caption-accent {
   font-size: 0.75rem;
   line-height: 1.625;
   color: color-mix(in srgb, var(--app-accent) 90%, transparent);
-  font-family: var(--app-font, var(--font-sans));
+  font-family: var(--font-sans);
 }
 
 /* Small uppercase label above a field, a group, or a card. */
@@ -659,9 +659,9 @@ select.wb-input option:hover {
 /* Find & Replace highlights: all matches subtle amber, the current one stronger. */
 .writing-prose .wd-search-match { background-color: rgba(234, 179, 8, 0.28); border-radius: 2px; }
 .writing-prose .wd-search-current { background-color: rgba(245, 158, 11, 0.75); color: #1f2328; border-radius: 2px; }
-.writing-prose h1 { font-size: 28px; font-weight: 700; margin: 0.6em 0 0.4em; }
-.writing-prose h2 { font-size: 20px; font-weight: 700; margin: 0.6em 0 0.4em; }
-.writing-prose h3 { font-size: 16px; font-weight: 700; margin: 0.6em 0 0.3em; }
+.writing-prose h1 { font-size: 1.75rem; font-weight: 700; margin: 0.6em 0 0.4em; }
+.writing-prose h2 { font-size: 1.25rem; font-weight: 700; margin: 0.6em 0 0.4em; }
+.writing-prose h3 { font-size: 1rem; font-weight: 700; margin: 0.6em 0 0.3em; }
 .writing-prose ul { list-style: disc; padding-left: 1.5em; margin: 0 0 0.85em; }
 .writing-prose ol { list-style: decimal; padding-left: 1.5em; margin: 0 0 0.85em; }
 .writing-prose li { margin: 0.2em 0; }
@@ -1205,3 +1205,94 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 @keyframes new-reply-out {
   to { opacity: 0; }
 }
+
+/* Desktop mode (data-ui-mode="desktop"): official Kallamo 1:1 proportions,
+   compact desktop control heights, reading column width, and hover actions. */
+:root[data-ui-mode="desktop"] .chat-column,
+:root[data-ui-mode="desktop"] .composer-dock {
+  max-width: 55rem;
+}
+:root[data-ui-mode="desktop"] .chat-column {
+  padding-inline: 1.5rem;
+  padding-top: 1.5rem;
+}
+:root[data-ui-mode="desktop"] .message-list {
+  gap: 1.75rem;
+}
+:root[data-ui-mode="desktop"] .composer-dock {
+  padding-inline: 1.5rem;
+  padding-bottom: 1.25rem;
+}
+:root[data-ui-mode="desktop"] .chat-action {
+  min-height: 1.75rem;
+  height: 1.75rem;
+  padding-inline: 0.5rem;
+  font-size: var(--text-xs);
+}
+:root[data-ui-mode="desktop"] .ws-composer textarea {
+  font-size: var(--text-sm);
+  line-height: 1.625;
+  min-height: 2rem;
+}
+:root[data-ui-mode="desktop"] .text-\[16px\] {
+  font-size: var(--text-sm);
+}
+:root[data-ui-mode="desktop"] .message-list article .message-actions {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+:root[data-ui-mode="desktop"] .message-list article:is(:hover, :focus-within) .message-actions {
+  opacity: 1;
+}
+
+/* Desktop pointer affordances, focus rings, and themed scrollbars. */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"]:not(:disabled),
+  [role="menuitem"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  summary:focus-visible,
+  [role="menuitem"]:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--app-accent) 75%, transparent);
+    outline-offset: 1px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--theme-tint) 18%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--theme-tint) 18%, transparent);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--theme-tint) 32%, transparent);
+    background-clip: content-box;
+  }
+}
+
+/* Official Kallamo Desktop keeps html root font-size at 100% across all resolutions
+   (1080p, 1440p, 4K) so panel widths and controls stay 1:1 with desktop Kallamo;
+   text size scales solely through --interface-font-scale. */
+:root { --ui-scale: 1; }

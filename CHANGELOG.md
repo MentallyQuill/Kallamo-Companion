@@ -1,3 +1,21 @@
+# Kallamo Companion 2.0.3-beta.16
+
+## Desktop Companion
+
+- Open the shared Kallamo desktop interface in a paired browser. Choose Auto, Desktop or Mobile for each browser.
+- Manage models on existing connections. Fetch supported model lists, add IDs manually and remove entries. Provider setup and credentials stay on the Kallamo computer.
+- Adjust AI roles, generation, retrieval, embeddings, diagnostics and appearance. Christmas look now stays off after reloading without clearing individual decoration choices.
+- Roleplay messages stop above the opaque composer. Locations without artwork use the map pin in the collapsed sidebar.
+- Both browser layouts request that Dark Reader leave Kallamo’s colors unchanged.
+
+## Installation
+
+Back up your library. Apply `Kallamo-Companion-Bridge-2.0.3-beta.16.patch` to a clean checkout of official Kallamo `v2.0.3`. Never stack patches. The [installation guide](https://github.com/MentallyQuill/Kallamo-Companion/blob/companion-v2.0.3-beta.16/docs/source-installation.md) covers verification, building and rollback.
+
+Patch SHA-256 `674d65395a420883bb290d3e8c60532125a87cff2baa4c89ad4b15ed515ffe71`
+
+---
+
 # Kallamo Companion 2.0.3-beta.15
 
 ## A quieter New reply indicator

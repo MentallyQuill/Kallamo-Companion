@@ -82,6 +82,7 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
   }
 
   const post = (path: string, body?: unknown) => request(path, { method: 'POST', body });
+  const put = (path: string, body?: unknown) => request(path, { method: 'PUT', body });
   const patch = (path: string, body?: unknown) => request(path, { method: 'PATCH', body });
   const del = (path: string) => request(path, { method: 'DELETE' });
 
@@ -93,11 +94,14 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     getSession: () => request('/session'),
     getCapabilities: () => request('/capabilities'),
     getPreferences: () => request('/preferences'),
-    patchPreferences: (body: { diagnostics?: { narrativeStateDebug?: boolean } }) => patch('/preferences', body),
+    patchPreferences: (body: { diagnostics?: { narrativeStateDebug?: boolean }; interface?: Record<string, unknown> }) => patch('/preferences', body),
     pair: (body: unknown) => post('/pair', body),
     activateSession: (body: unknown) => post('/session', body),
     listWorkspaces: (query: Query = {}, signal?: AbortSignal) => request(`/workspaces${queryString(query)}`, { signal }),
+    createWorkspace: (body: { title: string; description?: string; experienceMode?: 'standard' | 'roleplay'; isPinned?: boolean }) => post('/workspaces', body),
     getWorkspace: (workspaceId: string) => request(`/workspaces/${workspaceId}`),
+    updateWorkspace: (workspaceId: string, body: { title?: string; description?: string; isPinned?: boolean; backdropOpacity?: number; experienceMode?: 'standard' | 'roleplay' }) => patch(`/workspaces/${workspaceId}`, body),
+    deleteWorkspace: (workspaceId: string) => del(`/workspaces/${workspaceId}`),
     setExperienceMode: (workspaceId: string, mode: 'standard' | 'roleplay') => post(`/workspaces/${workspaceId}/experience-mode`, { mode }),
     getTargets: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/targets`, { signal }),
     listMessages: (workspaceId: string, query: Query = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/messages${queryString(query)}`, { signal }),
@@ -118,6 +122,10 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     getMediaUrl: (mediaId: string) => request(`/media/url/${encodeURIComponent(mediaId)}`),
     getScene: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/scene`, { signal }),
     patchScene: (workspaceId: string, body: unknown) => patch(`/workspaces/${workspaceId}/scene`, body),
+    getRoleplayOverview: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/roleplay/overview`, { signal }),
+    setRoleplayEquipped: (workspaceId: string, body: { entityId: string; itemId: string; equipped: boolean }) => post(`/workspaces/${workspaceId}/roleplay/inventory/equipped`, body),
+    saveRoleplayClock: (workspaceId: string, body: { position: unknown }) => patch(`/workspaces/${workspaceId}/roleplay/clock`, body),
+    setRoleplayResourceValue: (workspaceId: string, body: { definitionId: string; targetType?: string; targetId: string; value: number }) => post(`/workspaces/${workspaceId}/roleplay/resources/value`, body),
     reprocessNarrativeTurn: (workspaceId: string, body: { originId?: string } = {}) => request(`/workspaces/${workspaceId}/narrative/reprocess`, { method: 'POST', body, timeoutMs: 180000 }),
     listCharacters: (workspaceId: string, query: Query | string = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/characters${queryString(typeof query === 'string' ? { q: query } : query)}`, { signal }),
     listLocations: (workspaceId: string, query: Query | string = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/locations${queryString(typeof query === 'string' ? { q: query } : query)}`, { signal }),
@@ -144,6 +152,8 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     updateWritingNote: (workspaceId: string, documentId: string, noteId: string, body: unknown) => patch(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/notes/${encodeURIComponent(noteId)}`, body),
     deleteWritingNote: (workspaceId: string, documentId: string, noteId: string) => del(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/notes/${encodeURIComponent(noteId)}`),
     resolveWritingSuggestion: (workspaceId: string, documentId: string, suggestionId: string, body: unknown) => post(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/suggestions/${encodeURIComponent(suggestionId)}/resolve`, body),
+    invokeWritingDocument: (workspaceId: string, documentId: string, body: unknown = {}) => request(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/invoke`, { method: 'POST', body, timeoutMs: 180000 }),
+    exportWritingDocument: (workspaceId: string, documentId: string, format: 'docx' | 'md' = 'docx') => request(`/workspaces/${workspaceId}/writing/documents/${encodeURIComponent(documentId)}/export${queryString({ format })}`),
 
     // Worldbuild workspace
     getWorldbuild: (workspaceId: string, query: Query = {}, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/worldbuild${queryString(query)}`, { signal }),
@@ -157,6 +167,12 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     updateWorldbuildFact: (workspaceId: string, factId: string, body: unknown) => patch(`/workspaces/${workspaceId}/worldbuild/facts/${encodeURIComponent(factId)}`, body),
     deleteWorldbuildFact: (workspaceId: string, factId: string) => del(`/workspaces/${workspaceId}/worldbuild/facts/${encodeURIComponent(factId)}`),
     getWorldbuildCalendar: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/worldbuild/calendar`, { signal }),
+    saveWorldbuildCalendar: (workspaceId: string, body: unknown) => put(`/workspaces/${workspaceId}/worldbuild/calendar`, body),
+    addWorldbuildLink: (workspaceId: string, entityId: string, body: unknown) => post(`/workspaces/${workspaceId}/worldbuild/entities/${encodeURIComponent(entityId)}/links`, body),
+    removeWorldbuildLink: (workspaceId: string, entityId: string, linkId: string) => del(`/workspaces/${workspaceId}/worldbuild/entities/${encodeURIComponent(entityId)}/links/${encodeURIComponent(linkId)}`),
+    mergeWorldbuildEntities: (workspaceId: string, body: { sourceId: string; targetId: string }) => post(`/workspaces/${workspaceId}/worldbuild/entities/merge`, body),
+    exportWorldbuild: (workspaceId: string) => request(`/workspaces/${workspaceId}/worldbuild/export`),
+    importWorldbuild: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/worldbuild/import`, body),
 
     // Memory workspace
     getMemory: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/memory`, { signal }),
@@ -171,6 +187,8 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     updateMemorySummary: (workspaceId: string, summaryId: string, body: unknown) => patch(`/workspaces/${workspaceId}/memory/summaries/${encodeURIComponent(summaryId)}`, body),
     deleteMemorySummary: (workspaceId: string, summaryId: string) => del(`/workspaces/${workspaceId}/memory/summaries/${encodeURIComponent(summaryId)}`),
     searchMemory: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/memory/search`, body),
+    exportMemory: (workspaceId: string) => request(`/workspaces/${workspaceId}/memory/export`),
+    importMemory: (workspaceId: string, body: unknown) => post(`/workspaces/${workspaceId}/memory/import`, body),
 
     // Files workspace
     listFiles: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/files`, { signal }),
@@ -183,5 +201,19 @@ export function createCompanionClient({ baseUrl, token }: { baseUrl: string; tok
     getConfiguration: (workspaceId: string, signal?: AbortSignal) => request(`/workspaces/${workspaceId}/configuration`, { signal }),
     patchConfiguration: (workspaceId: string, body: unknown) => patch(`/workspaces/${workspaceId}/configuration`, body),
     resolveApproval: (workspaceId: string, approvalId: string, body: unknown) => post(`/workspaces/${workspaceId}/configuration/approvals/${encodeURIComponent(approvalId)}`, body),
+
+    // Library (AI Profiles, Workflows, Global Variables, read-only API Connections)
+    listLibraryConnections: (signal?: AbortSignal) => request('/library/connections', { signal }),
+    listLibraryProfiles: (signal?: AbortSignal) => request('/library/profiles', { signal }),
+    createLibraryProfile: (body: unknown) => post('/library/profiles', body),
+    updateLibraryProfile: (profileId: string, body: unknown) => patch(`/library/profiles/${encodeURIComponent(profileId)}`, body),
+    deleteLibraryProfile: (profileId: string) => del(`/library/profiles/${encodeURIComponent(profileId)}`),
+    listLibraryWorkflows: (signal?: AbortSignal) => request('/library/workflows', { signal }),
+    createLibraryWorkflow: (body: unknown) => post('/library/workflows', body),
+    updateLibraryWorkflow: (workflowId: string, body: unknown) => patch(`/library/workflows/${encodeURIComponent(workflowId)}`, body),
+    deleteLibraryWorkflow: (workflowId: string) => del(`/library/workflows/${encodeURIComponent(workflowId)}`),
+    listLibraryVariables: (signal?: AbortSignal) => request('/library/variables', { signal }),
+    saveLibraryVariable: (body: unknown) => put('/library/variables', body),
+    deleteLibraryVariable: (variableId: string) => del(`/library/variables/${encodeURIComponent(variableId)}`),
   };
 }

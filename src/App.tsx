@@ -13,6 +13,10 @@ const WorldbuildScreen = lazy(() => import('./features/worldbuild/WorldbuildScre
 const MemoryScreen = lazy(() => import('./features/memory/MemoryScreen').then(m => ({ default: m.MemoryScreen })));
 const FilesScreen = lazy(() => import('./features/files/FilesScreen').then(m => ({ default: m.FilesScreen })));
 const ConfigurationScreen = lazy(() => import('./features/configuration/ConfigurationScreen').then(m => ({ default: m.ConfigurationScreen })));
+const DesktopDashboard = lazy(() => import('./desktop/DesktopDashboard').then(m => ({ default: m.DesktopDashboard })));
+const DesktopWorkspaceShell = lazy(() => import('./desktop/DesktopWorkspaceShell').then(m => ({ default: m.DesktopWorkspaceShell })));
+const DesktopRoleplayRail = lazy(() => import('./desktop/DesktopRoleplayRail').then(m => ({ default: m.DesktopRoleplayRail })));
+const DesktopLibraryScreen = lazy(() => import('./desktop/DesktopLibraryScreen').then(m => ({ default: m.DesktopLibraryScreen })));
 import { Dialog } from './components/Dialog';
 import { LaunchSplash } from './components/LaunchSplash';
 import {
@@ -23,6 +27,8 @@ import { createCompanionClient } from './lib/api-client';
 import { createSessionStore } from './lib/session-store';
 import { createEventClient } from './lib/events';
 import { useAppearance } from './lib/use-appearance';
+import { useMediaQuery } from './lib/use-media-query';
+import { useViewMode } from './lib/view-mode';
 import { AppearanceSheet } from './features/settings/AppearanceSheet';
 import { connectionBaseUrl, forgetConnection, pageEndpoint, rememberConnection, savedConnection } from './lib/connection';
 import { readWorkspaceCache, writeWorkspaceCache } from './lib/workspace-cache';
@@ -57,10 +63,22 @@ export default function App() {
   const [workspaceError, setWorkspaceError] = useState<any>(null);
   const [capabilityError, setCapabilityError] = useState<any>(null);
   const [sessionReady, setSessionReady] = useState(false);
+  const viewMode = useViewMode();
   const [capabilities, setCapabilities] = useState<any>(null);
+  useEffect(() => {
+    if (connection && capabilities?.desktopRenderer && viewMode.isDesktop && !settingsOpen && sessionReady) {
+      location.replace('/desktop/index.html');
+    }
+  }, [connection, capabilities, viewMode.isDesktop, settingsOpen, sessionReady]);
   const [preferences, setPreferences] = useState<any>(null);
   const [bridgeStatus, setBridgeStatus] = useState<'connected' | 'reconnecting' | 'offline'>('reconnecting');
   const [chaptersOpen, setChaptersOpen] = useState(false);
+  const [desktopChaptersOpen, setDesktopChaptersOpen] = useState(true);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const wideDesktop = useMediaQuery('(min-width: 1024px)');
+  const wideScene = useMediaQuery('(min-width: 1400px)');
+  const dockScene = viewMode.isDesktop && wideScene;
+  const roleplayDismissedRef = useRef<Set<string>>(new Set());
   const [worldbuildReviewOpen, setWorldbuildReviewOpen] = useState(false);
   const [worldbuildEntityId, setWorldbuildEntityId] = useState<string | null>(null);
   const [recallOpen, setRecallOpen] = useState(false);
@@ -489,14 +507,16 @@ export default function App() {
     return true;
   }
 
-  async function selectWorkspace(workspaceId: string) {
+  async function selectWorkspace(workspaceId: string, requestedArea?: WorkspaceArea) {
     const mode = workspaces.find(workspace => workspace.id === workspaceId)?.experienceMode;
-    const target = mode === 'standard' ? 'chat' : 'roleplay';
+    const defaultArea = mode === 'standard' ? 'chat' : 'roleplay';
+    const target = requestedArea && WORKSPACE_AREAS.includes(requestedArea) ? requestedArea : defaultArea;
+    const thread = threadForArea(target, mode === 'standard' ? 'chat' : 'roleplay');
     const version = ++selectionVersionRef.current;
-    pendingSelectionRef.current = { workspaceId, area: target, thread: target };
+    pendingSelectionRef.current = { workspaceId, area: target, thread };
     selectionPendingRef.current = true;
     try {
-      const result = await store.activateWorkspace(workspaceId, target, target);
+      const result = await store.activateWorkspace(workspaceId, target, thread);
       if (version !== selectionVersionRef.current) return;
       if (!result.error) {
         setSelectedWorkspace(workspaceId);
@@ -581,8 +601,32 @@ export default function App() {
   function openScene() {
     setSettingsOpen(false);
     setSceneError(null);
+    if (selectedWorkspace) roleplayDismissedRef.current.delete(selectedWorkspace);
     setOpenStore(sceneStore);
   }
+
+  function closeScene() {
+    if (selectedWorkspace) roleplayDismissedRef.current.add(selectedWorkspace);
+    setOpenStore(null);
+  }
+
+  function toggleScene() {
+    if (sceneOpen && dockScene) {
+      closeScene();
+      return;
+    }
+    openScene();
+  }
+
+  // On wide desktop displays in Roleplay mode, open the docked Roleplay rail by default
+  // (matching official desktop Kallamo) unless the user closed it for this workspace.
+  useEffect(() => {
+    if (!dockScene || area !== 'roleplay' || !sceneStore || !selectedWorkspace) return;
+    if (!sessionReady || session?.workspaceId !== selectedWorkspace) return;
+    if (capabilities?.areas?.roleplay !== 'full') return;
+    if (roleplayDismissedRef.current.has(selectedWorkspace)) return;
+    setOpenStore(current => current === sceneStore ? current : sceneStore);
+  }, [dockScene, area, sceneStore, selectedWorkspace, sessionReady, session?.workspaceId, capabilities?.areas?.roleplay]);
 
   function closeSettings() {
     setSettingsOpen(false);
@@ -657,9 +701,14 @@ export default function App() {
     if (sceneStoreRef.current) loadScene().catch(() => {});
   }, [client, loadScene]);
 
+  const updateInterface = useCallback(async (patch: Record<string, unknown>) => {
+    const next = await client.patchPreferences({ interface: patch });
+    if (clientRef.current === client && next) setPreferences(next);
+  }, [client]);
+
   const settingsDialog = settingsOpen && connection ? <Dialog label="Companion connection settings" onClose={closeSettings} className="surface-rail max-w-lg">
     <CompanionSettings client={client} status={bridgeStatus} preferences={preferences?.interface}
-      diagnostics={preferences?.diagnostics} onUpdateDiagnostics={updateDiagnostics}
+      diagnostics={preferences?.diagnostics} onUpdateDiagnostics={updateDiagnostics} onUpdateInterface={updateInterface}
       onAppearance={selectedWorkspace && (area === 'chat' || area === 'roleplay') && sessionReady && session?.workspaceId === selectedWorkspace
         ? () => { closeSettings(); appearance.open(); } : undefined}
       currentDeviceId={connection.deviceId} onClose={closeSettings}
@@ -671,46 +720,78 @@ export default function App() {
     : null;
 
   if (!connection) return <><ConnectionScreen client={client} onConnected={connected} />{splashOverlay}</>;
+  if (libraryOpen && viewMode.isDesktop) {
+    return <>
+      <Suspense fallback={<LaunchSplash status="Loading Library…" />}>
+        <DesktopLibraryScreen client={client} onBack={() => setLibraryOpen(false)} onSettings={openSettings} />
+      </Suspense>
+      {settingsDialog}
+      {splashOverlay}
+    </>;
+  }
   if (selectedWorkspace) {
     const workspace = workspaces.find(item => item.id === selectedWorkspace);
     const chatThread = threadForArea(area, session?.thread === 'roleplay' ? 'roleplay' : 'chat');
     const awaitingActivation = (area === 'chat' || area === 'roleplay') &&
       (session?.workspaceId !== selectedWorkspace || session.area !== area || session.thread !== chatThread);
     const areaFull = (name: WorkspaceArea) => capabilities?.areas?.[name] === 'full';
+    const chaptersVisible = wideDesktop ? desktopChaptersOpen : chaptersOpen;
     const headerAction = area === 'writing' && areaFull('writing')
-      ? <button type="button" aria-label="Chapters" onClick={() => setChaptersOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-text-secondary"><BookOpen size={18} />Chapters</button>
+      ? <button type="button" aria-label="Chapters" aria-pressed={wideDesktop ? desktopChaptersOpen : undefined} onClick={() => wideDesktop ? setDesktopChaptersOpen(v => !v) : setChaptersOpen(true)} className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-xs font-medium transition-colors hover:bg-tint/5 ${wideDesktop && desktopChaptersOpen ? 'bg-accent/15 text-accent' : 'text-text-secondary hover:text-text-primary'}`}><BookOpen size={18} />Chapters</button>
       : area === 'worldbuild' && areaFull('worldbuild')
-      ? <button type="button" aria-label="Review queue" onClick={() => setWorldbuildReviewOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-text-secondary"><ShieldAlert size={18} />Review</button>
+      ? <button type="button" aria-label="Review queue" onClick={() => setWorldbuildReviewOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-xs font-medium text-text-secondary hover:bg-tint/5 hover:text-text-primary"><ShieldAlert size={18} />Review</button>
       : area === 'memory' && areaFull('memory')
-      ? <button type="button" aria-label="Recall test" onClick={() => setRecallOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-text-secondary"><Sparkles size={18} />Recall</button>
+      ? <button type="button" aria-label="Recall test" onClick={() => setRecallOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-xs font-medium text-text-secondary hover:bg-tint/5 hover:text-text-primary"><Sparkles size={18} />Recall</button>
       : area === 'files' && areaFull('files')
-      ? <button type="button" aria-label="Upload file" onClick={() => setFilesUploadOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-xs font-medium text-text-secondary"><Upload size={18} />Upload</button>
+      ? <button type="button" aria-label="Upload file" onClick={() => setFilesUploadOpen(true)} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-xs font-medium text-text-secondary hover:bg-tint/5 hover:text-text-primary"><Upload size={18} />Upload</button>
       : undefined;
-    return <>
-      <WorkspaceShell
-        previewing={!!appearance.draft}
-        workspaceId={selectedWorkspace}
-        workspaceTitle={workspace?.title}
-        area={area}
-        experienceMode={workspace?.experienceMode || 'standard'}
-        onExperienceModeChange={changeExperienceMode}
-        capabilities={capabilities}
-        error={workspaceError || capabilityError}
-        onAreaChange={changeArea}
-        onBack={backToWorkspaces}
-        onScene={openScene}
-        onSettings={openSettings}
-        onRetry={retrySession}
-        connectionStatus={bridgeStatus}
-        sceneEnabled={capabilities?.areas?.roleplay !== 'shell' && capabilities?.areas?.roleplay !== 'unsupported'}
-        headerAction={headerAction}
-      >
+    const sceneSheetProps = {
+      busy: pendingScene === sceneStore,
+      reprocessing: reprocessingScene === sceneStore,
+      scene: sceneState.scene,
+      characters: sceneState.characters,
+      locations: sceneState.locations || [],
+      turns: sceneState.turns,
+      timeline: {
+        recent: sceneState.recent, moreAll: sceneState.moreAll, moreChanged: sceneState.moreChanged,
+        onMore: async (all: boolean) => {
+          try {
+            const next = await sceneStore!.moreTurns(all);
+            if (next && sceneStoreRef.current === sceneStore) {
+              setSceneState((prev: any) => ({ ...prev, ...next }));
+              setSceneError(null);
+            }
+          } catch (error) {
+            if (sceneStoreRef.current === sceneStore && (error as Error).name !== 'AbortError') setSceneError(error);
+          }
+        },
+      },
+      status: sceneState.status,
+      error: sceneError,
+      onRefresh: () => { loadScene().catch(() => {}); },
+      onReprocess: reprocessNarrative,
+      onOpenSettings: () => { closeScene(); openSettings(); },
+      onAdd: (id: string) => updateScene(() => sceneStore!.addCharacter(id)),
+      onRemove: (id: string) => updateScene(() => sceneStore!.removeCharacter(id)),
+      onPresence: (id: string, presence: 'participating' | 'nearby' | 'observer') => updateScene(() => sceneStore!.setPresence(id, presence)),
+      onPatch: (patch: Record<string, unknown>) => updateScene(() => sceneStore!.patch(patch)),
+      onClose: closeScene,
+      onOpenReview: capabilities?.areas?.worldbuild === 'full' ? () => { closeScene(); setWorldbuildReviewOpen(true); void changeArea('worldbuild'); } : undefined,
+      client,
+      workspaceId: selectedWorkspace,
+    };
+    const sceneSheetNode = sceneOpen && sceneStore ? (
+      dockScene
+        ? <Suspense fallback={<p role="status" className="p-4 text-xs text-text-muted">Loading Roleplay…</p>}><DesktopRoleplayRail {...sceneSheetProps} /></Suspense>
+        : <SceneSheet {...sceneSheetProps} />
+    ) : null;
+    const workspaceBody = <>
         {!sessionReady || snapshotClient !== client || awaitingActivation ? <LaunchSplash status="Loading workspace…" />
           : area === 'chat' || area === 'roleplay'
           ? <ChatScreen previewing={!!appearance.draft} eventHandlers={chatEvents} key={`${selectedWorkspace}:${chatThread}`} client={client} workspaceId={selectedWorkspace} thread={chatThread} roleplayEnabled={workspace ? workspace.experienceMode === 'roleplay' : chatThread === 'roleplay'} offline={bridgeStatus !== 'connected'}
               userBubbleOpacity={workspace?.userBubbleOpacity} aiBubbleOpacity={workspace?.aiBubbleOpacity} />
           : area === 'writing' && areaFull('writing')
-          ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Writing…</p>}><WritingScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} chaptersOpen={chaptersOpen} onChaptersClose={() => setChaptersOpen(false)} onOpenChapters={() => setChaptersOpen(true)}
+          ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Writing…</p>}><WritingScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} chaptersOpen={chaptersVisible} onChaptersClose={() => wideDesktop ? setDesktopChaptersOpen(false) : setChaptersOpen(false)} onOpenChapters={() => wideDesktop ? setDesktopChaptersOpen(true) : setChaptersOpen(true)}
               onOpenEntity={entityId => { setWorldbuildEntityId(entityId); void changeArea('worldbuild'); }} refreshKey={areaRefresh.writing} /></Suspense>
           : area === 'worldbuild' && areaFull('worldbuild')
           ? <Suspense fallback={<p role="status" className="p-4 text-sm text-text-muted">Loading Worldbuild…</p>}><WorldbuildScreen key={selectedWorkspace} client={client} workspaceId={selectedWorkspace} initialEntityId={worldbuildEntityId} initialReviewOpen={worldbuildReviewOpen}
@@ -728,58 +809,79 @@ export default function App() {
           : <section className="m-6 min-h-0 flex-1 overflow-y-auto rounded-card border border-border-default bg-surface-panel p-6 text-text-secondary">This area is available in desktop Kallamo. The Companion MVP provides navigation and read-only status.</section>}
         {appearance.draft && !awaitingActivation && sessionReady && snapshotClient === client &&
           <AppearanceSheet {...appearance} draft={appearance.draft} />}
-      </WorkspaceShell>
-      {sceneOpen && sceneStore && <Dialog sidebar key={selectedWorkspace} label="Scene and changes" onClose={() => setOpenStore(null)}>
-        <SceneSheet
-          busy={pendingScene === sceneStore}
-          reprocessing={reprocessingScene === sceneStore}
-          scene={sceneState.scene}
-          characters={sceneState.characters}
-          locations={sceneState.locations || []}
-          turns={sceneState.turns}
-          timeline={{
-            recent: sceneState.recent, moreAll: sceneState.moreAll, moreChanged: sceneState.moreChanged,
-            onMore: async all => {
-              try {
-                const next = await sceneStore.moreTurns(all);
-                if (next && sceneStoreRef.current === sceneStore) {
-                  setSceneState((prev: any) => ({ ...prev, ...next }));
-                  setSceneError(null);
-                }
-              } catch (error) {
-                if (sceneStoreRef.current === sceneStore && (error as Error).name !== 'AbortError') setSceneError(error);
-              }
-            },
-          }}
-          status={sceneState.status}
-          error={sceneError}
-          onRefresh={() => { loadScene().catch(() => {}); }}
-          onReprocess={reprocessNarrative}
-          onOpenSettings={() => { setOpenStore(null); openSettings(); }}
-          onAdd={id => updateScene(() => sceneStore.addCharacter(id))}
-          onRemove={id => updateScene(() => sceneStore.removeCharacter(id))}
-          onPresence={(id, presence) => updateScene(() => sceneStore.setPresence(id, presence))}
-          onPatch={patch => updateScene(() => sceneStore.patch(patch))}
-          onClose={() => setOpenStore(null)}
-          onOpenReview={capabilities?.areas?.worldbuild === 'full' ? () => { setOpenStore(null); setWorldbuildReviewOpen(true); void changeArea('worldbuild'); } : undefined}
-          client={client}
-          workspaceId={selectedWorkspace}
-        />
+      </>;
+    const shellProps = {
+      previewing: !!appearance.draft,
+      workspaceId: selectedWorkspace,
+      workspaceTitle: workspace?.title,
+      area,
+      experienceMode: (workspace?.experienceMode || 'standard') as 'standard' | 'roleplay',
+      onExperienceModeChange: changeExperienceMode,
+      capabilities,
+      error: workspaceError || capabilityError,
+      onAreaChange: changeArea,
+      onBack: backToWorkspaces,
+      onScene: toggleScene,
+      onSettings: openSettings,
+      onRetry: retrySession,
+      connectionStatus: bridgeStatus,
+      sceneEnabled: capabilities?.areas?.roleplay !== 'shell' && capabilities?.areas?.roleplay !== 'unsupported',
+      sceneOpen,
+      headerAction,
+    };
+    return <>
+      {viewMode.isDesktop ? (
+        <Suspense fallback={<LaunchSplash status="Loading workspace…" />}>
+          <DesktopWorkspaceShell
+            {...shellProps}
+            onOpenLibrary={() => setLibraryOpen(true)}
+            sidePanel={dockScene ? sceneSheetNode : undefined}
+            backdropMediaId={workspace?.experienceMode === 'roleplay' ? (sceneState.scene?.backgroundMediaId || workspace?.roleplayScene?.backgroundMediaId || workspace?.cover?.mediaId) : workspace?.cover?.mediaId}
+            fallbackBackdropMediaId={workspace?.cover?.mediaId}
+            backdropOpacity={workspace?.backdropOpacity ?? 75}
+            client={client}
+          >
+            {workspaceBody}
+          </DesktopWorkspaceShell>
+        </Suspense>
+      ) : (
+        <WorkspaceShell {...shellProps}>
+          {workspaceBody}
+        </WorkspaceShell>
+      )}
+      {!dockScene && sceneSheetNode && <Dialog sidebar key={selectedWorkspace} label="Scene and changes" onClose={closeScene}>
+        {sceneSheetNode}
       </Dialog>}
       {settingsDialog}
       {splashOverlay}
     </>;
   }
   return <>
-    <WorkspacePicker
-      workspaces={workspaces}
-      error={workspaceError || capabilityError || store.error}
-      loading={workspacesLoading}
-      onSelect={selectWorkspace}
-      onRetry={retrySession}
-      onSettings={openSettings}
-      client={client}
-    />
+    {viewMode.isDesktop ? (
+      <Suspense fallback={<LaunchSplash status="Loading workspaces…" />}>
+        <DesktopDashboard
+          workspaces={workspaces}
+          error={workspaceError || capabilityError || store.error}
+          loading={workspacesLoading}
+          onSelect={selectWorkspace}
+          onRetry={retrySession}
+          onSettings={openSettings}
+          onOpenLibrary={() => setLibraryOpen(true)}
+          onWorkspacesChanged={() => { refreshSessionAndWorkspaces().catch(() => {}); }}
+          client={client}
+        />
+      </Suspense>
+    ) : (
+      <WorkspacePicker
+        workspaces={workspaces}
+        error={workspaceError || capabilityError || store.error}
+        loading={workspacesLoading}
+        onSelect={selectWorkspace}
+        onRetry={retrySession}
+        onSettings={openSettings}
+        client={client}
+      />
+    )}
     {settingsDialog}
     {splashOverlay}
   </>;

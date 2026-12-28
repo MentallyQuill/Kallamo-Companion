@@ -7,6 +7,7 @@ import { AnchoredMenu } from '../../components/AnchoredMenu';
 import { Dialog } from '../../components/Dialog';
 import { MediaImage } from '../../components/MediaImage';
 import { MessageMarkdown } from '../chat/MessageMarkdown';
+import { fileToBase64 } from '../../lib/file-transfer';
 import { useOverlayBack } from '../../lib/use-overlay-back';
 
 const CodeBlock = lazy(() => import('../chat/CodeBlock'));
@@ -54,6 +55,8 @@ export function FilesScreen({
   const [menuFile, setMenuFile] = useState<any | null>(null);
   const menuAnchorRef = useRef<HTMLButtonElement | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<any | null>(null);
+  const [draggingOver, setDraggingOver] = useState(false);
+  const dragDepthRef = useRef(0);
 
   // Upload sheet state
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -207,31 +210,58 @@ export function FilesScreen({
     return <p role="status" className="p-4 text-sm text-text-muted">Loading files…</p>;
   }
 
+  async function uploadDropped(fileList: FileList) {
+    if (!fileList.length || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      for (const file of Array.from(fileList)) {
+        const contentBase64 = await fileToBase64(file);
+        await client.uploadFile(workspaceId, { name: file.name, contentBase64, mimeType: file.type || undefined });
+      }
+      await load();
+    } catch (err: any) {
+      setError(err?.message || 'Could not upload dropped file.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <section aria-label="Workspace files" className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-2.5 border-b border-border-subtle px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle" aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search workspace files…"
-              aria-label="Search workspace files"
-              className="field-input min-h-11 py-2 pr-3 pl-9 text-[16px]"
-            />
-          </div>
-          <button
-            type="button"
-            aria-label={viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
-            onClick={() => setViewMode(v => v === 'grid' ? 'list' : 'grid')}
-            className="grid size-11 shrink-0 place-items-center rounded-control border border-border-default bg-surface-input text-text-secondary"
-          >
-            {viewMode === 'grid' ? <List size={18} /> : <Grid2x2 size={18} />}
-          </button>
+    <section
+      aria-label="Workspace files"
+      className="relative flex min-h-0 flex-1 flex-col"
+      onDragEnter={e => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        dragDepthRef.current += 1;
+        setDraggingOver(true);
+      }}
+      onDragOver={e => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+      }}
+      onDragLeave={e => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+        if (dragDepthRef.current === 0) setDraggingOver(false);
+      }}
+      onDrop={e => {
+        if (!e.dataTransfer.files?.length) return;
+        e.preventDefault();
+        dragDepthRef.current = 0;
+        setDraggingOver(false);
+        void uploadDropped(e.dataTransfer.files);
+      }}
+    >
+      {draggingOver && (
+        <div className="pointer-events-none absolute inset-4 z-40 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-accent/55 bg-scrim/75 backdrop-blur-xs">
+          <Upload size={34} className="text-accent" aria-hidden="true" />
+          <span className="text-sm font-bold text-text-primary">Drop files here to upload</span>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+      )}
+      <div className="ws-clear shrink-0 border-b border-gray-800/80 bg-surface-canvas/35 px-4 py-3 lg:flex lg:items-center lg:justify-between lg:gap-4 lg:px-5 lg:py-4">
+        <div className="flex flex-wrap gap-1.5 overflow-x-auto pb-2 lg:pb-0">
           {([
             { id: 'all', label: 'All' },
             { id: 'images', label: 'Images' },
@@ -245,55 +275,84 @@ export function FilesScreen({
               type="button"
               aria-pressed={category === pill.id}
               onClick={() => setCategory(pill.id)}
-              className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${
-                category === pill.id ? 'border-accent bg-accent/15 text-accent' : 'border-border-subtle bg-surface-input text-text-muted'
+              className={`min-h-9 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-all lg:min-h-0 lg:py-1.5 lg:text-[0.625rem] lg:font-bold lg:tracking-wider lg:uppercase ${
+                category === pill.id
+                  ? 'border-accent/40 bg-accent/20 text-accent shadow-md shadow-accent/5'
+                  : 'border-gray-800 bg-transparent text-gray-400 hover:border-gray-700 hover:text-text-primary'
               }`}
             >{pill.label}</button>
           ))}
         </div>
+        <div className="flex items-center gap-2 lg:w-auto">
+          <div className="relative min-w-0 flex-1 lg:w-64 lg:flex-none">
+            <Search size={14} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder="Search workspace files..."
+              aria-label="Search workspace files"
+              className="ws-well field-input min-h-11 py-2 pr-3 pl-8 text-[16px] lg:min-h-0 lg:rounded-xl lg:py-1.5 lg:text-xs"
+            />
+          </div>
+          <button
+            type="button"
+            aria-label={viewMode === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
+            onClick={() => setViewMode(v => v === 'grid' ? 'list' : 'grid')}
+            className="grid size-11 shrink-0 place-items-center rounded-control border border-border-default bg-surface-input text-text-secondary lg:size-8"
+          >
+            {viewMode === 'grid' ? <List size={15} /> : <Grid2x2 size={15} />}
+          </button>
+        </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:p-6">
         {error && <div role="alert" className="mb-3 rounded-control border border-status-warning/40 bg-status-warning/10 p-3 text-xs text-text-secondary">{error}</div>}
         {!filtered.length ? (
           <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">
-            {items.length ? 'No files match this filter.' : 'No files in this workspace yet. Use Upload to add photos or documents.'}
+            {items.length ? 'No files match this filter.' : 'No files in this workspace yet. Drop files here or use Upload to add photos or documents.'}
           </div>
         ) : effectiveMode === 'grid' ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 lg:gap-4 xl:grid-cols-6">
             {filtered.map(item => (
-              <div key={item.id} className="relative flex flex-col overflow-hidden rounded-card border border-border-subtle bg-surface-panel">
-                <button type="button" onClick={() => void openPreview(item)} className="relative aspect-[4/3] w-full overflow-hidden bg-surface-input text-left">
+              <div key={item.id} className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-gray-800/80 bg-surface-panel/45 shadow-md transition-all hover:border-accent/30 lg:aspect-[4/5]">
+                <button type="button" onClick={() => void openPreview(item)} className="relative aspect-[4/3] w-full flex-1 overflow-hidden bg-surface-abyss/20 text-left lg:aspect-auto">
                   {item.category === 'images' ? (
                     item.source === 'ai'
-                      ? <img src={item.url} alt={item.name} className="h-full w-full object-cover" />
+                      ? <img src={item.url} alt={item.name} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
                       : <MediaImage mediaId={item.mediaId} client={client} alt={item.name} label={item.name} className="h-full w-full rounded-none border-0" />
                   ) : (
-                    <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-text-muted">
-                      <CategoryIcon category={item.category} />
-                      <span className="text-[0.6875rem] font-semibold uppercase tracking-wider">{item.extension.replace('.', '') || item.category}</span>
+                    <div className="flex h-full w-full items-center justify-center">
+                      <div className="rounded-full border border-gray-800/40 bg-surface-canvas/50 p-4 text-text-muted">
+                        <CategoryIcon category={item.category} />
+                      </div>
                     </div>
                   )}
-                  {item.isPinned && (
-                    <span className="absolute top-2 left-2 rounded-full bg-surface-overlay p-1 text-accent" aria-label="Pinned"><Pin size={12} /></span>
-                  )}
-                  {item.source === 'ai' && (
-                    <span className="absolute top-2 right-2 rounded-full bg-surface-overlay px-2 py-0.5 text-[0.625rem] font-semibold text-accent">AI</span>
-                  )}
+                  <div className="absolute top-2 left-2 z-10 flex flex-col gap-1">
+                    {item.isPinned && (
+                      <span className="rounded border border-accent/30 bg-accent/15 px-1.5 py-0.5 font-sans text-[0.5rem] font-bold tracking-wider text-accent uppercase" aria-label="Pinned">Pinned</span>
+                    )}
+                    {item.source === 'ai' && (
+                      <span className="rounded border border-cyan-500/25 bg-cyan-500/10 px-1.5 py-0.5 font-sans text-[0.5rem] font-bold tracking-wider text-cyan-400 uppercase">AI Generated</span>
+                    )}
+                  </div>
                 </button>
-                <div className="flex items-center gap-1 px-2.5 py-2">
+                <div className="flex shrink-0 items-center gap-1 border-t border-gray-800/80 bg-surface-canvas/70 px-2.5 py-2 lg:px-3 lg:py-2.5">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-medium text-text-primary">{item.name}</p>
-                    <p className="text-[0.6875rem] text-text-muted">{item.source === 'ai' ? 'Generated' : formatBytes(item.size)}</p>
+                    <p className="truncate text-xs font-medium text-gray-200 lg:text-[0.6875rem] lg:font-bold lg:tracking-wide" title={item.name}>{item.name}</p>
+                    <p className="mt-0.5 flex items-center justify-between font-mono text-[0.625rem] text-gray-500 uppercase">
+                      <span>{item.extension || item.category}</span>
+                      <span>{item.source === 'ai' ? 'AI' : formatBytes(item.size)}</span>
+                    </p>
                   </div>
                   {item.source !== 'ai' && (
                     <button
                       type="button"
                       aria-label={`Actions for ${item.name}`}
                       onClick={e => { menuAnchorRef.current = e.currentTarget; setMenuFile(item); }}
-                      className="grid size-10 shrink-0 place-items-center rounded-control text-text-muted hover:bg-tint/5"
+                      className="grid size-9 shrink-0 place-items-center rounded-control text-text-muted hover:bg-tint/5 lg:size-7"
                     >
-                      <MoreHorizontal size={17} />
+                      <MoreHorizontal size={15} />
                     </button>
                   )}
                 </div>
@@ -301,9 +360,9 @@ export function FilesScreen({
             ))}
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             {filtered.map(item => (
-              <div key={item.id} className="flex items-center gap-3 rounded-card border border-border-subtle bg-surface-panel px-3 py-2.5">
+              <div key={item.id} className="flex items-center gap-3 rounded-card border border-border-subtle bg-surface-panel px-3 py-2.5 transition-colors hover:border-border-default">
                 <button type="button" onClick={() => void openPreview(item)} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left">
                   <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface-input text-text-muted">
                     <CategoryIcon category={item.category} />

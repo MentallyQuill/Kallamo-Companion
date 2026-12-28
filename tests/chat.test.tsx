@@ -169,6 +169,15 @@ describe('Companion chat', () => {
     expect(isComposerSubmitKey({ key: 'Enter', shiftKey: false, nativeEvent: { isComposing: true } })).toBe(false);
   });
 
+  test('sends on Enter only with a mouse and keyboard, never while composing or with Shift', () => {
+    expect(isComposerSubmitKey({ key: 'Enter', shiftKey: false }, true)).toBe(true);
+    expect(isComposerSubmitKey({ key: 'Enter', shiftKey: true }, true)).toBe(false);
+    expect(isComposerSubmitKey({ key: 'Enter', shiftKey: false, ctrlKey: true }, false)).toBe(true);
+    expect(isComposerSubmitKey({ key: 'Enter', shiftKey: false, metaKey: true }, false)).toBe(true);
+    expect(isComposerSubmitKey({ key: 'Enter', shiftKey: false, nativeEvent: { isComposing: true } }, true)).toBe(false);
+    expect(isComposerSubmitKey({ key: 'a', shiftKey: false }, true)).toBe(false);
+  });
+
   test('clears the composer draft immediately once a send is accepted', async () => {
     const drafts = createDraftStore();
     const client = { sendMessage: vi.fn().mockResolvedValue({ runId: 'r-accepted' }) };

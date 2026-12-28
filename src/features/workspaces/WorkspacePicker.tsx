@@ -73,7 +73,7 @@ function Activity({ workspace, now }: { workspace: Workspace; now: number }) {
 
 function Mode({ roleplay, badge = false }: { roleplay: boolean; badge?: boolean }) {
   const Icon = roleplay ? Drama : MessageSquare;
-  return <span className={'inline-flex shrink-0 items-center gap-1 font-medium ' +
+  return <span className={'inline-flex shrink-0 items-center gap-1.5 font-medium ' +
     (badge ? 'rounded-full border px-2 py-0.5 text-xs backdrop-blur-md ' + (roleplay
       ? 'border-roleplay/45 bg-roleplay-soft/55 text-roleplay-text' : 'border-tint/15 bg-scrim/60 text-text-secondary')
       : roleplay ? 'text-roleplay-text' : 'text-text-secondary')}>
@@ -106,6 +106,17 @@ export function WorkspacePicker({ workspaces = [], error, loading = false, onSel
     return () => clearInterval(timer);
   }, []);
   useEffect(() => { list.current?.scrollTo(0, 0); }, [query, sort]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      event.preventDefault();
+      search.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   const needle = query.trim().toLowerCase();
   const { featured, rows } = useMemo(() => {
     const matches = workspaces.filter(workspace => !needle || workspace.title.toLowerCase().includes(needle)
@@ -122,7 +133,7 @@ export function WorkspacePicker({ workspaces = [], error, loading = false, onSel
 
   return <main ref={frame} className="workspace-frame ws-page flex min-h-0 flex-col overflow-hidden text-text-primary">
     <header className="ws-head shrink-0 border-b border-border-subtle">
-      <div className="mx-auto max-w-3xl px-3 pb-2.5">
+      <div className="mx-auto max-w-5xl px-3 pb-2.5 lg:px-6">
         <div className="flex min-h-13 items-center gap-2.5">
           <KallamoLogo size={20} animated={false} aria-hidden="true" className="shrink-0" />
           <h1 className="text-lg leading-tight font-bold tracking-tight">Workspaces</h1>
@@ -150,7 +161,7 @@ export function WorkspacePicker({ workspaces = [], error, loading = false, onSel
       </div>
     </header>
     <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div className="mx-auto max-w-3xl px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div className="mx-auto max-w-5xl px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:px-6 lg:pt-5">
         {installState.canPrompt && !installDismissed && (
           <div className="mb-3 flex items-center gap-2.5 rounded-card border border-accent/35 bg-accent/10 px-3 py-2 text-xs">
             <Download size={16} aria-hidden="true" className="shrink-0 text-accent" />
@@ -202,9 +213,9 @@ export function WorkspacePicker({ workspaces = [], error, loading = false, onSel
             </span>
           </span>
         </button>}
-        <div className="library-rows divide-y divide-border-subtle">
+        <div className="library-rows divide-y divide-border-subtle md:mt-3 md:grid md:grid-cols-2 md:gap-2.5 md:divide-y-0">
           {rows.map(workspace => <button key={workspace.id} type="button" onClick={() => onSelect(workspace.id)}
-            className="flex min-h-16 w-full items-center gap-3 px-1 py-2 text-left hover:bg-tint/5 focus-visible:ring-2 focus-visible:ring-accent/50">
+            className="flex min-h-16 w-full items-center gap-3 px-1 py-2 text-left transition-colors hover:bg-tint/5 focus-visible:ring-2 focus-visible:ring-accent/50 md:rounded-card md:border md:border-border-subtle md:bg-surface-panel md:px-3 md:py-2.5 md:hover:border-accent/40 md:hover:bg-surface-hover">
             <Artwork workspace={workspace} client={client} />
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="flex items-start gap-1.5">

@@ -16,9 +16,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPLv3-1f4b5a?style=flat-square&amp;labelColor=011419" alt="AGPLv3 license" /></a>
 </p>
 
-**Companion lets you use [Kallamo](https://github.com/Kallamo/Kallamo) from your phone’s browser—across Chat, Roleplay, Writing, Worldbuild, Memory, Files, and Configuration.** Open a story, take your next turn, read and edit chapters, triage Worldbuild updates, manage memory and files, and tune workspace settings while your PC runs Kallamo and talks to the AI model you chose.
+**Companion lets you use [Kallamo](https://github.com/Kallamo/Kallamo) from a desktop or mobile browser across Chat, Roleplay, Writing, Worldbuild, Memory, Files, and Configuration.** Open a story, take your next turn, read and edit chapters, triage Worldbuild updates, manage memory and files, and tune workspace settings while your PC runs Kallamo and talks to the AI model you chose.
 
-The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
+The **bridge** connects your browser to the desktop app over home Wi-Fi or Tailscale. Keep Kallamo open on your PC. There’s nothing to install on your phone.
 
 ## Install from official Kallamo source
 
@@ -29,6 +29,18 @@ The **bridge** connects your phone to the desktop app over home Wi-Fi or Tailsca
 3. Open Kallamo and [connect your phone](#connect-your-phone).
 
 > **Prefer automated setup?** Point your coding assistant at `https://github.com/MentallyQuill/Kallamo-Companion` and ask it to follow the source installation guide, verify and apply the latest compatible patch, build Kallamo and help configure LAN or Tailscale access.
+
+## Choose your layout
+
+Open the same Companion address on a computer, tablet or phone. Pair each browser once. **Auto** uses the desktop layout on wide screens with a mouse or trackpad. Choose **Desktop** or **Mobile** in Companion settings to override it for that browser.
+
+The desktop layout brings Kallamo’s workspace library, editors and Roleplay sidebar to your browser. Scroll through a long scene while the message box stays in place, or collapse the sidebar and open Inventory from the rail.
+
+### Settings in the desktop layout
+
+- **Connections → Manage models** lets you fetch models from supported providers, type a model ID or remove a model from the saved list. Save to make the list available to profiles and AI roles. Set up providers and manage keys in the installed app.
+- **AI roles**, **Generation**, **Retrieval**, **Embeddings** and **Diagnostics** change how Kallamo handles your work across devices. These settings are shared.
+- **Appearance → Christmas look** turns off snow, lights and garlands together. Your individual decoration choices are kept for when you turn it back on.
 
 ## A turn in The Drowned Bell
 
@@ -96,7 +108,7 @@ For a first session, open an included roleplay example or import a copy of your 
 
 ## Community
 
-Join the [Kallamo Discord](https://discord.com/invite/CE4C9JRS9H) or [report a Companion issue](https://github.com/MentallyQuill/Kallamo-Companion/issues). When reporting a problem, include your phone, browser and installed Companion version. Leave out private stories, addresses and pairing codes.
+Join the [Kallamo Discord](https://discord.com/invite/CE4C9JRS9H) or [report a Companion issue](https://github.com/MentallyQuill/Kallamo-Companion/issues). When reporting a problem, include your device, layout, browser and installed Companion version. Leave out private stories, addresses and pairing codes.
 
 ## For developers
 

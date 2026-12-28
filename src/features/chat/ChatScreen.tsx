@@ -1,6 +1,6 @@
 import { useOverlayBack } from '../../lib/use-overlay-back';
 import { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronUp, Paperclip, Search, X } from 'lucide-react';
 import { createDraftStore } from '../../lib/drafts';
 import type { CompanionEvent } from '../../lib/events';
 import { ChatMessageStore } from './message-store';
@@ -645,8 +645,136 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   const displayMessages = useMemo(() => mergeOptimisticMessage(messages, optimisticMessage), [messages, optimisticMessage]);
   const effectiveStreaming = streaming || (sendingHandshake ? { runId: null, state: 'generating', progress: { status: 'Sending…' }, optimistic: true } : null);
 
+  // Desktop in-chat Find (Ctrl/Cmd+F)
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [findIndex, setFindIndex] = useState(0);
+  const findInputRef = useRef<HTMLInputElement>(null);
+
+  // Desktop drag-and-drop file upload onto conversation
+  const [draggingFile, setDraggingFile] = useState(false);
+  const dragDepthRef = useRef(0);
+  const [uploadNotice, setUploadNotice] = useState('');
+
+  const findMatches = useMemo(() => {
+    const q = findQuery.trim().toLowerCase();
+    if (!q) return [] as string[];
+    return displayMessages
+      .filter((m: any) => String(m?.content || '').toLowerCase().includes(q))
+      .map((m: any) => String(m.id));
+  }, [displayMessages, findQuery]);
+
+  useEffect(() => {
+    setFindIndex(0);
+  }, [findQuery, workspaceId, thread]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f') return;
+      if (document.documentElement.dataset.uiMode !== 'desktop') return;
+      if ((event.target as Element | null)?.closest?.('[role="dialog"], [role="menu"]')) return;
+      event.preventDefault();
+      setFindOpen(true);
+      requestAnimationFrame(() => findInputRef.current?.select());
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!findOpen || !findMatches.length) return;
+    const matchId = findMatches[Math.min(findIndex, findMatches.length - 1)];
+    const node = threadRef.current?.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(matchId)}"]`);
+    node?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [findOpen, findMatches, findIndex]);
+
+  const stepFind = (delta: number) => {
+    if (!findMatches.length) return;
+    setFindIndex(i => (i + delta + findMatches.length) % findMatches.length);
+  };
+
+  async function handleDroppedFiles(fileList: FileList) {
+    if (!client?.uploadFile || !fileList.length) return;
+    const files = Array.from(fileList);
+    let uploaded = 0;
+    for (const file of files) {
+      try {
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        }
+        await client.uploadFile(workspaceId, { name: file.name, contentBase64: btoa(binary), mimeType: file.type || undefined });
+        uploaded += 1;
+      } catch {
+        setSendError(`Could not upload ${file.name}.`);
+      }
+    }
+    if (uploaded > 0) {
+      setUploadNotice(uploaded === 1 ? `Uploaded ${files[0].name} to workspace files.` : `Uploaded ${uploaded} files to workspace files.`);
+      setTimeout(() => setUploadNotice(''), 4000);
+    }
+  }
+
   return <section aria-label="Conversation" className="conversation relative flex min-h-0 flex-1 flex-col text-text-primary"
+    onDragEnter={event => {
+      if (document.documentElement.dataset.uiMode !== 'desktop' || !event.dataTransfer.types.includes('Files')) return;
+      event.preventDefault();
+      dragDepthRef.current += 1;
+      setDraggingFile(true);
+    }}
+    onDragOver={event => {
+      if (document.documentElement.dataset.uiMode !== 'desktop' || !event.dataTransfer.types.includes('Files')) return;
+      event.preventDefault();
+    }}
+    onDragLeave={event => {
+      if (document.documentElement.dataset.uiMode !== 'desktop' || !event.dataTransfer.types.includes('Files')) return;
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setDraggingFile(false);
+    }}
+    onDrop={event => {
+      if (document.documentElement.dataset.uiMode !== 'desktop' || !event.dataTransfer.files?.length) return;
+      event.preventDefault();
+      dragDepthRef.current = 0;
+      setDraggingFile(false);
+      void handleDroppedFiles(event.dataTransfer.files);
+    }}
     style={{ '--user-opacity': `${userBubbleOpacity}%`, '--ai-opacity': `${aiBubbleOpacity}%` } as React.CSSProperties}>
+    {draggingFile && (
+      <div className="pointer-events-none absolute inset-4 z-40 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-accent/50 bg-scrim/75 backdrop-blur-xs">
+        <Paperclip size={36} className="text-accent" aria-hidden="true" />
+        <span className="text-sm font-bold text-text-primary">Drop files here to upload to this workspace</span>
+      </div>
+    )}
+    {findOpen && (
+      <div role="search" aria-label="Find in conversation" className="absolute top-3 right-6 z-30 flex items-center gap-1.5 rounded-xl border border-border-default bg-surface-panel/95 px-2.5 py-1.5 shadow-overlay backdrop-blur-md">
+        <Search size={14} className="shrink-0 text-text-muted" aria-hidden="true" />
+        <input
+          ref={findInputRef}
+          autoFocus
+          type="search"
+          aria-label="Find in conversation"
+          placeholder="Find in chat…"
+          value={findQuery}
+          onChange={e => setFindQuery(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Escape') { e.preventDefault(); setFindOpen(false); }
+            if (e.key === 'Enter') { e.preventDefault(); stepFind(e.shiftKey ? -1 : 1); }
+          }}
+          className="h-7 w-48 bg-transparent text-xs text-text-primary focus:outline-none"
+        />
+        <span className="min-w-12 text-center text-[0.6875rem] text-text-muted tabular-nums">
+          {findQuery.trim() ? (findMatches.length ? `${(findIndex % findMatches.length) + 1} / ${findMatches.length}` : '0 / 0') : ''}
+        </span>
+        <button type="button" aria-label="Previous match" disabled={!findMatches.length} onClick={() => stepFind(-1)}
+          className="grid size-7 place-items-center rounded text-text-secondary hover:bg-tint/10 disabled:opacity-35"><ChevronUp size={15} /></button>
+        <button type="button" aria-label="Next match" disabled={!findMatches.length} onClick={() => stepFind(1)}
+          className="grid size-7 place-items-center rounded text-text-secondary hover:bg-tint/10 disabled:opacity-35"><ChevronDown size={15} /></button>
+        <button type="button" aria-label="Close find" onClick={() => setFindOpen(false)}
+          className="grid size-7 place-items-center rounded text-text-muted hover:bg-tint/10 hover:text-text-primary"><X size={15} /></button>
+      </div>
+    )}
     <div ref={threadRef} onScroll={event => {
       const el = event.currentTarget;
       const distanceFromBottom = el.scrollHeight - el.clientHeight - el.scrollTop;
@@ -654,7 +782,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       following.current = atBottom;
       if (atBottom) clearNewReplyCue();
     }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div inert={previewing} className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pt-4 pb-1 sm:px-5">
+      <div inert={previewing} className="chat-column mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pt-4 pb-1 sm:px-5">
       {loading && <p role="status" className="text-sm text-text-muted">Loading conversation…</p>}
       {hasMore && <button type="button" onClick={() => { following.current = false; store.loadOlder().then(() => publishStore()).catch(error => setSendError(error.message)); }} className="min-h-11 self-center text-xs text-accent">Show earlier messages</button>}
       {!loading && !historyError && !displayMessages.length && <div className="rounded-card border border-border-subtle bg-surface-panel p-6 text-center text-sm text-text-muted">No messages yet. Write the first turn to start this conversation.</div>}
@@ -682,6 +810,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       {targetError && <button className="chat-action" onClick={() => retryRead.current('targets')}>Retry reply targets</button>}
       {statusError && <button className="chat-action" onClick={() => retryRead.current('status')}>Retry generation status</button>}
       {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
+      {uploadNotice && <p role="status" className="mb-2 rounded-control bg-status-success/15 p-2 text-xs font-medium text-status-success">{uploadNotice}</p>}
       </div>
       <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} sending={sendingHandshake} targets={targets} targetId={targetId} onTarget={selectTarget} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
     </div>

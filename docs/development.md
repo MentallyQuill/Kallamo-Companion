@@ -18,9 +18,17 @@ The Vite server proxies `/api` to `127.0.0.1:47343`. Enable **Settings â†’ App â
 
 ## Official Kallamo source patch
 
-The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to verify the included beta.15 patch, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
+The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to verify the included beta.16 patch, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
 
 The patch contains only the integration diff and the `companion/` browser source. Do not add a second Kallamo checkout, `node_modules/`, or `dist/` to the patch repository.
+
+## Desktop browser integration
+
+The standalone Vite project provides the browser shell and mobile layout. For the shared desktop renderer, build the patched Kallamo checkout. Its build runs `tools/build-desktop-preview.mjs` to compile the renderer with `companion/src/browser-preload.js` and serve it under `/desktop/`. A paired browser checks the bridge capabilities before opening that layout.
+
+The authenticated `/api/v1/desktop/rpc` route accepts only registered actions. Keep the action list in `src/shared/companion/desktop-actions.json` aligned with the handlers. Settings changes use a field-by-field patch. Model discovery takes a connection ID and reads credentials on the host. Model saves compare the prior list before updating only the models column.
+
+For a quick integration check, install Playwright Chromium in the embedded Companion project, build Kallamo and run `node tools/check-desktop-preview.cjs` from the Kallamo root. The check uses an isolated workspace, an in-memory database and a simulated provider.
 
 ## LAN and Tailscale
 
@@ -63,7 +71,7 @@ The app restores workspace and area routes from browser history. Each tab shares
 
 ## Current limits
 
-The API client and event client are transport adapters. A native shell can wrap this PWA without changing workspace or narrative behavior. Advanced desktop authoring tools (Entity Templates, print page setup and PDF/book exports, bulk merge/import packages, and global AI Connection/Library editing) remain on desktop.
+Provider credentials, connection setup, engine installation, backups and manual re-indexing require the installed app. The desktop browser can edit model lists on existing connections. The mobile layout offers a smaller settings panel.
 
 ## Local and private connections
 

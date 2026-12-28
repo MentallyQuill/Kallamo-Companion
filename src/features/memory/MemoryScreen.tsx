@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, BookMarked, FileText, History, MoreHorizontal, Plus, Search, Sparkles, StickyNote, Trash2, X,
+  ArrowLeft, BookMarked, Download, FileText, History, MoreHorizontal, Plus, Search, Sparkles, StickyNote, Trash2, Upload, X,
 } from 'lucide-react';
 import { AnchoredMenu } from '../../components/AnchoredMenu';
 import { Dialog } from '../../components/Dialog';
 import { MessageMarkdown } from '../chat/MessageMarkdown';
+import { downloadBase64File, fileToBase64 } from '../../lib/file-transfer';
 import { useOverlayBack } from '../../lib/use-overlay-back';
 
 type ModeFilter = 'all' | 'always' | 'searchable' | 'history';
@@ -438,60 +439,132 @@ export function MemoryScreen({
   );
 
   return (
-    <section aria-label="Workspace memory" className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-2.5 border-b border-border-subtle px-4 py-3">
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-mode-always">Always-on budget</span>
-            <span className="tabular-nums text-text-muted">{alwaysTokens.toLocaleString()} / {maxContext.toLocaleString()} tok</span>
+    <section aria-label="Workspace memory" className="flex min-h-0 flex-1 flex-row overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="shrink-0 space-y-3 border-b border-border-subtle px-4 py-3 lg:px-6 lg:pt-5 lg:pb-2.5">
+          <div className="hidden items-start justify-between gap-4 lg:flex">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold tracking-tight text-text-primary">Memory &amp; Knowledge</h2>
+              <p className="caption mt-0.5">What the AI always carries, what it looks up when relevant, and what it remembers from earlier.</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <div className="relative w-60">
+                <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Search memory"
+                  aria-label="Search memory"
+                  className="field-input h-9 pr-3 pl-9 text-sm"
+                />
+              </div>
+              {client.exportMemory && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  title="Export memory notes (.klkb)"
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      const res = await client.exportMemory(workspaceId);
+                      if (res?.contentBase64) downloadBase64File(res.fileName || 'memory.klkb', res.mimeType, res.contentBase64);
+                    } catch (err: any) { setError(err?.message || 'Could not export memory.'); }
+                    finally { setBusy(false); }
+                  }}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border border-border-default bg-surface-panel/70 px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary"
+                >
+                  <Download size={14} />Export
+                </button>
+              )}
+              {client.importMemory && (
+                <label className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-control border border-border-default bg-surface-panel/70 px-3 text-xs font-semibold text-text-secondary hover:bg-surface-hover hover:text-text-primary">
+                  <Upload size={14} />Import
+                  <input
+                    type="file"
+                    accept=".klkb,.json,application/json"
+                    className="sr-only"
+                    onChange={async event => {
+                      const file = event.target.files?.[0];
+                      event.currentTarget.value = '';
+                      if (!file) return;
+                      setBusy(true);
+                      setError(null);
+                      try {
+                        const contentBase64 = await fileToBase64(file);
+                        const res = await client.importMemory(workspaceId, { contentBase64 });
+                        if (res?.memory) setMemory(res.memory);
+                        else await load();
+                      } catch (err: any) { setError(err?.message || 'Could not import .klkb file.'); }
+                      finally { setBusy(false); }
+                    }}
+                  />
+                </label>
+              )}
+              <button type="button" onClick={openNewNote} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control bg-accent/90 px-3.5 text-xs font-semibold text-on-accent hover:bg-accent">
+                <Plus size={14} />Add
+              </button>
+            </div>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-surface-input">
-            <div className={`h-full rounded-full ${budgetPct >= 85 ? 'bg-status-danger' : budgetPct >= 60 ? 'bg-status-warning' : 'bg-mode-always'}`} style={{ width: `${budgetPct}%` }} />
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle" aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search notes, files, summaries…"
-              aria-label="Search memory"
-              className="field-input min-h-11 py-2 pr-3 pl-9 text-[16px]"
-            />
-          </div>
-          <button type="button" onClick={openNewNote} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control bg-accent px-3.5 text-xs font-semibold text-on-accent">
-            <Plus size={16} />Note
-          </button>
-        </div>
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5">
-          {([
-            { id: 'all', label: 'All' },
-            { id: 'always', label: `Always on (${alwaysItems.length})` },
-            { id: 'searchable', label: `Searchable (${searchableItems.length})` },
-            { id: 'history', label: `History (${historyItems.length})` },
-          ] as const).map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              aria-pressed={filter === tab.id}
-              onClick={() => setFilter(tab.id)}
-              className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-semibold ${
-                filter === tab.id ? 'border-accent bg-accent/15 text-accent' : 'border-border-subtle bg-surface-input text-text-muted'
-              }`}
-            >{tab.label}</button>
-          ))}
-        </div>
-      </div>
 
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="space-y-1 lg:hidden">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-mode-always">Always-on budget</span>
+              <span className="tabular-nums text-text-muted">{alwaysTokens.toLocaleString()} / {maxContext.toLocaleString()} tok</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-surface-input">
+              <div className={`h-full rounded-full ${budgetPct >= 85 ? 'bg-status-danger' : budgetPct >= 60 ? 'bg-status-warning' : 'bg-mode-always'}`} style={{ width: `${budgetPct}%` }} />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 lg:hidden">
+            <div className="relative min-w-0 flex-1">
+              <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Search notes, files, summaries…"
+                aria-label="Search memory"
+                className="field-input min-h-11 py-2 pr-3 pl-9 text-[16px]"
+              />
+            </div>
+            <button type="button" onClick={openNewNote} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-control bg-accent px-3.5 text-xs font-semibold text-on-accent">
+              <Plus size={16} />Note
+            </button>
+          </div>
+          <div role="tablist" aria-label="Memory mode" className="flex items-center gap-1 overflow-x-auto pb-0.5">
+            {([
+              { id: 'all', label: 'All', count: alwaysItems.length + searchableItems.length + historyItems.length, dot: null },
+              { id: 'always', label: 'Always on', count: alwaysItems.length, dot: 'bg-mode-always' },
+              { id: 'searchable', label: 'Searchable', count: searchableItems.length, dot: 'bg-mode-searchable' },
+              { id: 'history', label: 'History', count: historyItems.length, dot: 'bg-mode-history' },
+            ] as const).map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={filter === tab.id}
+                aria-pressed={filter === tab.id}
+                onClick={() => setFilter(tab.id)}
+                className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors lg:text-sm ${
+                  filter === tab.id ? 'bg-surface-hover text-text-primary' : 'text-text-muted hover:bg-tint/[0.03] hover:text-text-primary'
+                }`}
+              >
+                {tab.dot && <span className={`h-[0.4375rem] w-[0.4375rem] rounded-full ${tab.dot}`} aria-hidden="true" />}
+                {tab.label}
+                <span className="text-xs text-text-subtle tabular-nums">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:px-6 lg:pt-4 lg:pb-16">
         {error && <div role="alert" className="rounded-control border border-status-warning/40 bg-status-warning/10 p-3 text-xs text-text-secondary">{error}</div>}
 
         {(filter === 'all' || filter === 'always') && (
           <div>
             <h3 className="eyebrow mb-2 text-mode-always">Always on · Sent every turn</h3>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
               {alwaysItems.map(renderCard)}
               {!alwaysItems.length && <p className="caption">No always-on notes or files.</p>}
             </div>
@@ -501,7 +574,7 @@ export function MemoryScreen({
         {(filter === 'all' || filter === 'searchable') && (
           <div>
             <h3 className="eyebrow mb-2 text-mode-searchable">Searchable · Retrieved when relevant</h3>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
               {searchableItems.map(renderCard)}
               {!searchableItems.length && <p className="caption">No searchable notes or indexed files.</p>}
             </div>
@@ -515,20 +588,81 @@ export function MemoryScreen({
               {experienceMode === 'roleplay' && (
                 <div className="flex gap-1 text-[0.6875rem]">
                   {(['all', 'roleplay', 'chat'] as const).map(t => (
-                    <button key={t} type="button" onClick={() => setHistoryThread(t)} className={`rounded px-2 py-1 font-semibold capitalize ${historyThread === t ? 'bg-mode-history/20 text-mode-history' : 'text-text-muted'}`}>{t}</button>
+                    <button key={t} type="button" onClick={() => setHistoryThread(t)} className={`rounded px-2 py-1 font-semibold capitalize ${historyThread === t ? 'bg-mode-history/20 text-mode-history' : 'text-text-muted hover:text-text-secondary'}`}>{t}</button>
                   ))}
                 </div>
               )}
             </div>
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 2xl:grid-cols-3">
               {historyItems.map(renderCard)}
               {!historyItems.length && <p className="caption">No archived conversation summaries yet.</p>}
             </div>
           </div>
         )}
-
-        <p className="caption">Bulk `.klkb` knowledge-base import and export stay in desktop Kallamo.</p>
+        </div>
       </div>
+
+      {/* Docked right Memory rail on desktop (320px, matching ChatMemoryView.jsx / layout-model.js) */}
+      <aside aria-label="Memory details and retrieval test" className="glass-rail hidden w-[20rem] shrink-0 flex-col gap-5 overflow-y-auto border-l border-border-subtle px-5 py-5 lg:flex">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="eyebrow">Always-on budget</span>
+            <span className="tabular-nums text-text-muted">{alwaysTokens.toLocaleString()} / {maxContext.toLocaleString()}</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-input">
+            <div className={`h-full rounded-full ${budgetPct >= 85 ? 'bg-status-danger' : budgetPct >= 60 ? 'bg-status-warning' : 'bg-mode-always'}`} style={{ width: `${budgetPct}%` }} />
+          </div>
+        </div>
+
+        <form onSubmit={runRecallSearch} className="space-y-3 border-t border-border-subtle pt-4">
+          <h3 className="eyebrow">Retrieval test</h3>
+          <p className="caption">See which memories a prompt would pull in.</p>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-text-secondary">Profile</span>
+            <select
+              value={recallProfile}
+              onChange={e => setRecallProfile(e.target.value)}
+              aria-label="Retrieval profile"
+              className="field-input h-9 px-2.5 text-xs"
+            >
+              <option value="">No profile (standard retrieval)</option>
+              {(memory?.profiles || []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-text-secondary">Prompt</span>
+            <textarea
+              rows={3}
+              value={recallQuery}
+              onChange={e => setRecallQuery(e.target.value)}
+              placeholder="Who is the innkeeper?"
+              aria-label="Retrieval test prompt"
+              className="field-input px-3 py-2 text-xs"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={recallBusy || !recallQuery.trim()}
+            className="min-h-9 w-full rounded-control border border-border-default bg-surface-panel/70 px-3 text-xs font-semibold text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary disabled:opacity-45"
+          >
+            {recallBusy ? 'Testing…' : 'Run test'}
+          </button>
+          {recallResults && (
+            <div className="space-y-2 pt-1">
+              {!recallResults.length && <p className="caption">No matching memories found.</p>}
+              {recallResults.map((res: any, idx: number) => (
+                <div key={res.id || idx} className="rounded-control border border-border-subtle bg-surface-panel p-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-semibold text-text-primary">{res.source || res.title}</span>
+                    {typeof res.score === 'number' && <span className="shrink-0 font-mono text-[0.6875rem] text-text-muted">{res.score.toFixed(2)}</span>}
+                  </div>
+                  <p className="mt-1 line-clamp-3 text-text-secondary">{res.excerpt || res.text}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </form>
+      </aside>
 
       {menuItem && (
         <AnchoredMenu anchor={menuAnchorRef} menuLabel="Memory item actions" close={() => setMenuItem(null)}>

@@ -83,9 +83,25 @@ paths:
         - $ref: '#/components/parameters/Limit'
       responses:
         '200': { $ref: '#/components/responses/Ok' }
+    post:
+      summary: Create a new workspace
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
   /api/v1/workspaces/{workspaceId}:
     get:
       summary: Workspace detail
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    patch:
+      summary: Update workspace metadata
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a workspace
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
       responses:
@@ -256,6 +272,34 @@ paths:
               type: object
               properties:
                 originId: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/roleplay/overview:
+    get:
+      summary: Roleplay rail overview including scene, clock, player inventory, and entity resources
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/roleplay/inventory/equipped:
+    post:
+      summary: Equip or unequip an inventory item for a character
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/roleplay/clock:
+    patch:
+      summary: Update the roleplay story clock
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/roleplay/resources/value:
+    post:
+      summary: Update a roleplay resource value for an entity
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
       responses:
         '200': { $ref: '#/components/responses/Ok' }
   /api/v1/workspaces/{workspaceId}/scene:
@@ -621,6 +665,124 @@ paths:
       summary: Run a retrieval test query over workspace memory
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/export:
+    get:
+      summary: Export workspace memory notes as a .klkb JSON package
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/memory/import:
+    post:
+      summary: Import workspace memory notes from a .klkb package
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/documents/{documentId}/invoke:
+    post:
+      summary: Invoke Writing Desk AI on a document
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/writing/documents/{documentId}/export:
+    get:
+      summary: Export a writing document as DOCX or Markdown
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/entities/{entityId}/links:
+    post:
+      summary: Add a relationship link from an entity
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/entities/{entityId}/links/{linkId}:
+    delete:
+      summary: Remove a relationship link from an entity
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/entities/merge:
+    post:
+      summary: Merge one Worldbuild entity into another
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/export:
+    get:
+      summary: Export workspace Worldbuild as a .klwb package
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/workspaces/{workspaceId}/worldbuild/import:
+    post:
+      summary: Import entities into Worldbuild from a .klwb package
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/library/connections:
+    get:
+      summary: Read-only list of configured desktop API connections and models (no keys or URLs)
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/library/profiles:
+    get:
+      summary: List AI writing profiles
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      summary: Create an AI writing profile
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+  /api/v1/library/profiles/{profileId}:
+    patch:
+      summary: Update an AI writing profile
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete an AI writing profile
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/library/workflows:
+    get:
+      summary: List workflows
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    post:
+      summary: Create a workflow
+      responses:
+        '201': { $ref: '#/components/responses/Ok' }
+  /api/v1/library/workflows/{workflowId}:
+    patch:
+      summary: Update a workflow
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    delete:
+      summary: Delete a workflow
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/library/variables:
+    get:
+      summary: List global variables
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+    put:
+      summary: Create or update a global variable
+      responses:
+        '200': { $ref: '#/components/responses/Ok' }
+  /api/v1/library/variables/{variableId}:
+    delete:
+      summary: Delete a global variable
       responses:
         '200': { $ref: '#/components/responses/Ok' }
   /api/v1/workspaces/{workspaceId}/files:

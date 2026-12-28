@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
-import { Check, Pencil, Smartphone } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Check, Monitor, Pencil, Smartphone } from 'lucide-react';
 import { KallamoBrandLockup, KallamoContourBackdrop } from '../../components/KallamoLogo';
 import type { createCompanionClient } from '../../lib/api-client';
 import { pairConnection } from '../../lib/connection';
+import { isDesktopBrowser } from '../../lib/install-prompt';
 import { useVisibleViewport } from '../../lib/use-visible-viewport';
 
 export type PairingBlocks = [string, string, string];
@@ -61,7 +62,17 @@ function browserName() {
   if (/iPhone/.test(agent)) return 'iPhone';
   if (/iPad/.test(agent)) return 'iPad';
   if (/Android/.test(agent)) return /Mobile/.test(agent) ? 'Android phone' : 'Android tablet';
-  return 'Web browser';
+  const browser = /Edg\//.test(agent) ? 'Edge'
+    : /Firefox\//.test(agent) ? 'Firefox'
+    : /Chrome\//.test(agent) ? 'Chrome'
+    : /Safari\//.test(agent) ? 'Safari'
+    : '';
+  const os = /Windows/.test(agent) ? 'Windows'
+    : /Macintosh|Mac OS X/.test(agent) ? 'macOS'
+    : /Linux/.test(agent) ? 'Linux'
+    : '';
+  if (browser && os) return `${browser} on ${os}`;
+  return browser || 'Web browser';
 }
 
 export function ConnectionScreen({ client, onConnected }: {
@@ -85,12 +96,20 @@ export function ConnectionScreen({ client, onConnected }: {
     try { input.setSelectionRange(end, end); } catch { /* ignore unsupported selection */ }
   }
 
+  // Commit the new values and move focus before another keystroke can land.
+  const pendingFocus = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (pendingFocus.current === null) return;
+    focusBlock(pendingFocus.current);
+    pendingFocus.current = null;
+  }, [blocks]);
+
   function handleBlockChange(index: number, rawValue: string) {
     const result = applyPairingBlockInput(blocks, index, rawValue, false);
     setBlocks(result.blocks);
     setError('');
     if (result.nextFocus !== index) {
-      requestAnimationFrame(() => focusBlock(result.nextFocus));
+      pendingFocus.current = result.nextFocus;
     }
   }
 
@@ -101,7 +120,7 @@ export function ConnectionScreen({ client, onConnected }: {
     const result = applyPairingBlockInput(blocks, index, pasted, true);
     setBlocks(result.blocks);
     setError('');
-    requestAnimationFrame(() => focusBlock(result.nextFocus));
+    pendingFocus.current = result.nextFocus;
   }
 
   function handleBlockKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
@@ -112,7 +131,7 @@ export function ConnectionScreen({ client, onConnected }: {
         event.preventDefault();
         setBlocks(result.blocks);
         setError('');
-        requestAnimationFrame(() => focusBlock(result.nextFocus));
+        pendingFocus.current = result.nextFocus;
       }
       return;
     }
@@ -129,14 +148,24 @@ export function ConnectionScreen({ client, onConnected }: {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (!code || busy) return;
+    if (busy) return;
+    const incomplete = blocks.findIndex(block => block.length !== 4);
+    if (incomplete !== -1) {
+      setError('Enter all 12 characters, or paste the entire code into any box.');
+      focusBlock(incomplete);
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const connection = await pairConnection(client, { code, deviceName: deviceName.trim() || browserName() });
       await onConnected(connection);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not connect to Kallamo.');
+      if ((cause as { code?: string })?.code === 'invalid_pairing_code') {
+        setError('This code is no longer valid. Select Pair new device in Kallamo, then paste the latest code here. Each code works once for five minutes.');
+        focusBlock(0);
+        blockRefs.current[0]?.select();
+      } else setError(cause instanceof Error ? cause.message : 'Could not connect to Kallamo.');
     } finally { setBusy(false); }
   }
 
@@ -150,7 +179,7 @@ export function ConnectionScreen({ client, onConnected }: {
       <form onSubmit={submit} className="rounded-card border border-border-subtle bg-surface-rail/92 p-5 shadow-overlay ring-1 ring-inset ring-tint/10 backdrop-blur-md">
         <h2 className="font-semibold text-text-primary">Pair this browser</h2>
         <p className="mt-1 text-sm leading-snug text-text-secondary">
-          On your computer, open <strong className="font-medium whitespace-nowrap text-text-primary">Settings → Companion</strong> in Kallamo and select <strong className="font-medium text-text-primary">Pair new device</strong>.
+          In the Kallamo desktop app, open <strong className="font-medium whitespace-nowrap text-text-primary">Settings → Companion</strong> in Kallamo and select <strong className="font-medium text-text-primary">Pair new device</strong>.
         </p>
         <div className="mt-4">
           <label htmlFor="pairing-code-0" className="eyebrow block">Pairing code</label>
@@ -182,7 +211,7 @@ export function ConnectionScreen({ client, onConnected }: {
           </div>
         </div>
         <div className="my-2 flex min-h-11 items-center gap-2 text-sm text-text-secondary">
-          <Smartphone size={16} className="shrink-0 text-text-muted" />
+          {isDesktopBrowser() ? <Monitor size={16} className="shrink-0 text-text-muted" /> : <Smartphone size={16} className="shrink-0 text-text-muted" />}
           {editing ? <>
             <input autoFocus aria-label="Device name" maxLength={100} value={deviceName}
               onChange={event => setDeviceName(event.target.value)} placeholder={browserName()}

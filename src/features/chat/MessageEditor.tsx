@@ -100,10 +100,13 @@ export function MessageEditor({ message, onClose, onSave }: {
     }
   }
 
-  return <dialog ref={dialog} aria-label="Edit message" onCancel={event => {
+  return <dialog ref={dialog} aria-label="Edit message" onClick={event => {
+    if (event.target === event.currentTarget && !saving) onClose();
+  }} onCancel={event => {
     event.preventDefault();
     if (!saving) onClose();
-  }} className="message-editor fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-surface-panel p-0 text-text-primary open:flex open:flex-col">
+  }} className="message-editor fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-surface-panel p-0 text-text-primary open:flex open:flex-col md:bg-surface-overlay/70 md:p-6 md:open:items-center md:open:justify-center">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-panel md:h-[min(82dvh,48rem)] md:w-full md:max-w-3xl md:flex-none md:rounded-[1.125rem] md:border md:border-border-default md:shadow-overlay">
     <div className="message-editor-surface relative min-h-0 flex-1 overflow-hidden">
       <div ref={backdrop} aria-hidden="true"
         className="message-editor-layer message-editor-backdrop pointer-events-none absolute inset-y-0 left-0 text-text-primary">
@@ -111,6 +114,12 @@ export function MessageEditor({ message, onClose, onSave }: {
       </div>
       <textarea ref={textarea} aria-label={`Edit ${message.role === 'user' ? '' : 'AI '}message ${message.id}`}
         value={text} readOnly={saving} onChange={event => setText(event.target.value)}
+        onKeyDown={event => {
+          if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && text.trim() && text !== message.content) {
+            event.preventDefault();
+            void save();
+          }
+        }}
         onScroll={syncBackdrop}
         className="message-editor-layer message-editor-input relative block size-full resize-none overflow-y-auto overscroll-contain bg-transparent caret-accent outline-none selection:bg-accent/30" />
     </div>
@@ -126,6 +135,7 @@ export function MessageEditor({ message, onClose, onSave }: {
         <button type="button" disabled={saving || !text.trim() || text === message.content} onClick={save}
           className="message-editor-btn inline-flex items-center justify-center rounded-control bg-accent/90 text-xs font-semibold tracking-wide text-on-accent transition-colors hover:bg-accent disabled:opacity-45">Save</button>
       </div>
+    </div>
     </div>
   </dialog>;
 }
