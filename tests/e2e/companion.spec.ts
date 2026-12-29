@@ -3,6 +3,10 @@ import { expect, test } from '@playwright/test';
 test('pairs, chats, edits the scene, and recovers offline', async ({ page }) => {
   let deleted = false;
   await page.route('**/api/v1/**', async route => {
+    if (route.request().url().endsWith('/api/v1/draft')) {
+      const body = route.request().postDataJSON();
+      return route.fulfill({ json: { enabled: true, epoch: 'test', revision: '0', ...(body.compact ? { accepted: true } : {}) } });
+    }
     const url = route.request().url();
     const pathname = new URL(url).pathname;
     if (url.endsWith('/capabilities')) return route.fulfill({ json: { areas: { roleplay: 'full', chat: 'full' } } });
@@ -52,5 +56,5 @@ test('pairs, chats, edits the scene, and recovers offline', async ({ page }) => 
   await page.getByRole('textbox', { name: 'Message' }).fill('Offline draft');
   await expect(page.getByRole('button', { name: /send message/i })).toBeDisabled();
   await expect(page.getByRole('textbox', { name: 'Message' })).toHaveValue('Offline draft');
-  await expect(page.locator('[role="status"]').filter({ hasText: /reconnecting|offline/i })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /reconnecting|offline/i })).toBeVisible();
 });

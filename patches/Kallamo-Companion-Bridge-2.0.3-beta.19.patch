@@ -25575,15 +25575,19 @@ index 0000000000000000000000000000000000000000..2d29b59cda1cc6f04bce915f72fff903
 +});
 diff --git a/companion/tests/e2e/companion.spec.ts b/companion/tests/e2e/companion.spec.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..d0593030a13395e3304b85d2b7b7bf99bae45fb6
+index 0000000000000000000000000000000000000000..10a3d31d0e83ad3f24755b794ffde2722182aa14
 --- /dev/null
 +++ b/companion/tests/e2e/companion.spec.ts
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,60 @@
 +import { expect, test } from '@playwright/test';
 +
 +test('pairs, chats, edits the scene, and recovers offline', async ({ page }) => {
 +  let deleted = false;
 +  await page.route('**/api/v1/**', async route => {
++    if (route.request().url().endsWith('/api/v1/draft')) {
++      const body = route.request().postDataJSON();
++      return route.fulfill({ json: { enabled: true, epoch: 'test', revision: '0', ...(body.compact ? { accepted: true } : {}) } });
++    }
 +    const url = route.request().url();
 +    const pathname = new URL(url).pathname;
 +    if (url.endsWith('/capabilities')) return route.fulfill({ json: { areas: { roleplay: 'full', chat: 'full' } } });
@@ -25633,7 +25637,7 @@ index 0000000000000000000000000000000000000000..d0593030a13395e3304b85d2b7b7bf99
 +  await page.getByRole('textbox', { name: 'Message' }).fill('Offline draft');
 +  await expect(page.getByRole('button', { name: /send message/i })).toBeDisabled();
 +  await expect(page.getByRole('textbox', { name: 'Message' })).toHaveValue('Offline draft');
-+  await expect(page.locator('[role="status"]').filter({ hasText: /reconnecting|offline/i })).toBeVisible();
++  await expect(page.getByRole('status').filter({ hasText: /reconnecting|offline/i })).toBeVisible();
 +});
 diff --git a/companion/tests/e2e/connection.spec.ts b/companion/tests/e2e/connection.spec.ts
 new file mode 100644
@@ -26073,10 +26077,10 @@ index 0000000000000000000000000000000000000000..fe71d4e8a79c5164ad1547316b780d5c
 +});
 diff --git a/companion/tests/e2e/fixtures/mock-bridge.ts b/companion/tests/e2e/fixtures/mock-bridge.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..3f99d7ae6fd4f5c7b8a8e3892cd91b428e24959f
+index 0000000000000000000000000000000000000000..031b6f0cdbd198f33d54b41c2d13126910c4ca51
 --- /dev/null
 +++ b/companion/tests/e2e/fixtures/mock-bridge.ts
-@@ -0,0 +1,621 @@
+@@ -0,0 +1,625 @@
 +import type { Page } from '@playwright/test';
 +
 +/* Full mock bridge: populated data for every workspace area (desktop browser rendering checks). */
@@ -26450,6 +26454,10 @@ index 0000000000000000000000000000000000000000..3f99d7ae6fd4f5c7b8a8e3892cd91b42
 +  let calendarName = calendar.calendar.name;
 +
 +  await page.route('**/api/**', route => {
++    if (route.request().url().endsWith('/api/v1/draft')) {
++      const body = route.request().postDataJSON();
++      return route.fulfill({ json: { enabled: true, epoch: 'test', revision: '0', ...(body.compact ? { accepted: true } : {}) } });
++    }
 +    const req = route.request();
 +    const method = req.method();
 +    const path = new URL(req.url()).pathname.replace(/^\/api\/v1/, '');
@@ -26700,10 +26708,10 @@ index 0000000000000000000000000000000000000000..3f99d7ae6fd4f5c7b8a8e3892cd91b42
 +}
 diff --git a/companion/tests/e2e/mobile.spec.ts b/companion/tests/e2e/mobile.spec.ts
 new file mode 100644
-index 0000000000000000000000000000000000000000..2971523b0fffe10efae40e05e8ad836a8182a51a
+index 0000000000000000000000000000000000000000..8ccbde6bd2def6b3e9a6cdd485dacaba192c90c5
 --- /dev/null
 +++ b/companion/tests/e2e/mobile.spec.ts
-@@ -0,0 +1,1103 @@
+@@ -0,0 +1,1114 @@
 +import { expect, test, type Page } from '@playwright/test';
 +
 +test.use({ viewport: { width: 408, height: 894 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
@@ -26745,6 +26753,10 @@ index 0000000000000000000000000000000000000000..2971523b0fffe10efae40e05e8ad836a
 +      : original(url, options);
 +  });
 +  await page.route('**/api/**', route => {
++    if (route.request().url().endsWith('/api/v1/draft')) {
++      const body = route.request().postDataJSON();
++      return route.fulfill({ json: { enabled: true, epoch: 'test', revision: '0', ...(body.compact ? { accepted: true } : {}) } });
++    }
 +    const req = route.request();
 +    const path = new URL(req.url()).pathname;
 +    const json = (value: unknown) => route.fulfill({ json: value });
@@ -27038,7 +27050,14 @@ index 0000000000000000000000000000000000000000..2971523b0fffe10efae40e05e8ad836a
 +
 +test('ellipsis stays reachable and dismisses without changing context', async ({ page }) => {
 +  const writes: string[] = [];
-+  page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
++  page.on('request', r => {
++    if (r.method() === 'GET') return;
++    if (r.url().endsWith('/api/v1/draft')) {
++      const body = r.postDataJSON();
++      if (!('text' in body || 'change' in body || 'enabled' in body)) return;
++    }
++    writes.push(r.url());
++  });
 +  await loadChat(page);
 +  await page.setViewportSize({width: 360, height: 680});
 +  const trigger = page.getByLabel('More actions').last();

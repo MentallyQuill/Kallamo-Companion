@@ -81,7 +81,7 @@ Choose one of the following paths. Start each from a clean official checkout and
 Download the patch from the [beta.19 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.19) or copy [the beta.19 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.19.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.19 Kallamo-Companion-Bridge-2.0.3-beta.19.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
 
 ```sh
-node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.19.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'29b732f2a99e72251a329852b22308869632243ee0267741d967bc3a7bf5f2db'); console.log(hash)"
+node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.19.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'5edf906a344844b2748ccad8300d657f6922dcb3afb0d96974a0bfb8f686af94'); console.log(hash)"
 git apply --check Kallamo-Companion-Bridge-2.0.3-beta.19.patch
 git apply --index Kallamo-Companion-Bridge-2.0.3-beta.19.patch
 git diff --cached --stat

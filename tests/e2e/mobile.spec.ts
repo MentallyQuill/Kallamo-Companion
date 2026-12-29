@@ -39,6 +39,10 @@ async function loadChat(page: Page, sceneData = false) {
       : original(url, options);
   });
   await page.route('**/api/**', route => {
+    if (route.request().url().endsWith('/api/v1/draft')) {
+      const body = route.request().postDataJSON();
+      return route.fulfill({ json: { enabled: true, epoch: 'test', revision: '0', ...(body.compact ? { accepted: true } : {}) } });
+    }
     const req = route.request();
     const path = new URL(req.url()).pathname;
     const json = (value: unknown) => route.fulfill({ json: value });
@@ -332,7 +336,14 @@ test('shares one stream and only refreshes the visible scene, once per event bur
 
 test('ellipsis stays reachable and dismisses without changing context', async ({ page }) => {
   const writes: string[] = [];
-  page.on('request', r => { if (r.method() !== 'GET') writes.push(r.url()); });
+  page.on('request', r => {
+    if (r.method() === 'GET') return;
+    if (r.url().endsWith('/api/v1/draft')) {
+      const body = r.postDataJSON();
+      if (!('text' in body || 'change' in body || 'enabled' in body)) return;
+    }
+    writes.push(r.url());
+  });
   await loadChat(page);
   await page.setViewportSize({width: 360, height: 680});
   const trigger = page.getByLabel('More actions').last();

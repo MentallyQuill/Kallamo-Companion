@@ -371,6 +371,10 @@ export async function installMockBridge(page: Page, opts: MockBridgeOptions = {}
   let calendarName = calendar.calendar.name;
 
   await page.route('**/api/**', route => {
+    if (route.request().url().endsWith('/api/v1/draft')) {
+      const body = route.request().postDataJSON();
+      return route.fulfill({ json: { enabled: true, epoch: 'test', revision: '0', ...(body.compact ? { accepted: true } : {}) } });
+    }
     const req = route.request();
     const method = req.method();
     const path = new URL(req.url()).pathname.replace(/^\/api\/v1/, '');

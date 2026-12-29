@@ -13,7 +13,7 @@ Start a reply on your phone and finish it on your computer. Unsent text follows 
 
 Back up your library. Apply `Kallamo-Companion-Bridge-2.0.3-beta.19.patch` to a clean checkout of official Kallamo `v2.0.3`. This cumulative patch includes the previous betas. Never stack patches. Follow the [installation guide](https://github.com/MentallyQuill/Kallamo-Companion/blob/companion-v2.0.3-beta.19/docs/source-installation.md) for verification, building and rollback.
 
-Patch SHA-256 `29b732f2a99e72251a329852b22308869632243ee0267741d967bc3a7bf5f2db`
+Patch SHA-256 `5edf906a344844b2748ccad8300d657f6922dcb3afb0d96974a0bfb8f686af94`
 
 ---
 
