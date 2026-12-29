@@ -13,7 +13,7 @@
 
 | Official Kallamo | Companion | Source patch | Status |
 | --- | --- | --- | --- |
-| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.18.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.18.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.18) |
+| 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.19.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.19.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.19) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.17.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.17.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.17) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.16.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.16.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.16) |
 | 2.0.3 (`5bf4f66`) | 0.1.0 | [Kallamo-Companion-Bridge-2.0.3-beta.15.patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.15.patch) | [Published prerelease](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.15) |
@@ -46,7 +46,7 @@ Stop if verification fails. The verifier checks the [checksum](../patches/SHA256
 
 ```sh
 cd kallamo-source
-git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.18.patch
+git apply --index ../Kallamo-Companion/patches/Kallamo-Companion-Bridge-2.0.3-beta.19.patch
 git diff --cached --stat
 git diff --cached
 ```
@@ -76,14 +76,14 @@ The last command must print `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. Do not a
 
 Choose one of the following paths. Start each from a clean official checkout and never apply one version over another.
 
-### Use the included beta.18 patch
+### Use the included beta.19 patch
 
-Download the patch from the [beta.18 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.18) or copy [the beta.18 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.18.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.18 Kallamo-Companion-Bridge-2.0.3-beta.18.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
+Download the patch from the [beta.19 release](https://github.com/MentallyQuill/Kallamo-Companion/releases/tag/companion-v2.0.3-beta.19) or copy [the beta.19 patch](../patches/Kallamo-Companion-Bridge-2.0.3-beta.19.patch) from the Companion repository's `patches/` directory into `kallamo-source/`. From that directory, run the following commands with Node 24 and Git. For a release download you can also verify the attestation with `gh release verify-asset companion-v2.0.3-beta.19 Kallamo-Companion-Bridge-2.0.3-beta.19.patch --repo MentallyQuill/Kallamo-Companion`. The first command checks the file against the [recorded SHA-256](../patches/SHA256SUMS.txt). Stop if it fails.
 
 ```sh
-node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.18.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'4c9c4c64e64e24a8aea75c9d3131f92fcabf8f8b463e38c08a50a74631495e2a'); console.log(hash)"
-git apply --check Kallamo-Companion-Bridge-2.0.3-beta.18.patch
-git apply --index Kallamo-Companion-Bridge-2.0.3-beta.18.patch
+node -e "const f='Kallamo-Companion-Bridge-2.0.3-beta.19.patch'; const hash=require('node:crypto').createHash('sha256').update(require('node:fs').readFileSync(f)).digest('hex'); require('node:assert/strict').equal(hash,'29b732f2a99e72251a329852b22308869632243ee0267741d967bc3a7bf5f2db'); console.log(hash)"
+git apply --check Kallamo-Companion-Bridge-2.0.3-beta.19.patch
+git apply --index Kallamo-Companion-Bridge-2.0.3-beta.19.patch
 git diff --cached --stat
 git diff --cached
 ```

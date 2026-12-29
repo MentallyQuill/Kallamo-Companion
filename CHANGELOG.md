@@ -1,3 +1,22 @@
+# Kallamo Companion 2.0.3-beta.19
+
+## Shared drafts
+
+Start a reply on your phone and finish it on your computer. Unsent text follows the same Chat or Roleplay thread across Kallamo and paired Companion browsers. Sending clears the corresponding draft.
+
+- **Shared drafts is on by default.** Settings → Companion controls sharing for the host and all paired browsers. The host saves unsent text locally. Attachments stay on the originating device.
+- Tap the cloud on mobile or hover on desktop to check status. A slashed cloud means your changes are local while disconnected.
+- If two copies differ, open the amber cloud to compare them. Choose **Use shared** or **Replace shared with mine**.
+- Small changes transfer as edits where possible. The bridge recovers from missed updates and lost acknowledgements.
+
+## Installation
+
+Back up your library. Apply `Kallamo-Companion-Bridge-2.0.3-beta.19.patch` to a clean checkout of official Kallamo `v2.0.3`. This cumulative patch includes the previous betas. Never stack patches. Follow the [installation guide](https://github.com/MentallyQuill/Kallamo-Companion/blob/companion-v2.0.3-beta.19/docs/source-installation.md) for verification, building and rollback.
+
+Patch SHA-256 `29b732f2a99e72251a329852b22308869632243ee0267741d967bc3a7bf5f2db`
+
+---
+
 # Kallamo Companion 2.0.3-beta.18
 
 ## Editing, player controls and desktop navigation

@@ -1,6 +1,8 @@
+import { DraftCloud } from '../../lib/DraftCloud';
 import { useOverlayBack } from '../../lib/use-overlay-back';
 import { useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { ChevronDown, ChevronUp, Paperclip, Search, X } from 'lucide-react';
+import { connectDraft, type DraftStatus } from '../../lib/shared-drafts';
 import { createDraftStore } from '../../lib/drafts';
 import type { CompanionEvent } from '../../lib/events';
 import { ChatMessageStore } from './message-store';
@@ -83,6 +85,8 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
   const [sendingHandshake, setSendingHandshake] = useState(false);
   const sendingLockRef = useRef(false);
   const [streaming, setStreaming] = useState<any>(null);
+  const shared = useRef<ReturnType<typeof connectDraft> | null>(null);
+  const [sync, setSync] = useState<DraftStatus>({ label: '' });
   const [draft, setDraft] = useState(() => store.getDraft());
   const [targets, setTargets] = useState<any[]>([]);
   const [targetId, setTargetId] = useState(() => store.getSavedTarget());
@@ -190,7 +194,20 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
     };
   }, [flushDraft]);
 
+  useEffect(() => {
+    if (!client.sharedDraft) return;
+    const controller = connectDraft(workspaceId + ':' + thread, 'kallamo.shared:' + store.draftKey,
+      store.getDraft(), client.sharedDraft, value => {
+        flushDraft();
+        store.drafts.set(store.draftKey, value);
+        setDraft(value);
+      }, setSync);
+    shared.current = controller;
+    return () => { shared.current = null; controller.close(); };
+  }, [store, client, workspaceId, thread, flushDraft]);
+
   const updateDraft = useCallback((value: string) => {
+    shared.current?.edit(value);
     setDraft(value);
     if (pendingDraftRef.current) clearTimeout(pendingDraftRef.current.timer);
     const timer = setTimeout(() => {
@@ -416,7 +433,9 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       optimistic: true,
       preSendIds,
     });
+    const controller = shared.current;
     const result = await store.send(text, target);
+    if (!result.error) controller?.sent(text);
     sendingLockRef.current = false;
     if (mountedStoreRef.current !== store) return;
     setSendingHandshake(false);
@@ -812,7 +831,7 @@ export function ChatScreen({ previewing, eventHandlers, client, workspaceId, thr
       {sendError && <p role="alert" className="mb-2 rounded-control bg-status-warning/10 p-2 text-sm text-text-secondary">{sendError}</p>}
       {uploadNotice && <p role="status" className="mb-2 rounded-control bg-status-success/15 p-2 text-xs font-medium text-status-success">{uploadNotice}</p>}
       </div>
-      <ChatComposer draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} sending={sendingHandshake} targets={targets} targetId={targetId} onTarget={selectTarget} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
+      <ChatComposer draftStatus={<DraftCloud local={draft} sync={sync} resolve={local => shared.current?.resolve(local)} />} draft={draft} onChange={updateDraft} onSend={send} onCancel={cancel} isGenerating={isGeneratingStream(streaming)} sending={sendingHandshake} targets={targets} targetId={targetId} onTarget={selectTarget} offline={offline || (!statusReady && !isGeneratingStream(streaming))} />
     </div>
     {messageAction && <Dialog label={messageAction.type === 'delete' ? 'Delete message' : messageAction.type === 'revert' ? 'Revert conversation' : 'Move messages'} onClose={closeMessageAction}>
       <div className="flex flex-col gap-4 p-6 text-text-primary">

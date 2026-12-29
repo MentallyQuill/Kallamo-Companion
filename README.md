@@ -36,6 +36,16 @@ Open the same Companion address on a computer, tablet or phone. Pair each browse
 
 The desktop layout brings Kallamo’s workspace library, editors and Roleplay sidebar to your browser. Scroll through a long scene while the message box stays in place, stop a reply mid-generation and immediately edit or regenerate your last turn, or collapse the sidebar and open Inventory from the rail.
 
+### Shared drafts
+
+Start a reply on your phone, then open the same workspace and thread on your computer to continue. Chat and Roleplay keep separate drafts. Text syncs between Kallamo and paired browsers as you type or erase. Attachments stay on the device where you selected them.
+
+**Settings → Companion → Shared drafts** is on by default. Changing it affects the host and every paired browser. Unsent text is stored on the host and cached locally. Turn sharing off before writing a private draft. Turning it off pauses sharing and leaves existing copies in place.
+
+- Tap the cloud on mobile for a five-second status message, or hover over it on desktop. A check means the host has saved your draft.
+- A slashed cloud means you are offline. Keep writing on this device and reconnect before switching devices.
+- An amber cloud means the copies differ. Open it to compare both texts. **Use shared** replaces your local copy. **Replace shared with mine** updates the host and other devices. Close the panel to decide later.
+
 ### Editing and Roleplay
 
 - **Spell check** starts off. Select the spelling icon in the message box or turn on **Browser spell check** in Companion settings. The icon brightens when enabled. The choice applies to chat, message edits and Writing Desk in this browser.

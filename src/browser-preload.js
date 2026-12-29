@@ -187,6 +187,7 @@ export const ipcRenderer = {
   async invoke(channel, ...args) {
     if (!connection) return null;
     const [input] = args;
+    if (channel === 'companion:draft') return client.sharedDraft(input);
     if (channel === 'upload-chat-bg-image') return window.electronAPI.localAttachment(input.filePath);
     let upload;
     if (formats[channel] && channel.startsWith('import-')) {

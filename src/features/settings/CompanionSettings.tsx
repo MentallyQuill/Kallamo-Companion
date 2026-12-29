@@ -200,6 +200,14 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
   onRevoke: () => void;
 }) {
   const diagnosticsEnabled = useDiagnosticsPreference();
+  const [sharing, setSharing] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    client.sharedDraft?.({ settings: true }).then(result => {
+      if (active && typeof result?.enabled === 'boolean') setSharing(result.enabled);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [client]);
   const spellCheckEnabled = useSpellcheckPreference();
   const narrativeStateDebug = Boolean(diagnostics?.narrativeStateDebug);
   const [diagBusy, setDiagBusy] = useState(false);
@@ -384,6 +392,22 @@ export function CompanionSettings({ onAppearance, client, currentDeviceId, statu
                 : 'translate-x-0 bg-text-secondary')} />
             </button>
           </div>
+          {sharing !== null && (<div className="flex items-center justify-between gap-3 px-3 py-2.5">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">Shared drafts</div>
+              <p className="mt-1 text-xs text-text-muted">Sync unsent text across Kallamo and all paired browsers. This changes the setting for everyone.</p>
+            </div>
+            <button type="button" role="switch" aria-label="Shared drafts" aria-checked={sharing}
+              onClick={() => client.sharedDraft({ settings: true, enabled: !sharing })
+                .then(result => setSharing(result.enabled)).catch(() => setError('Could not change shared drafts.'))}
+              className={'relative h-7 w-12 shrink-0 rounded-full border p-0.5 transition-colors ' + (sharing
+                ? 'border-accent bg-accent'
+                : 'border-border-strong bg-surface-input')}>
+              <span className={'block size-5 rounded-full shadow transition-transform ' + (sharing
+                ? 'translate-x-5 bg-on-accent'
+                : 'translate-x-0 bg-text-secondary')} />
+            </button>
+          </div>)}
           <div className="flex items-center justify-between gap-3 px-3 py-2.5">
             <div className="min-w-0">
               <div className="text-sm font-semibold">Browser spell check</div>

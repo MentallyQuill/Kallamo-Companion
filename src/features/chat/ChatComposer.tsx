@@ -23,8 +23,9 @@ export function filterReplyTargets(targets: any[], query: string) {
     .some(value => String(value || '').toLowerCase().includes(needle)));
 }
 
-export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend, onCancel, isGenerating, sending = false, targets = [], targetId, onTarget, offline = false }: {
+export const ChatComposer = memo(function ChatComposer({ draft, draftStatus, onChange, onSend, onCancel, isGenerating, sending = false, targets = [], targetId, onTarget, offline = false }: {
   draft: string;
+  draftStatus?: React.ReactNode;
   onChange: (value: string) => void;
   onSend: () => void;
   onCancel: () => void;
@@ -94,6 +95,7 @@ export const ChatComposer = memo(function ChatComposer({ draft, onChange, onSend
         </>}
         {!targets.length && <span className="text-xs text-text-muted">No reply target configured</span>}
         <span className="flex-1" />
+        {draftStatus}
         <button
           type="button"
           aria-label={spellCheck ? 'Browser spell check: On' : 'Browser spell check: Off'}

@@ -1,3 +1,5 @@
+import { draftStream } from './shared-drafts.ts';
+
 export type CompanionEvent = {
   id: string;
   epoch: string;
@@ -173,6 +175,7 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
         }
         if (!response.ok || !response.body) throw new Error(`SSE connection failed: ${response.status}`);
         connected = true;
+        draftStream.open(controller);
         lastActivityAt = Date.now();
         deadline = lastActivityAt + 40000;
         let initialSnapshot = onOpen?.() ?? false;
@@ -190,6 +193,7 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
           buffer = final ? '' : parts.pop() || '';
           for (const event of parseEventBlocks(parts)) {
             if (stopped) return;
+            if (event.type === 'draft.changed') { draftStream.hint(event.data); continue; }
             if (event.type === 'desktop.progress') { onEvent(event); continue; }
             remember(event);
             if (event.type === 'resync') {
@@ -213,6 +217,7 @@ export function createEventClient({ baseUrl, token, onEvent, onStatus, onOpen, o
       } catch (error) {
         if (!stopped) onStatus('offline');
       } finally {
+        draftStream.close(controller);
         clearTimeout(watchdog);
         controller.abort();
       }

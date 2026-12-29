@@ -18,7 +18,7 @@ The Vite server proxies `/api` to `127.0.0.1:47343`. Enable **Settings â†’ App â
 
 ## Official Kallamo source patch
 
-The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to verify the included beta.18 patch, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
+The supported integration target is official Kallamo `v2.0.3` at `5bf4f66fa11f0a80458a407d224604f9e70e4d8c`. The reviewed patch and its checksum are in `patches/`. Follow [Source installation](source-installation.md) to verify the included beta.19 patch, apply the staged diff to a clean official checkout, and run the complete bridge and browser build.
 
 The patch contains only the integration diff and the `companion/` browser source. Do not add a second Kallamo checkout, `node_modules/`, or `dist/` to the patch repository.
 
@@ -98,3 +98,9 @@ Use the address shown in Companion settings. Pair separately for each scheme, ho
 - Remote HTTP origins do not provide service-worker offline navigation. Use HTTPS for the installable shell. Plain HTTP does not encrypt the browser request itself. Never expose the bridge through public port forwarding.
 
 Disable Companion in desktop settings to close its sockets. Existing generation continues on desktop. Re-enable and reconnect to refresh the active session.
+
+## Shared draft synchronization
+
+Run `node tools/test-shared-drafts.mjs` with Node 24 from the patched Kallamo root. This exercises paired HTTP clients, native updates, delayed writes, lost acknowledgements and offline edits.
+
+The authenticated `POST /api/v1/draft` route and desktop IPC use the same host store. Each draft has a workspace and thread key. Writes include the last known revision and sharing epoch. A stale write returns the current copy for comparison. Small edits can use a single replacement with UTF-16 offsets. The ephemeral `draft.changed` event carries a key and revision or an empty settings hint. It carries no draft text and does not advance the replay cursor. Clients reconcile on reconnect and periodically check for missed changes.

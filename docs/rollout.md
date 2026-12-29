@@ -22,7 +22,7 @@
 8. Enable immutable releases for the Companion repository, push the release tag, and create a prerelease with the patch and checksum as assets. GitHub generates the native signed release attestation when the immutable release is published. The `Source patch` workflow also validates the patch and attests both assets. Verify the downloaded patch with:
 
    ```sh
-   gh release verify-asset companion-v2.0.3-beta.18 Kallamo-Companion-Bridge-2.0.3-beta.18.patch --repo MentallyQuill/Kallamo-Companion
+   gh release verify-asset companion-v2.0.3-beta.19 Kallamo-Companion-Bridge-2.0.3-beta.19.patch --repo MentallyQuill/Kallamo-Companion
    ```
 
 Contract changes are additive within `/api/v1`. Deprecated routes remain for one companion release cycle. Check paired browsers after updating and reload older tabs before testing the new desktop layout.

@@ -7,6 +7,7 @@ export const companionContract = {
     "/api/v1/devices",
     "/api/v1/devices/{deviceId}",
     "/api/v1/devices/{deviceId}/rotate",
+    "/api/v1/draft",
     "/api/v1/events",
     "/api/v1/health",
     "/api/v1/library/connections",
